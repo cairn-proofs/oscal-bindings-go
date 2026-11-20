@@ -22,6 +22,21 @@
 // in lower case. For example, the property key party-uuids gives PartyUuids, and the value SHA3-256 of the enum
 // [HashAlgorithm] gives HashAlgorithmSha3256.
 //
+// # Errors
+//
+// Each error that this package reports for an error situation of the contract has the dynamic type *[Error]. The
+// category of the error is one of the eight constants [ErrParse], [ErrDocumentTypeMismatch], [ErrNotFound],
+// [ErrAccess], [ErrUnknownElementType], [ErrLimitExceeded], [ErrRead] and [ErrBuilder].
+//
+// Test the category of an error with [errors.Is]. Do not compare an error with a category by ==. The test is true for
+// an error in the category and for an error in a subcategory. Thus errors.Is(err, oscal.ErrParse) is true for an error
+// in ErrDocumentTypeMismatch. The result does not change when the caller wraps the error with [fmt.Errorf] and %w.
+//
+// Read the limit property and the failure entries with [errors.As] to *[Error]. The field Limit is the name of the
+// limit that stopped the operation, or the empty string. The field Entries lists the structured failures of a parse
+// error. The field Incomplete is true when Entries does not list each failure. Each [Failure] has a location as an
+// RFC 9535 Normalized Path, a message, and the id of the manifest entry for a constraint failure.
+//
 // # Use of encoding/json
 //
 // The types have JSON struct tags and no JSON methods. Thus encoding/json on these types does not conform to the OSCAL

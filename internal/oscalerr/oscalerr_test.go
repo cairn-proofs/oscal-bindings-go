@@ -1,0 +1,87 @@
+package oscalerr
+
+import (
+	"errors"
+	"fmt"
+	"testing"
+)
+
+var allCategories = []Category{
+	ErrParse, ErrDocumentTypeMismatch, ErrNotFound, ErrAccess,
+	ErrUnknownElementType, ErrLimitExceeded, ErrRead, ErrBuilder,
+}
+
+func TestCategoryTree(t *testing.T) {
+	for _, c := range allCategories {
+		for _, target := range allCategories {
+			// An error is in its own category. The only other pair is a mismatch in the parse category [ERR-009].
+			want := c == target || (c == ErrDocumentTypeMismatch && target == ErrParse)
+			err := &Error{Category: c}
+			if got := errors.Is(err, target); got != want {
+				t.Errorf("errors.Is(%v, %v) = %v, want %v", c, target, got, want)
+			}
+			wrapped := fmt.Errorf("context: %w", fmt.Errorf("more context: %w", err))
+			if got := errors.Is(wrapped, target); got != want {
+				t.Errorf("errors.Is(wrapped %v, %v) = %v, want %v", c, target, got, want)
+			}
+		}
+	}
+}
+
+func TestCategoryTestIgnoresNoCategory(t *testing.T) {
+	err := &Error{}
+	for _, target := range allCategories {
+		if errors.Is(err, target) {
+			t.Errorf("errors.Is(error without category, %v) = true, want false", target)
+		}
+	}
+	if errors.Is(err, Category(0)) {
+		t.Error("errors.Is(error without category, Category(0)) = true, want false")
+	}
+}
+
+func TestCategoryNames(t *testing.T) {
+	seen := map[string]Category{}
+	for _, c := range allCategories {
+		name := c.Error()
+		if name == "" {
+			t.Errorf("category %d has no name", int(c))
+		}
+		if other, ok := seen[name]; ok {
+			t.Errorf("categories %d and %d have the name %q", int(other), int(c), name)
+		}
+		seen[name] = c
+	}
+	if got := Category(0).Error(); got != "unknown category 0" {
+		t.Errorf("Category(0).Error() = %q", got)
+	}
+	if got := Category(99).Error(); got != "unknown category 99" {
+		t.Errorf("Category(99).Error() = %q", got)
+	}
+}
+
+func TestErrorText(t *testing.T) {
+	tests := []struct {
+		name string
+		err  *Error
+		want string
+	}{
+		{"category only", &Error{Category: ErrParse}, "oscal: parse error"},
+		{"message", &Error{Category: ErrNotFound, msg: "a.json"}, "oscal: not found: a.json"},
+		{
+			"entries",
+			&Error{Category: ErrParse, Entries: []Failure{{Location: "$['a']", Message: "bad"}, {Location: "$['b']", Message: "worse"}}},
+			"oscal: parse error: entries: 2, first at $['a']: bad",
+		},
+		{
+			"incomplete entries",
+			&Error{Category: ErrParse, Incomplete: true, Entries: []Failure{{Location: "$['a']", Message: "bad"}}},
+			"oscal: parse error: entries: 1, first at $['a']: bad (list incomplete)",
+		},
+	}
+	for _, tt := range tests {
+		if got := tt.err.Error(); got != tt.want {
+			t.Errorf("%s: Error() = %q, want %q", tt.name, got, tt.want)
+		}
+	}
+}

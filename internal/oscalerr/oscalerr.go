@@ -1,0 +1,114 @@
+// Package oscalerr holds the error model of the OSCAL bindings contract. The package oscal/v1 gives its types again
+// as aliases. Components of this module that make errors import this package, because an internal package cannot import
+// oscal/v1.
+package oscalerr
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Category is a category of the error taxonomy of [ERR-001]. The zero value is no category.
+//
+// Each constant is also an error value. Test the category of an error with errors.Is, never with ==.
+type Category int
+
+// The eight categories of [ERR-001]. ErrDocumentTypeMismatch is a subcategory of ErrParse [ERR-009].
+const (
+	ErrParse Category = iota + 1
+	ErrDocumentTypeMismatch
+	ErrNotFound
+	ErrAccess
+	ErrUnknownElementType
+	ErrLimitExceeded
+	ErrRead
+	ErrBuilder
+)
+
+var categoryNames = [...]string{
+	ErrParse:                "parse error",
+	ErrDocumentTypeMismatch: "document-type mismatch",
+	ErrNotFound:             "not found",
+	ErrAccess:               "access error",
+	ErrUnknownElementType:   "unknown element type",
+	ErrLimitExceeded:        "limit exceeded",
+	ErrRead:                 "read error",
+	ErrBuilder:              "builder error",
+}
+
+// Error gives the name of the category.
+func (c Category) Error() string {
+	if c < 1 || int(c) >= len(categoryNames) {
+		return fmt.Sprintf("unknown category %d", int(c))
+	}
+	return categoryNames[c]
+}
+
+// parent gives the parent of a category, or 0 when the category has none [ERR-009].
+func parent(c Category) Category {
+	if c == ErrDocumentTypeMismatch {
+		return ErrParse
+	}
+	return 0
+}
+
+// Error is the error of each error situation of [ERR-001].
+type Error struct {
+	// Category is the category of the error.
+	Category Category
+	// Entries are the structured failure entries of a parse error [PRS-006].
+	Entries []Failure
+	// Incomplete is true when Entries does not list each failure [PRS-011], [PRS-012].
+	Incomplete bool
+	// Limit is the name of the limit that stopped the operation [ERR-010]. The empty string means that the error
+	// carries no limit property.
+	Limit string
+
+	msg string
+}
+
+// Failure is one structured entry of a parse error [PRS-006].
+type Failure struct {
+	// Location is the location of the failure as an RFC 9535 Normalized Path.
+	Location string
+	// Message describes the failure.
+	Message string
+	// ConstraintID is the id of the manifest entry of a constraint failure [PRS-015]. It is empty for each other
+	// failure.
+	ConstraintID string
+}
+
+// Error gives the text of the error: "oscal: ", the category, the message, and for an error with entries, the number of
+// entries and the first entry.
+func (e *Error) Error() string {
+	var b strings.Builder
+	b.WriteString("oscal: ")
+	b.WriteString(e.Category.Error())
+	if e.msg != "" {
+		b.WriteString(": ")
+		b.WriteString(e.msg)
+	}
+	if n := len(e.Entries); n > 0 {
+		first := e.Entries[0]
+		fmt.Fprintf(&b, ": entries: %d, first at %s: %s", n, first.Location, first.Message)
+		if e.Incomplete {
+			b.WriteString(" (list incomplete)")
+		}
+	}
+	return b.String()
+}
+
+// Is reports whether target is the category of the error or an ancestor of that category [ERR-009]. The function
+// errors.Is calls it at each step of the Unwrap chain.
+func (e *Error) Is(target error) bool {
+	t, ok := target.(Category)
+	if !ok {
+		return false
+	}
+	for c := e.Category; c != 0; c = parent(c) {
+		if c == t {
+			return true
+		}
+	}
+	return false
+}
