@@ -101,7 +101,7 @@ order of the schema. The generator writes the types in name order.
 
 | Kind | Go form |
 |---|---|
-| `object`, `document` | `struct`. Required property: value field. Optional property: pointer, nil slice or nil interface. |
+| `object`, `document` | `struct`. Required property: value field. Optional property: pointer, nil slice, nil interface, or empty `json.Number`. |
 | `enum` | `type X string`, and one constant for each value ([GEN-003]). |
 | `union` | `interface { isX() }`. Each branch struct has the method `func (*Branch) isX()`. |
 | `document-union` | `interface { isOscalDocument() }`. Pointers to the eight wrappers implement it. |
@@ -123,6 +123,10 @@ Scalar datatypes map to Go built-in types:
 A scalar definition is a built-in type, not a named type. [MDL-003] requires a plain typed value with its constraints
 attached. Schema validation in the parse change applies the constraints. A named type is also an exported type outside
 the manifest ([GEN-001]).
+
+An optional `json.Number` field is not a pointer. The text of a number is never empty, so the empty value differs from
+each number ([GEN-002], [GEN-006]). Each other optional scalar is a pointer, because its empty value can be a valid
+value.
 
 `json.Number` holds the text of the number. Thus [GEN-006] needs no type outside the manifest, and integers have no
 range limit. A caller converts a value with `Int64()` or `Float64()`. An `int64` field is easier to use, but it adds a

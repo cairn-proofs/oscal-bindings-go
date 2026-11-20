@@ -61,7 +61,7 @@
 
 ## 6. CI
 
-- [ ] 6.1 Add `.github/workflows/build.yml`. It runs `go vet` and `go test ./...` on Go 1.26 and Go 1.27 with the
+- [x] 6.1 Add `.github/workflows/build.yml`. It runs `go vet` and `go test ./...` on Go 1.26 and Go 1.27 with the
   archive in the CI cache. It runs `go run ./internal/cmd/gen -check` on the Go of `mise.toml`. Check the file with
   `actionlint`, and check that the run on the pull request passes.
 
