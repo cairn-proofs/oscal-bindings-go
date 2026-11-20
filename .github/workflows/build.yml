@@ -1,0 +1,48 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: vet and test (Go ${{ matrix.go }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.26", "1.27"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+      - name: Cache the spec artifact archive
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/oscal-bindings-go
+          key: spec-archive-${{ hashFiles('internal/specpin/specpin.go') }}
+      - run: go vet ./...
+      - run: go test ./...
+
+  generated:
+    name: generated code is current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the Go version of mise.toml
+        id: go
+        run: echo "version=$(sed -n 's/^go = "\(.*\)"$/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+      - name: Cache the spec artifact archive
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/oscal-bindings-go
+          key: spec-archive-${{ hashFiles('internal/specpin/specpin.go') }}
+      - run: go run ./internal/cmd/gen -check

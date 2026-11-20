@@ -1,0 +1,220 @@
+package oscal
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
+)
+
+const recordPath = "../../openspec/traceability.json"
+
+type record struct {
+	Operations []struct {
+		Name         string   `json:"name"`
+		Requirements []string `json:"requirements"`
+		BindingLocal string   `json:"binding-local"`
+	} `json:"operations"`
+}
+
+// exportedOperations lists the exported identifiers of the package that need a record entry. It leaves out the
+// manifest types and the enum constants that models_gen.go declares ([SRF-001] scenario SRF-001.03).
+func exportedOperations(dir string) ([]string, error) {
+	fset := token.NewFileSet()
+	pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
+		return !strings.HasSuffix(fi.Name(), "_test.go")
+	}, 0)
+	if err != nil {
+		return nil, err
+	}
+	generated := map[string]bool{} // the exported types of models_gen.go
+	var names []string
+	files := pkgs["oscal"].Files
+	for path, file := range files {
+		if filepath.Base(path) != "models_gen.go" {
+			continue
+		}
+		for _, decl := range file.Decls {
+			if gd, ok := decl.(*ast.GenDecl); ok && gd.Tok == token.TYPE {
+				for _, spec := range gd.Specs {
+					generated[spec.(*ast.TypeSpec).Name.Name] = true
+				}
+			}
+		}
+	}
+	for path, file := range files {
+		isGenerated := filepath.Base(path) == "models_gen.go"
+		for _, decl := range file.Decls {
+			switch d := decl.(type) {
+			case *ast.FuncDecl:
+				if d.Recv == nil && d.Name.IsExported() {
+					names = append(names, d.Name.Name)
+				}
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					switch s := spec.(type) {
+					case *ast.TypeSpec:
+						if s.Name.IsExported() && !(isGenerated && generated[s.Name.Name]) {
+							names = append(names, s.Name.Name)
+						}
+					case *ast.ValueSpec:
+						for _, n := range s.Names {
+							if !n.IsExported() {
+								continue
+							}
+							if id, ok := s.Type.(*ast.Ident); ok && isGenerated && generated[id.Name] {
+								continue // a constant of an enum type
+							}
+							names = append(names, n.Name)
+						}
+					}
+				}
+			}
+		}
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
+// compareRecord checks that the entries of the record and the operations are the same names, and that each name occurs
+// in one entry only ([SRF-003]).
+func compareRecord(operations []string, rec record) error {
+	var problems []string
+	entries := map[string]int{}
+	for _, op := range rec.Operations {
+		entries[op.Name]++
+	}
+	for name, n := range entries {
+		if n > 1 {
+			problems = append(problems, fmt.Sprintf("the name %s is in %d entries", name, n))
+		}
+	}
+	have := map[string]bool{}
+	for _, op := range operations {
+		have[op] = true
+		if entries[op] == 0 {
+			problems = append(problems, fmt.Sprintf("the exported identifier %s has no entry in the record", op))
+		}
+	}
+	for name := range entries {
+		if !have[name] {
+			problems = append(problems, fmt.Sprintf("the entry %s is not an exported identifier", name))
+		}
+	}
+	sort.Strings(problems)
+	if len(problems) > 0 {
+		return fmt.Errorf("%s", strings.Join(problems, "\n"))
+	}
+	return nil
+}
+
+func TestTraceabilityRecord(t *testing.T) {
+	data, err := os.ReadFile(recordPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := specartifact.Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive, err := src.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	readArchive := func(name string) []byte {
+		t.Helper()
+		b, err := fs.ReadFile(archive, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+
+	// 1. The record conforms to the JSON Schema of the archive ([SRF-007]).
+	schemaDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(readArchive("openspec/traceability.schema.json")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiler := jsonschema.NewCompiler()
+	if err := compiler.AddResource("traceability.schema.json", schemaDoc); err != nil {
+		t.Fatal(err)
+	}
+	schema, err := compiler.Compile("traceability.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	instance, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := schema.Validate(instance); err != nil {
+		t.Errorf("the record does not conform to traceability.schema.json: %v", err)
+	}
+
+	// 2. Each contract identifier is in the requirement index of the archive ([SRF-004]).
+	var index struct {
+		Requirements []struct {
+			ID string `json:"id"`
+		} `json:"requirements"`
+	}
+	if err := json.Unmarshal(readArchive("openspec/requirements.json"), &index); err != nil {
+		t.Fatal(err)
+	}
+	known := map[string]bool{}
+	for _, r := range index.Requirements {
+		known[r.ID] = true
+	}
+	var rec record
+	if err := json.Unmarshal(data, &rec); err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range rec.Operations {
+		for _, id := range op.Requirements {
+			if !known[id] {
+				t.Errorf("entry %s: %s is not in the requirement index of the pinned artifact", op.Name, id)
+			}
+		}
+	}
+
+	// 3. The record has one entry for each exported identifier ([SRF-003]).
+	operations, err := exportedOperations(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := compareRecord(operations, rec); err != nil {
+		t.Errorf("the record and the exported identifiers differ:\n%v", err)
+	}
+}
+
+func TestCompareRecordReportsAnIdentifierWithoutAnEntry(t *testing.T) {
+	var rec record
+	rec.Operations = append(rec.Operations, struct {
+		Name         string   `json:"name"`
+		Requirements []string `json:"requirements"`
+		BindingLocal string   `json:"binding-local"`
+	}{Name: "OSCALRelease", Requirements: []string{"VER-002"}})
+
+	if err := compareRecord([]string{"OSCALRelease"}, rec); err != nil {
+		t.Errorf("compareRecord = %v, want nil", err)
+	}
+	err := compareRecord([]string{"NewFunction", "OSCALRelease"}, rec)
+	if err == nil || !strings.Contains(err.Error(), "NewFunction has no entry") {
+		t.Errorf("compareRecord = %v, want an error for NewFunction", err)
+	}
+	err = compareRecord(nil, rec)
+	if err == nil || !strings.Contains(err.Error(), "OSCALRelease is not an exported identifier") {
+		t.Errorf("compareRecord = %v, want an error for the entry without an identifier", err)
+	}
+}

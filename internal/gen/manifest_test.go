@@ -1,0 +1,101 @@
+package gen
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
+)
+
+func TestPinnedManifestPasses(t *testing.T) {
+	m, err := CheckManifest(pinnedInputs(t), specpin.Release())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(m.Entries); got != 244 {
+		t.Errorf("entries = %d, want 244", got)
+	}
+}
+
+func TestManifestChecks(t *testing.T) {
+	release := specpin.Release()
+	other := strings.Repeat("0", 64)
+	cases := []struct {
+		name     string // scenario
+		edit     func(m map[string]any)
+		contains []string
+		excludes []string
+	}{
+		{
+			name: "GEN-007.01 unsupported format stops the other checks",
+			edit: func(m map[string]any) {
+				m["format"] = 2
+				m["unknown-member"] = true
+			},
+			contains: []string{"format 2 is not supported"},
+			excludes: []string{"unknown-member", "additional", "names.json at"},
+		},
+		{
+			name: "GEN-007.02 unknown member and schema file name with a slash",
+			edit: func(m map[string]any) {
+				m["unknown-member"] = true
+				m["schema"].(map[string]any)["file"] = "dir/schema.json"
+			},
+			contains: []string{"unknown-member", "/schema/file"},
+		},
+		{
+			name: "GEN-007.03 manifest of another release",
+			edit: func(m map[string]any) {
+				m["oscal-release"] = "9.9.9"
+			},
+			contains: []string{"9.9.9", release},
+		},
+		{
+			name: "GEN-012.01 wrong schema hash",
+			edit: func(m map[string]any) {
+				m["schema"].(map[string]any)["sha256"] = other
+			},
+			contains: []string{other},
+		},
+		{
+			name: "NAM-003 duplicate name and missing reference",
+			edit: func(m map[string]any) {
+				es := entries(m)
+				es[1]["name"] = es[0]["name"]
+				entryNamed(t, m, "MappingCollectionMappings")["item"] = "NoSuchType"
+			},
+			contains: []string{"more than one entry", "NoSuchType"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			in := editManifest(t, pinnedInputs(t), tc.edit)
+			m, err := CheckManifest(in, release)
+			if err == nil || m != nil {
+				t.Fatalf("CheckManifest = %v, %v, want an error and no manifest", m, err)
+			}
+			for _, want := range tc.contains {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("error does not contain %q:\n%v", want, err)
+				}
+			}
+			for _, bad := range tc.excludes {
+				if strings.Contains(err.Error(), bad) {
+					t.Errorf("error contains %q:\n%v", bad, err)
+				}
+			}
+		})
+	}
+}
+
+func TestManifestWrongHashNamesBothHashes(t *testing.T) { // GEN-012.01
+	in := pinnedInputs(t)
+	in.Schema = append(append([]byte{}, in.Schema...), '\n')
+	_, err := CheckManifest(in, specpin.Release())
+	if err == nil {
+		t.Fatal("CheckManifest succeeded, want an error")
+	}
+	if !strings.Contains(err.Error(), "384324105c7a817af0f65b120a963146caa0e0d55d969cf0daf60e063b87a206") {
+		t.Errorf("error does not name the recorded hash:\n%v", err)
+	}
+}
