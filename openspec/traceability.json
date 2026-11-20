@@ -1,6 +1,17 @@
 {
   "format": 1,
   "operations": [
-    { "name": "OSCALRelease", "requirements": ["VER-002"] }
+    { "name": "OSCALRelease", "requirements": ["VER-002"] },
+    { "name": "Error", "requirements": ["ERR-001", "ERR-003", "ERR-009", "ERR-010", "PRS-006", "PRS-011", "PRS-012"] },
+    { "name": "Failure", "requirements": ["ERR-003", "PRS-006", "PRS-015"] },
+    { "name": "Category", "requirements": ["ERR-001", "ERR-009"] },
+    { "name": "ErrParse", "requirements": ["ERR-001", "ERR-004"] },
+    { "name": "ErrDocumentTypeMismatch", "requirements": ["ERR-001", "ERR-005", "ERR-009"] },
+    { "name": "ErrNotFound", "requirements": ["ERR-001", "ERR-006"] },
+    { "name": "ErrAccess", "requirements": ["ERR-001", "ERR-007"] },
+    { "name": "ErrUnknownElementType", "requirements": ["ERR-001", "ERR-008"] },
+    { "name": "ErrLimitExceeded", "requirements": ["ERR-001", "ERR-011"] },
+    { "name": "ErrRead", "requirements": ["ERR-001", "ERR-012"] },
+    { "name": "ErrBuilder", "requirements": ["ERR-001", "ERR-013"] }
   ]
 }
