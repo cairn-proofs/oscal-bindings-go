@@ -5,6 +5,9 @@
 
 # One entry for each capability in openspec/specs/: prefix -> { capability, next }.
 prefixes:
+  CFR:
+    capability: conformance-run
+    next: 3
   ERM:
     capability: error-values
     next: 4

@@ -1,0 +1,194 @@
+package conformance
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
+)
+
+// Case is one case of cases.json.
+type Case struct {
+	ID           string
+	Operation    string
+	Input        string
+	InputForm    string
+	DocumentType string
+	ElementType  string
+	// Arguments are the arguments of a builder case, as JSON.
+	Arguments json.RawMessage
+
+	// Expected is the path of the expected canonical form, relative to the corpus directory.
+	Expected         string
+	ExpectedCategory string
+	// ExpectedValid is nil when the case has no expected-valid field.
+	ExpectedValid *bool
+	// ExpectedPeriod is nil when the case has no expected-period field.
+	ExpectedPeriod *Period
+	ExpectedUUID   string
+	// ExpectedElement is the JSON of expected-element, or nil when the case has no such field.
+	ExpectedElement json.RawMessage
+	// ExpectedConstraints is nil when the case has no expected-constraints field.
+	ExpectedConstraints []string
+	// ExpectedMinFailures and ExpectedMaxFailures are nil when the case has no such field.
+	ExpectedMinFailures *int
+	ExpectedMaxFailures *int
+
+	// ExpectedFields are the names of each field of the case that starts with "expected", sorted. The runner
+	// reports a case as not run when it has no check for one of them.
+	ExpectedFields []string
+}
+
+// Period is the expected-period of an assessment-period case. A nil bound is an empty bound.
+type Period struct {
+	Start *string `json:"start"`
+	End   *string `json:"end"`
+}
+
+// UnmarshalJSON reads a case, and records the names of its expected fields.
+func (c *Case) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		ID                  string          `json:"id"`
+		Operation           string          `json:"operation"`
+		Input               string          `json:"input"`
+		InputForm           string          `json:"input-form"`
+		DocumentType        string          `json:"document-type"`
+		ElementType         string          `json:"element-type"`
+		Arguments           json.RawMessage `json:"arguments"`
+		Expected            string          `json:"expected"`
+		ExpectedCategory    string          `json:"expected-category"`
+		ExpectedValid       *bool           `json:"expected-valid"`
+		ExpectedPeriod      *Period         `json:"expected-period"`
+		ExpectedUUID        string          `json:"expected-uuid"`
+		ExpectedElement     json.RawMessage `json:"expected-element"`
+		ExpectedConstraints []string        `json:"expected-constraints"`
+		ExpectedMinFailures *int            `json:"expected-min-failures"`
+		ExpectedMaxFailures *int            `json:"expected-max-failures"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	*c = Case{
+		ID:                  raw.ID,
+		Operation:           raw.Operation,
+		Input:               raw.Input,
+		InputForm:           raw.InputForm,
+		DocumentType:        raw.DocumentType,
+		ElementType:         raw.ElementType,
+		Arguments:           raw.Arguments,
+		Expected:            raw.Expected,
+		ExpectedCategory:    raw.ExpectedCategory,
+		ExpectedValid:       raw.ExpectedValid,
+		ExpectedPeriod:      raw.ExpectedPeriod,
+		ExpectedUUID:        raw.ExpectedUUID,
+		ExpectedElement:     raw.ExpectedElement,
+		ExpectedConstraints: raw.ExpectedConstraints,
+		ExpectedMinFailures: raw.ExpectedMinFailures,
+		ExpectedMaxFailures: raw.ExpectedMaxFailures,
+	}
+	if c.ExpectedConstraints == nil && fields["expected-constraints"] != nil {
+		c.ExpectedConstraints = []string{}
+	}
+	for name := range fields {
+		if strings.HasPrefix(name, "expected") {
+			c.ExpectedFields = append(c.ExpectedFields, name)
+		}
+	}
+	slices.Sort(c.ExpectedFields)
+	return nil
+}
+
+// Corpus is the corpus of the pinned archive, written to a directory.
+type Corpus struct {
+	// Dir is the directory that holds the files of the corpus. The paths of a case are relative to it.
+	Dir string
+	// Categories are the names of the categories list of cases.json.
+	Categories []string
+	// Cases are the cases of cases.json, in order.
+	Cases []Case
+	// UUIDPattern is the pattern of UUIDDatatype in the JSON Schema of the archive.
+	UUIDPattern *regexp.Regexp
+}
+
+// LoadCorpus writes each file of the corpus directory of archive to dir, and reads cases.json and the UUID pattern of
+// the schema. The root of archive is the top-level directory of the spec artifact, as specartifact gives it. The
+// directory dir must exist, and should be empty.
+func LoadCorpus(archive fs.FS, dir string) (*Corpus, error) {
+	corpusRoot := path.Join("corpus", specpin.Release())
+	err := fs.WalkDir(archive, corpusRoot, func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel := strings.TrimPrefix(strings.TrimPrefix(name, corpusRoot), "/")
+		target := filepath.Join(dir, filepath.FromSlash(rel))
+		if d.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		data, err := fs.ReadFile(archive, name)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, 0o644)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("conformance: write the corpus to %s: %w", dir, err)
+	}
+
+	index, err := os.ReadFile(filepath.Join(dir, "cases.json"))
+	if err != nil {
+		return nil, fmt.Errorf("conformance: read cases.json: %w", err)
+	}
+	var file struct {
+		Categories []string `json:"categories"`
+		Cases      []Case   `json:"cases"`
+	}
+	if err := json.Unmarshal(index, &file); err != nil {
+		return nil, fmt.Errorf("conformance: read cases.json: %w", err)
+	}
+
+	pattern, err := uuidPattern(archive)
+	if err != nil {
+		return nil, err
+	}
+	return &Corpus{Dir: dir, Categories: file.Categories, Cases: file.Cases, UUIDPattern: pattern}, nil
+}
+
+// uuidPattern reads the pattern of UUIDDatatype from the JSON Schema of the archive.
+func uuidPattern(archive fs.FS) (*regexp.Regexp, error) {
+	name := path.Join("schemas", specpin.Release(), "oscal_complete_schema.json")
+	data, err := fs.ReadFile(archive, name)
+	if err != nil {
+		return nil, fmt.Errorf("conformance: read %s: %w", name, err)
+	}
+	var schema struct {
+		Definitions struct {
+			UUIDDatatype struct {
+				Pattern string `json:"pattern"`
+			} `json:"UUIDDatatype"`
+		} `json:"definitions"`
+	}
+	if err := json.Unmarshal(data, &schema); err != nil {
+		return nil, fmt.Errorf("conformance: read %s: %w", name, err)
+	}
+	pattern := schema.Definitions.UUIDDatatype.Pattern
+	if pattern == "" {
+		return nil, errors.New("conformance: " + name + " has no pattern for UUIDDatatype")
+	}
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("conformance: compile the pattern of UUIDDatatype: %w", err)
+	}
+	return re, nil
+}

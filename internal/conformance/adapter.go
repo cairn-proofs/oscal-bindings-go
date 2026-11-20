@@ -1,0 +1,69 @@
+package conformance
+
+import (
+	"encoding/json"
+	"errors"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+)
+
+// ErrNotImplemented is the error that an adapter method returns for an operation that the binding does not implement.
+// A case whose adapter method returns it is not run.
+var ErrNotImplemented = errors.New("conformance: operation not implemented")
+
+// Input is the input of a case. The runner fills each field, so that the adapter never reads or decodes a file.
+type Input struct {
+	// Form is the input-form of the case: the empty string, "bytes" or "path". It tells the adapter which of the
+	// other fields to give to the binding.
+	Form string
+	// Text is the content of the input file as text.
+	Text string
+	// Bytes is the content of the input file. It is not decoded.
+	Bytes []byte
+	// Path is the path of the input file.
+	Path string
+}
+
+// FacadeResult is what a facade gives for a case.
+type FacadeResult struct {
+	// Wrapper, Body and Metadata are the JSON of the wrapper, of the body and of the metadata.
+	Wrapper, Body, Metadata json.RawMessage
+	// OSCALVersion is the OSCAL version, as a string.
+	OSCALVersion string
+	// BodyID is the identifier of the body, as a string.
+	BodyID string
+}
+
+// Adapter translates between the corpus and the binding. There is one method for each operation of the corpus README
+// that does not start with "yaml-". A method returns ErrNotImplemented when the binding does not implement the
+// operation. For an error situation, a method returns an error that carries a category, as the contract defines.
+type Adapter interface {
+	// RoundTrip parses the input with the generic parser, and with the typed parser of documentType. It returns the
+	// JSON that the serialization of the generic parse gives, the result of the non-raising validity check, and the
+	// error of either parse.
+	RoundTrip(in Input, documentType string) (serialized []byte, valid bool, err error)
+	// Parse parses the input with the generic parser. It returns the result of the non-raising validity check, and
+	// the error of the parse.
+	Parse(in Input) (valid bool, err error)
+	// ParseTyped parses text with the typed parser of documentType.
+	ParseTyped(text, documentType string) error
+	// ParseFile parses the file at path.
+	ParseFile(path string) error
+	// AssessmentPeriod parses text, wraps the result in the document facade and requests the assessment period.
+	// A bound is nil when the facade returns no datetime for it.
+	AssessmentPeriod(text string) (start, end *string, err error)
+	// ValidateElement validates text against elementType. An invalid element is a result, not an error. The limit is
+	// the name of the limit that the result identifies, or the empty string.
+	ValidateElement(text, elementType string) (valid bool, failures []oscalerr.Failure, limit string, err error)
+	// ElementTypes returns the supported element types.
+	ElementTypes() ([]string, error)
+	// BuildResource builds a resource from arguments, and returns its JSON.
+	BuildResource(arguments json.RawMessage) ([]byte, error)
+	// BuildHash builds a hash from arguments, and returns its JSON.
+	BuildHash(arguments json.RawMessage) ([]byte, error)
+	// BuildRlink builds an rlink from arguments, and returns its JSON.
+	BuildRlink(arguments json.RawMessage) ([]byte, error)
+	// Facade builds the document facade from the input, as the input form states, and returns what the README
+	// reads through it.
+	Facade(in Input) (FacadeResult, error)
+}
