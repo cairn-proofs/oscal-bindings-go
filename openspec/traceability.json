@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "operations": [
+    { "name": "OSCALRelease", "requirements": ["VER-002"] }
+  ]
+}
