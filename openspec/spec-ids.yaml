@@ -14,6 +14,9 @@ prefixes:
   GEN:
     capability: model-generation
     next: 13
+  JTR:
+    capability: json-tree
+    next: 11
   PIN:
     capability: spec-pin
     next: 3
