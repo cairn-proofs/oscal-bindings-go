@@ -1,0 +1,143 @@
+package conformance
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"testing"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+)
+
+// fakeAdapter calls the function of a method. A method with no function returns ErrNotImplemented.
+type fakeAdapter struct {
+	roundTrip        func(in Input, documentType string) ([]byte, bool, error)
+	parse            func(in Input) (bool, error)
+	parseTyped       func(text, documentType string) error
+	parseFile        func(path string) error
+	assessmentPeriod func(text string) (*string, *string, error)
+	validateElement  func(text, elementType string) (bool, []oscalerr.Failure, string, error)
+	elementTypes     func() ([]string, error)
+	buildResource    func(args json.RawMessage) ([]byte, error)
+	buildHash        func(args json.RawMessage) ([]byte, error)
+	buildRlink       func(args json.RawMessage) ([]byte, error)
+	facade           func(in Input) (FacadeResult, error)
+}
+
+func (f fakeAdapter) RoundTrip(in Input, documentType string) ([]byte, bool, error) {
+	if f.roundTrip == nil {
+		return nil, false, ErrNotImplemented
+	}
+	return f.roundTrip(in, documentType)
+}
+
+func (f fakeAdapter) Parse(in Input) (bool, error) {
+	if f.parse == nil {
+		return false, ErrNotImplemented
+	}
+	return f.parse(in)
+}
+
+func (f fakeAdapter) ParseTyped(text, documentType string) error {
+	if f.parseTyped == nil {
+		return ErrNotImplemented
+	}
+	return f.parseTyped(text, documentType)
+}
+
+func (f fakeAdapter) ParseFile(path string) error {
+	if f.parseFile == nil {
+		return ErrNotImplemented
+	}
+	return f.parseFile(path)
+}
+
+func (f fakeAdapter) AssessmentPeriod(text string) (*string, *string, error) {
+	if f.assessmentPeriod == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.assessmentPeriod(text)
+}
+
+func (f fakeAdapter) ValidateElement(text, elementType string) (bool, []oscalerr.Failure, string, error) {
+	if f.validateElement == nil {
+		return false, nil, "", ErrNotImplemented
+	}
+	return f.validateElement(text, elementType)
+}
+
+func (f fakeAdapter) ElementTypes() ([]string, error) {
+	if f.elementTypes == nil {
+		return nil, ErrNotImplemented
+	}
+	return f.elementTypes()
+}
+
+func (f fakeAdapter) BuildResource(args json.RawMessage) ([]byte, error) {
+	if f.buildResource == nil {
+		return nil, ErrNotImplemented
+	}
+	return f.buildResource(args)
+}
+
+func (f fakeAdapter) BuildHash(args json.RawMessage) ([]byte, error) {
+	if f.buildHash == nil {
+		return nil, ErrNotImplemented
+	}
+	return f.buildHash(args)
+}
+
+func (f fakeAdapter) BuildRlink(args json.RawMessage) ([]byte, error) {
+	if f.buildRlink == nil {
+		return nil, ErrNotImplemented
+	}
+	return f.buildRlink(args)
+}
+
+func (f fakeAdapter) Facade(in Input) (FacadeResult, error) {
+	if f.facade == nil {
+		return FacadeResult{}, ErrNotImplemented
+	}
+	return f.facade(in)
+}
+
+// The files of the small corpus of the tests.
+const (
+	docText      = `{"catalog": {"uuid": "u1"}}`
+	docExpected  = `{"catalog":{"uuid":"u1"}}`
+	facadeBody   = `{"uuid":"u1","metadata":{"title":"T","oscal-version":"1.2.3"}}`
+	facadeWrap   = `{"catalog":` + facadeBody + `}`
+	testCategory = `["parse-error","document-type-mismatch","not-found","access-error","unknown-element-type","read-error","builder-error"]`
+)
+
+// smallCorpus writes the files of a small corpus to a temporary directory.
+func smallCorpus(t testing.TB) *Corpus {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"documents/doc.json":     docText,
+		"expected/doc.json":      docExpected,
+		"expected/facade.json":   facadeWrap,
+		"expected/types.json":    `["a","b"]`,
+		"documents/dir/keep.txt": "",
+	}
+	for name, content := range files {
+		target := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(target, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var categories []string
+	if err := json.Unmarshal([]byte(testCategory), &categories); err != nil {
+		t.Fatal(err)
+	}
+	return &Corpus{
+		Dir:         dir,
+		Categories:  categories,
+		UUIDPattern: regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`),
+	}
+}

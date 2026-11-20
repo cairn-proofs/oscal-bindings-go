@@ -1,0 +1,382 @@
+package conformance
+
+import (
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+)
+
+func ptr[T any](v T) *T { return &v }
+
+// goodUUID matches the pattern of smallCorpus.
+const goodUUID = "0c6b8f1e-4a2d-4b7e-9c3f-5d6e7f8a9b0c"
+
+func failures(ids ...string) []oscalerr.Failure {
+	out := make([]oscalerr.Failure, len(ids))
+	for i, id := range ids {
+		out[i] = oscalerr.Failure{Location: "$['x']", Message: "bad", ConstraintID: id}
+	}
+	return out
+}
+
+type evalTest struct {
+	name string
+	// cs is the JSON of the case.
+	cs      string
+	adapter fakeAdapter
+	want    Status
+	// reason is a text that the reason of the result must contain.
+	reason string
+}
+
+func runEvalTests(t *testing.T, tests []evalTest) {
+	t.Helper()
+	corpus := smallCorpus(t)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := corpus.Evaluate(mustCase(t, tt.cs), tt.adapter)
+			if got.Status != tt.want {
+				t.Fatalf("status = %v (%s), want %v", got.Status, got.Reason, tt.want)
+			}
+			if !strings.Contains(got.Reason, tt.reason) {
+				t.Errorf("reason = %q, want it to contain %q", got.Reason, tt.reason)
+			}
+		})
+	}
+}
+
+func TestEvaluateRoundTrip(t *testing.T) {
+	const cs = `{"id":"r","operation":"round-trip","input":"documents/doc.json","document-type":"catalog","expected":"expected/doc.json"}`
+	rt := func(out string, valid bool, err error) fakeAdapter {
+		return fakeAdapter{roundTrip: func(in Input, dt string) ([]byte, bool, error) {
+			if dt != "catalog" || in.Text != docText || string(in.Bytes) != docText || in.Path == "" {
+				return nil, false, errors.New("the adapter got a wrong input")
+			}
+			return []byte(out), valid, err
+		}}
+	}
+	runEvalTests(t, []evalTest{
+		{"same canonical form", cs, rt(` { "catalog" : { "uuid" : "u1" } } `, true, nil), Passed, ""},
+		{"other canonical form", cs, rt(`{"catalog":{"uuid":"u2"}}`, true, nil), Failed, "differs"},
+		{"validity check gives false", cs, rt(docExpected, false, nil), Failed, "validity check"},
+		{"error", cs, rt(docExpected, true, oscalerr.NewParseError("x")), Failed, "unexpected error"},
+		{"output is not JSON", cs, rt(`{`, true, nil), Failed, "canonical"},
+	})
+}
+
+func TestEvaluateParse(t *testing.T) {
+	const base = `"id":"p","operation":"parse","input":"documents/doc.json","expected-category":"parse-error"`
+	parseErr := func(valid bool, err error) fakeAdapter {
+		return fakeAdapter{parse: func(Input) (bool, error) { return valid, err }}
+	}
+	limitErr := oscalerr.NewParseLimitError("depth", nil)
+	runEvalTests(t, []evalTest{
+		{"parse error", `{` + base + `}`, parseErr(false, oscalerr.NewParseError("x")), Passed, ""},
+		{"no error", `{` + base + `}`, parseErr(false, nil), Failed, "got no error"},
+		{"plain error", `{` + base + `}`, parseErr(false, errors.New("x")), Failed, "errors.Is"},
+		{"validity check gives true", `{` + base + `}`, parseErr(true, oscalerr.NewParseError("x")), Failed, "validity check"},
+		{"case without expected category", `{"id":"p","operation":"parse","input":"documents/doc.json"}`,
+			parseErr(false, oscalerr.NewParseError("x")), Failed, "no expected-category"},
+		{"entries within the bounds", `{` + base + `,"expected-min-failures":1,"expected-max-failures":2}`,
+			parseErr(false, oscalerr.NewValidationError(failures("", ""))), Passed, ""},
+		{"too many entries", `{` + base + `,"expected-max-failures":1}`,
+			parseErr(false, oscalerr.NewValidationError(failures("", ""))), Failed, "at most 1"},
+		{"too few entries", `{` + base + `,"expected-min-failures":2}`,
+			parseErr(false, oscalerr.NewValidationError(failures(""))), Failed, "at least 2"},
+		{"bounds and an error with no entries", `{` + base + `,"expected-min-failures":1}`,
+			parseErr(false, oscalerr.NewParseError("x")), Failed, "at least 1"},
+		{"same constraints in another order", `{` + base + `,"expected-constraints":["a","b","a"]}`,
+			parseErr(false, oscalerr.NewValidationError(failures("a", "", "b", "a"))), Passed, ""},
+		{"missing repeat", `{` + base + `,"expected-constraints":["a","a"]}`,
+			parseErr(false, oscalerr.NewValidationError(failures("a"))), Failed, "constraint ids"},
+		{"extra constraint", `{` + base + `,"expected-constraints":["a"]}`,
+			parseErr(false, oscalerr.NewValidationError(failures("a", "b"))), Failed, "constraint ids"},
+		{"constraints and an error with no entries", `{` + base + `,"expected-constraints":["a"]}`,
+			parseErr(false, oscalerr.NewParseError("x")), Failed, "constraint ids"},
+		{"another list with a limit name", `{` + base + `,"expected-constraints":["a"]}`,
+			parseErr(false, limitErr), Passed, ""},
+		{"parse gets the bytes", `{` + base + `,"input-form":"bytes"}`,
+			fakeAdapter{parse: func(in Input) (bool, error) {
+				if in.Form != "bytes" || string(in.Bytes) != docText {
+					return false, errors.New("wrong input")
+				}
+				return false, oscalerr.NewParseError("x")
+			}}, Passed, ""},
+	})
+}
+
+func TestEvaluateParseTyped(t *testing.T) {
+	const cs = `{"id":"t","operation":"parse-typed","input":"documents/doc.json","document-type":"catalog","expected-category":"document-type-mismatch"}`
+	typed := func(err error) fakeAdapter {
+		return fakeAdapter{parseTyped: func(text, dt string) error {
+			if text != docText || dt != "catalog" {
+				return errors.New("wrong input")
+			}
+			return err
+		}}
+	}
+	runEvalTests(t, []evalTest{
+		{"mismatch", cs, typed(oscalerr.NewDocumentTypeMismatch("catalog")), Passed, ""},
+		{"no error", cs, typed(nil), Failed, "got no error"},
+		{"parse error", cs, typed(oscalerr.NewParseError("x")), Failed, "document-type-mismatch"},
+	})
+}
+
+func TestEvaluateParseFile(t *testing.T) {
+	const missing = `{"id":"f","operation":"parse-file","input":"documents/does-not-exist.json","expected-category":"not-found"}`
+	const dir = `{"id":"f","operation":"parse-file","input":"documents/dir","expected-category":"read-error"}`
+	fileErr := func(f func(path string) error) fakeAdapter { return fakeAdapter{parseFile: f} }
+	runEvalTests(t, []evalTest{
+		{"error names the path", missing, fileErr(func(p string) error { return oscalerr.NewNotFound(p, nil) }), Passed, ""},
+		{"error does not name the path", missing, fileErr(func(string) error { return oscalerr.NewNotFound("other.json", nil) }), Failed, "does not name the path"},
+		{"directory", dir, fileErr(func(p string) error { return oscalerr.NewReadError(p, errors.New("is a directory")) }), Passed, ""},
+		{"read error for a missing path", missing, fileErr(func(p string) error { return oscalerr.NewReadError(p, nil) }), Failed, "not-found"},
+		{"parse error for a missing path", missing, fileErr(func(p string) error { return oscalerr.NewParseError(p) }), Failed, "not-found"},
+		{"no error", missing, fileErr(func(string) error { return nil }), Failed, "got no error"},
+	})
+}
+
+func TestEvaluateAssessmentPeriod(t *testing.T) {
+	period := func(start, end *string, err error) fakeAdapter {
+		return fakeAdapter{assessmentPeriod: func(text string) (*string, *string, error) {
+			if text != docText {
+				return nil, nil, errors.New("wrong input")
+			}
+			return start, end, err
+		}}
+	}
+	const withPeriod = `{"id":"a","operation":"assessment-period","input":"documents/doc.json","expected-period":{"start":"2026-03-02T01:00:00Z","end":null}}`
+	const access = `{"id":"a","operation":"assessment-period","input":"documents/doc.json","expected-category":"access-error"}`
+	runEvalTests(t, []evalTest{
+		{"datetime is normalized", withPeriod, period(ptr("2026-03-02T01:00:00.000+00:00"), nil, nil), Passed, ""},
+		{"wrong datetime", withPeriod, period(ptr("2026-03-02T02:00:00Z"), nil, nil), Failed, "start"},
+		{"offset is not converted", withPeriod, period(ptr("2026-03-01T20:00:00-05:00"), nil, nil), Failed, "start"},
+		{"empty start", withPeriod, period(nil, nil, nil), Failed, "start is empty"},
+		{"datetime for an empty end", withPeriod, period(ptr("2026-03-02T01:00:00Z"), ptr("2026-03-03T00:00:00Z"), nil), Failed, "end"},
+		{"string with no characters is not an empty bound", withPeriod, period(ptr("2026-03-02T01:00:00Z"), ptr(""), nil), Failed, "end"},
+		{"error", withPeriod, period(nil, nil, oscalerr.NewAccessError("x")), Failed, "unexpected error"},
+		{"access error", access, period(nil, nil, oscalerr.NewAccessError("x")), Passed, ""},
+		{"no error for an access error", access, period(nil, nil, nil), Failed, "got no error"},
+	})
+}
+
+func TestEvaluateValidateElement(t *testing.T) {
+	validate := func(valid bool, fs []oscalerr.Failure, limit string, err error) fakeAdapter {
+		return fakeAdapter{validateElement: func(text, et string) (bool, []oscalerr.Failure, string, error) {
+			if text != docText || et != "hash" {
+				return false, nil, "", errors.New("wrong input")
+			}
+			return valid, fs, limit, err
+		}}
+	}
+	const base = `"id":"e","operation":"validate-element","input":"documents/doc.json","element-type":"hash"`
+	runEvalTests(t, []evalTest{
+		{"valid", `{` + base + `,"expected-valid":true}`, validate(true, nil, "", nil), Passed, ""},
+		{"valid when invalid is expected", `{` + base + `,"expected-valid":false}`, validate(true, nil, "", nil), Failed, "valid: true"},
+		{"invalid when valid is expected", `{` + base + `,"expected-valid":true}`, validate(false, failures("a"), "", nil), Failed, "valid: false"},
+		{"error where expected-valid is false", `{` + base + `,"expected-valid":false}`,
+			validate(false, nil, "", oscalerr.NewParseError("x")), Failed, "unexpected error"},
+		{"constraints", `{` + base + `,"expected-valid":false,"expected-constraints":["a","a"]}`,
+			validate(false, failures("a", "a"), "", nil), Passed, ""},
+		{"missing repeat", `{` + base + `,"expected-valid":false,"expected-constraints":["a","a"]}`,
+			validate(false, failures("a"), "", nil), Failed, "constraint ids"},
+		{"another list with a limit name", `{` + base + `,"expected-valid":false,"expected-constraints":["a"]}`,
+			validate(false, failures("b"), "depth", nil), Passed, ""},
+		{"unknown element type", `{` + base + `,"expected-category":"unknown-element-type"}`,
+			validate(false, nil, "", oscalerr.NewUnknownElementType("hash")), Passed, ""},
+		{"wrong category", `{` + base + `,"expected-category":"unknown-element-type"}`,
+			validate(false, nil, "", oscalerr.NewParseError("x")), Failed, "unknown-element-type"},
+		{"case without an expected result", `{` + base + `}`, validate(true, nil, "", nil), Failed, "no expected-valid"},
+	})
+}
+
+func TestEvaluateElementTypes(t *testing.T) {
+	const cs = `{"id":"e","operation":"element-types","expected":"expected/types.json"}`
+	types := func(names ...string) fakeAdapter {
+		return fakeAdapter{elementTypes: func() ([]string, error) { return names, nil }}
+	}
+	runEvalTests(t, []evalTest{
+		{"same list", cs, types("a", "b"), Passed, ""},
+		{"other order", cs, types("b", "a"), Failed, "element type 0"},
+		{"shorter list", cs, types("a"), Failed, "1 element types, want 2"},
+		{"longer list", cs, types("a", "b", "c"), Failed, "3 element types, want 2"},
+		{"error", cs, fakeAdapter{elementTypes: func() ([]string, error) { return nil, errors.New("x") }}, Failed, "unexpected error"},
+	})
+}
+
+func TestEvaluateBuilders(t *testing.T) {
+	out := func(s string, err error) func(json.RawMessage) ([]byte, error) {
+		return func(args json.RawMessage) ([]byte, error) {
+			if !strings.Contains(string(args), `"x"`) {
+				return nil, errors.New("wrong arguments")
+			}
+			return []byte(s), err
+		}
+	}
+	builderErr := oscalerr.NewBuilderError("x")
+	hash := func(s string, err error) fakeAdapter { return fakeAdapter{buildHash: out(s, err)} }
+	res := func(s string, err error) fakeAdapter { return fakeAdapter{buildResource: out(s, err)} }
+	rlink := func(s string, err error) fakeAdapter { return fakeAdapter{buildRlink: out(s, err)} }
+	const element = `"expected-element":{"algorithm":"SHA-256","value":"v"}`
+	runEvalTests(t, []evalTest{
+		{"hash element", `{"id":"h","operation":"build-hash","arguments":{"value":"x"},` + element + `}`,
+			hash(`{"value":"v","algorithm":"SHA-256"}`, nil), Passed, ""},
+		{"hash with another element", `{"id":"h","operation":"build-hash","arguments":{"value":"x"},` + element + `}`,
+			hash(`{"value":"v"}`, nil), Failed, "differs"},
+		{"hash error", `{"id":"h","operation":"build-hash","arguments":{"value":"x"},` + element + `}`,
+			hash("", builderErr), Failed, "unexpected error"},
+		{"hash builder error", `{"id":"h","operation":"build-hash","arguments":{"value":"x"},"expected-category":"builder-error"}`,
+			hash("", builderErr), Passed, ""},
+		{"hash no error", `{"id":"h","operation":"build-hash","arguments":{"value":"x"},"expected-category":"builder-error"}`,
+			hash(`{}`, nil), Failed, "got no error"},
+		{"hash parse error", `{"id":"h","operation":"build-hash","arguments":{"value":"x"},"expected-category":"builder-error"}`,
+			hash("", oscalerr.NewParseError("x")), Failed, "builder-error"},
+		{"constraints give the builder error only", `{"id":"h","operation":"build-hash","arguments":{"value":"x"},"expected-constraints":["a"]}`,
+			hash("", builderErr), Passed, ""},
+		{"constraints and no error", `{"id":"h","operation":"build-hash","arguments":{"value":"x"},"expected-constraints":["a"]}`,
+			hash(`{}`, nil), Failed, "got no error"},
+		{"rlink element", `{"id":"l","operation":"build-rlink","arguments":{"href":"x"},"expected-element":{"href":"x"}}`,
+			rlink(`{"href":"x"}`, nil), Passed, ""},
+		{"rlink with an extra member", `{"id":"l","operation":"build-rlink","arguments":{"href":"x"},"expected-element":{"href":"x"}}`,
+			rlink(`{"href":"x","hashes":[]}`, nil), Failed, "differs"},
+		{"resource uuid", `{"id":"u","operation":"build-resource","arguments":{"key":"x"},"expected-uuid":"` + goodUUID + `"}`,
+			res(`{"uuid":"`+goodUUID+`","title":"t"}`, nil), Passed, ""},
+		{"resource with another uuid", `{"id":"u","operation":"build-resource","arguments":{"key":"x"},"expected-uuid":"` + goodUUID + `"}`,
+			res(`{"uuid":"1c6b8f1e-4a2d-4b7e-9c3f-5d6e7f8a9b0c"}`, nil), Failed, "uuid"},
+		{"resource element with a key", `{"id":"u","operation":"build-resource","arguments":{"key":"x"},"expected-element":{"uuid":"` + goodUUID + `","title":"t"}}`,
+			res(`{"title":"t","uuid":"`+goodUUID+`"}`, nil), Passed, ""},
+		{"generated uuid", `{"id":"u","operation":"build-resource","arguments":{"title":"x"},"expected-element":{"title":"x"}}`,
+			res(`{"uuid":"`+goodUUID+`","title":"x"}`, nil), Passed, ""},
+		{"generated uuid does not match the pattern", `{"id":"u","operation":"build-resource","arguments":{"title":"x"},"expected-element":{"title":"x"}}`,
+			res(`{"uuid":"NOT-A-UUID","title":"x"}`, nil), Failed, "pattern"},
+		{"generated uuid is missing", `{"id":"u","operation":"build-resource","arguments":{"title":"x"},"expected-element":{"title":"x"}}`,
+			res(`{"title":"x"}`, nil), Failed, "uuid"},
+		{"generated uuid and another title", `{"id":"u","operation":"build-resource","arguments":{"title":"x"},"expected-element":{"title":"x"}}`,
+			res(`{"uuid":"`+goodUUID+`","title":"y"}`, nil), Failed, "differs"},
+		{"identifier is not generated", `{"id":"u","operation":"build-resource","arguments":{"identifier":"x"},"expected-element":{"uuid":"` + goodUUID + `"}}`,
+			res(`{"uuid":"`+goodUUID+`"}`, nil), Passed, ""},
+	})
+}
+
+func TestEvaluateFacade(t *testing.T) {
+	const cs = `{"id":"f","operation":"facade","input":"documents/doc.json","document-type":"catalog","expected":"expected/facade.json"}`
+	good := FacadeResult{
+		Wrapper:      json.RawMessage(facadeWrap),
+		Body:         json.RawMessage(facadeBody),
+		Metadata:     json.RawMessage(`{"oscal-version":"1.2.3","title":"T"}`),
+		OSCALVersion: "1.2.3",
+		BodyID:       "u1",
+	}
+	facade := func(change func(*FacadeResult)) fakeAdapter {
+		return fakeAdapter{facade: func(in Input) (FacadeResult, error) {
+			r := good
+			if change != nil {
+				change(&r)
+			}
+			return r, nil
+		}}
+	}
+	const missing = `{"id":"f","operation":"facade","input":"documents/does-not-exist.json","input-form":"path","expected-category":"not-found"}`
+	runEvalTests(t, []evalTest{
+		{"each check passes", cs, facade(nil), Passed, ""},
+		{"other wrapper", cs, facade(func(r *FacadeResult) { r.Wrapper = json.RawMessage(`{"catalog":{}}`) }), Failed, "wrapper"},
+		{"other body", cs, facade(func(r *FacadeResult) { r.Body = json.RawMessage(`{}`) }), Failed, "body"},
+		{"other metadata", cs, facade(func(r *FacadeResult) { r.Metadata = json.RawMessage(`{"title":"T"}`) }), Failed, "metadata"},
+		{"other version", cs, facade(func(r *FacadeResult) { r.OSCALVersion = "1.2.2" }), Failed, "OSCAL version"},
+		{"other identifier", cs, facade(func(r *FacadeResult) { r.BodyID = "u2" }), Failed, "body identifier"},
+		{"error", cs, fakeAdapter{facade: func(Input) (FacadeResult, error) { return FacadeResult{}, oscalerr.NewParseError("x") }}, Failed, "unexpected error"},
+		{"error names the path", missing, fakeAdapter{facade: func(in Input) (FacadeResult, error) {
+			return FacadeResult{}, oscalerr.NewNotFound(in.Path, nil)
+		}}, Passed, ""},
+		{"error does not name the path", missing, fakeAdapter{facade: func(in Input) (FacadeResult, error) {
+			return FacadeResult{}, oscalerr.NewNotFound("other.json", nil)
+		}}, Failed, "does not name the path"},
+	})
+}
+
+func TestEvaluateNotRunAndSkipped(t *testing.T) {
+	// An adapter that would pass each case it gets, if it got one.
+	all := fakeAdapter{
+		parse:      func(Input) (bool, error) { return false, oscalerr.NewParseError("x") },
+		parseTyped: func(string, string) error { return oscalerr.NewParseError("x") },
+		parseFile:  func(string) error { return oscalerr.NewParseError("x") },
+		roundTrip:  func(Input, string) ([]byte, bool, error) { return []byte(docExpected), true, nil },
+		facade:     func(Input) (FacadeResult, error) { return FacadeResult{}, nil },
+		buildHash:  func(json.RawMessage) ([]byte, error) { return nil, oscalerr.NewBuilderError("x") },
+	}
+	runEvalTests(t, []evalTest{
+		{"method returns ErrNotImplemented", `{"id":"n","operation":"parse","input":"documents/doc.json","expected-category":"parse-error"}`,
+			fakeAdapter{}, NotRun, "does not implement"},
+		{"wrapped ErrNotImplemented", `{"id":"n","operation":"parse-typed","input":"documents/doc.json","document-type":"catalog","expected-category":"parse-error"}`,
+			fakeAdapter{parseTyped: func(string, string) error { return errors.Join(errors.New("x"), ErrNotImplemented) }}, NotRun, ""},
+		{"unknown operation", `{"id":"n","operation":"future-op","input":"documents/doc.json","expected-category":"parse-error"}`, all, NotRun, `operation "future-op"`},
+		{"unknown expected field", `{"id":"n","operation":"parse","input":"documents/doc.json","expected-category":"parse-error","expected-future":1}`, all, NotRun, "expected-future"},
+		{"expected field of another operation", `{"id":"n","operation":"parse-typed","input":"documents/doc.json","document-type":"catalog","expected-category":"parse-error","expected-min-failures":1}`,
+			all, NotRun, "expected-min-failures"},
+		{"input form path for parse", `{"id":"n","operation":"parse","input":"documents/doc.json","input-form":"path","expected-category":"parse-error"}`, all, NotRun, `"path"`},
+		{"input form for parse-typed", `{"id":"n","operation":"parse-typed","input":"documents/doc.json","input-form":"bytes","document-type":"catalog","expected-category":"parse-error"}`,
+			all, NotRun, `"bytes"`},
+		{"unknown input form", `{"id":"n","operation":"round-trip","input":"documents/doc.json","input-form":"stream","document-type":"catalog","expected":"expected/doc.json"}`,
+			all, NotRun, `"stream"`},
+		{"input form for a builder", `{"id":"n","operation":"build-hash","input-form":"bytes","arguments":{"value":"x"},"expected-category":"builder-error"}`, all, NotRun, `"bytes"`},
+		{"permitted input form", `{"id":"n","operation":"round-trip","input":"documents/doc.json","input-form":"path","document-type":"catalog","expected":"expected/doc.json"}`,
+			all, Passed, ""},
+		{"yaml-parse", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error"}`, all, Skipped, "YAML"},
+		{"yaml-round-trip with an unknown expected field", `{"id":"y","operation":"yaml-round-trip","expected-absent-keys":["a"]}`, all, Skipped, "YAML"},
+		{"yaml operation that does not exist yet", `{"id":"y","operation":"yaml-future","expected-future":1}`, all, Skipped, "YAML"},
+	})
+}
+
+func TestEvaluateCategoryTree(t *testing.T) {
+	corpus := smallCorpus(t)
+	cat := func(name string, err error) error { return checkCategory(corpus.Categories, name, err) }
+
+	if err := cat("document-type-mismatch", oscalerr.NewDocumentTypeMismatch("catalog")); err != nil {
+		t.Errorf("mismatch for document-type-mismatch: %v", err)
+	}
+	if err := cat("parse-error", oscalerr.NewDocumentTypeMismatch("catalog")); err == nil {
+		t.Error("a document-type mismatch passes for parse-error")
+	}
+	if err := cat("document-type-mismatch", oscalerr.NewParseError("x")); err == nil {
+		t.Error("a parse error passes for document-type-mismatch")
+	}
+	if err := cat("parse-error", oscalerr.NewNotFound("p", nil)); err == nil {
+		t.Error("a not-found error passes for parse-error")
+	}
+	if err := cat("not-found", oscalerr.NewReadError("p", nil)); err == nil {
+		t.Error("a read error passes for not-found")
+	}
+	if err := cat("parse-error", oscalerr.NewParseError("x")); err != nil {
+		t.Errorf("parse error for parse-error: %v", err)
+	}
+	if err := cat("builder-error", oscalerr.NewBuilderError("x")); err != nil {
+		t.Errorf("builder error for builder-error: %v", err)
+	}
+	if err := cat("no-such-category", oscalerr.NewParseError("x")); err == nil {
+		t.Error("an expected category with no map entry passes")
+	}
+	if err := cat("parse-error", nil); err == nil {
+		t.Error("no error passes for parse-error")
+	}
+
+	withUnknown := append([]string{"future-category"}, corpus.Categories...)
+	if err := checkCategory(withUnknown, "parse-error", oscalerr.NewParseError("x")); err == nil ||
+		!strings.Contains(err.Error(), "future-category") {
+		t.Errorf("a category name with no map entry: err = %v, want a failure that names it", err)
+	}
+
+	// The check runs for each case with expected-category.
+	cs := mustCase(t, `{"id":"c","operation":"parse-typed","input":"documents/doc.json","document-type":"catalog","expected-category":"parse-error"}`)
+	notFound := fakeAdapter{parseTyped: func(string, string) error { return oscalerr.NewNotFound("p", nil) }}
+	if got := corpus.Evaluate(cs, notFound); got.Status != Failed {
+		t.Errorf("status = %v, want failed", got.Status)
+	}
+	corpus.Categories = withUnknown
+	mismatch := fakeAdapter{parseTyped: func(string, string) error { return oscalerr.NewParseError("x") }}
+	if got := corpus.Evaluate(cs, mismatch); got.Status != Failed || !strings.Contains(got.Reason, "future-category") {
+		t.Errorf("status = %v (%s), want failed with the unknown name", got.Status, got.Reason)
+	}
+}
