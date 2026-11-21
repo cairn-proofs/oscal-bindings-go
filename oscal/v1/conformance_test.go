@@ -6,25 +6,37 @@ import (
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/conformance"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 )
 
 // expectedFailures is the record of the expected conformance failures of this binding [VER-007].
 const expectedFailures = "testdata/conformance-expected-failures.txt"
 
-// adapter connects the conformance corpus to the public API of this package. A method returns
-// conformance.ErrNotImplemented until the operation has an implementation. A later change gives the method of its
-// operation a body, and removes the passing cases from the record. The adapter calls only the public API, so the run
-// tests what a caller sees.
+// adapter connects the conformance corpus to this package. A method returns conformance.ErrNotImplemented until the
+// operation has an implementation. A later change gives the method of its operation a body, and removes the passing
+// cases from the record. The adapter should call only the public API, so that the run tests what a caller sees. The body
+// of Parse is temporary: no public parse operation exists yet, so it calls the internal reader and the schema check.
+// The issue #8 replaces it with a call of the public operation.
 type adapter struct{}
 
 func (adapter) RoundTrip(conformance.Input, string) ([]byte, bool, error) {
 	return nil, false, conformance.ErrNotImplemented
 }
 
-func (adapter) Parse(conformance.Input) (bool, error) {
-	return false, conformance.ErrNotImplemented
+// Parse reads the input with the internal JSON reader and checks the tree against the schema. It does not evaluate the
+// constraint manifest, so a case with expected-constraints fails and stays in the record.
+func (adapter) Parse(in conformance.Input) (bool, error) {
+	tree, err := jsontree.Parse(in.Bytes)
+	if err != nil {
+		return false, err
+	}
+	if err := schemacheck.Check(tree); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (adapter) ParseTyped(string, string) error { return conformance.ErrNotImplemented }
