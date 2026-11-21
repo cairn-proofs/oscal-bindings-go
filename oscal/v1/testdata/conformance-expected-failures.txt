@@ -1,7 +1,10 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# No operation of oscal/v1 has an implementation yet, so each case that is not a yaml-* case is listed.
+# The public API of oscal/v1 has no operation yet, so each case that is not a yaml-* case is listed, except the
+# parse cases that the temporary body of adapter.Parse passes. That body calls the internal reader and the schema
+# check. It does not evaluate the constraint manifest, so each parse case with expected-constraints is listed. The
+# issue #8 replaces the body with the public operation.
 round-trip/catalog
 round-trip/profile
 round-trip/component-definition
@@ -19,34 +22,6 @@ round-trip/seven-fraction-digits
 round-trip/uri-forms
 round-trip/email-forms
 round-trip/open-enum-off-list
-parse/not-json
-parse/invalid-utf8
-parse/unknown-root
-parse/unknown-field-top
-parse/unknown-field-nested
-parse/name-keyed-field
-parse/missing-required-field
-parse/two-failures
-parse/many-failures
-parse/invalid-uuid
-parse/datetime-without-timezone
-parse/uri-reference-space
-parse/uri-reference-invalid-escape
-parse/uri-reference-open-bracket
-parse/uri-reference-trailing-space
-parse/uri-reference-control-character
-parse/uri-space
-parse/uri-no-path-after-scheme
-parse/uri-reference-non-ascii
-parse/uri-reference-backslash
-parse/uri-reference-trailing-line-feed
-parse/email-control-character
-parse/email-delete-character
-parse/datetime-lowercase-zone
-parse/datetime-two-digit-year
-parse/uri-reference-and-constraint-failure
-parse/closed-enum-out-of-set
-parse/schema-and-constraint-failure
 parse/nested-control-part-name
 parse/nested-control-part-name-three-levels
 parse/allowed-value-case

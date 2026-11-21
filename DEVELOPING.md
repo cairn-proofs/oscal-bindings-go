@@ -15,7 +15,17 @@ The binding uses one version of the spec artifact of `cairn-proofs/oscal-binding
 3. `ArchiveURL` is the download URL of the release archive.
 4. The OSCAL release is the build metadata of `Version` after `+oscal.`. For this pin, the release is `1.2.3`.
 
-To change the pin, change the three constants together. Then run the checks of the section "Commands".
+To change the pin, do these steps in order:
+
+1. Change the three constants together.
+2. Copy two files of the new archive into `internal/schemacheck` without a change. Do not edit them.
+   1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
+   2. `manifest/<release>/names.json` to `internal/schemacheck/names.json`.
+3. Run `go test ./internal/schemacheck`. The test `TestCopiesHaveTheBytesOfTheArchive` fails and names
+   each copy that has other bytes than its file in the archive. The test
+   `TestCopiesAreTheCheckedInputsOfTheGenerator` fails when the manifest does not pass the checks of
+   the generator, for example for a new format version.
+4. Run the checks of the section "Commands".
 
 ## The archive cache
 
