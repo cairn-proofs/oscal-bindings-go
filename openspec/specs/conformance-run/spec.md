@@ -64,4 +64,4 @@ A listed case that is failed or not run SHALL not fail the run.
 - **WHEN** a case is listed, and its result is failed or not run
 - **THEN** the run does not fail because of that case
 
-[corpus README]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/corpus/1.2.3/README.md#operations
+[corpus README]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/corpus/1.2.3/README.md#operations

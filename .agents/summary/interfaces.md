@@ -71,5 +71,5 @@ classDiagram
 
 1. GitHub release download of the spec artifact (`specpin.ArchiveURL`), over HTTPS, at most once per cache.
 2. The Go user cache directory. CI caches `~/.cache/oscal-bindings-go` keyed on the hash of `specpin.go`.
-3. The store binding checker (`templates/binding/bin/check-binding.mjs` on store `main`), run by hand. See
+3. The binding checker of the pinned archive (`templates/binding/bin/check-binding.mjs`), run by `.githooks/pre-commit`. See
    [AGENTS.md](../../AGENTS.md#checks-before-each-commit).

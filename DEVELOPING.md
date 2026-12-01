@@ -10,14 +10,15 @@
 The binding uses one version of the spec artifact of `cairn-proofs/oscal-bindings-specs`. The pin is in
 `internal/specpin/specpin.go`. No other file holds the version or the hash.
 
-1. `Version` is the pinned version of the spec artifact: `0.9.0+oscal.1.2.3`.
+1. `Version` is the pinned version of the spec artifact: `0.10.0+oscal.1.2.3`.
 2. `SHA256` is the hash of the release archive of that version.
 3. `ArchiveURL` is the download URL of the release archive.
 4. The OSCAL release is the build metadata of `Version` after `+oscal.`. For this pin, the release is `1.2.3`.
 
 To change the pin, do these steps in order:
 
-1. Change the three constants together.
+1. Change the three constants together, and `version` in `spec-pin.json`. The README sticker reads that file.
+   `TestStickerFileNamesThePin` fails when it differs from `Version`.
 2. Copy two files of the new archive into `internal/schemacheck` without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
    2. `manifest/<release>/names.json` to `internal/schemacheck/names.json`.

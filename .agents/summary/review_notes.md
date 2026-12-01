@@ -20,12 +20,11 @@
 2. **Contract text not in the repository:** store requirement ids (`PRS-*`, `ERR-*`, `VER-*`, `SRF-*`, `NAM-*`) resolve
    only in the pinned archive. `docs/canonical-json.md` and the corpus README are also in the archive. The summary
    cannot quote them. Run `go run ./internal/cmd/specfetch` and read the archive for the exact text.
-3. **Rules of store `main`:** `SRF-010`, `SRF-012` and `SRF-013` are not in the pinned release (AGENTS.md note 5).
-4. **Detailed algorithms summarized only:** the entry builder in `internal/schemacheck/entries.go` (ranks of missing,
+3. **Detailed algorithms summarized only:** the entry builder in `internal/schemacheck/entries.go` (ranks of missing,
    unknown and value faults, `anyOf` handling), and the URI grammar in `uri.go`. The specs
    `openspec/specs/schema-conformance/spec.md` and the archived design
    `openspec/changes/archive/2026-11-20-check-tree-against-schema/design.md` hold the reasoning.
-5. **Design records:** each archived change in `openspec/changes/archive/` has a `design.md` with numbered decisions
+4. **Design records:** each archived change in `openspec/changes/archive/` has a `design.md` with numbered decisions
    that code comments cite as "design decision N". The summary does not index them.
 
 ## Language support

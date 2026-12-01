@@ -27,8 +27,8 @@ func loadPinnedCorpus(t testing.TB) *Corpus {
 
 func TestLoadCorpus(t *testing.T) {
 	corpus := loadPinnedCorpus(t)
-	if got := len(corpus.Cases); got != 358 {
-		t.Errorf("cases = %d, want 358", got)
+	if got := len(corpus.Cases); got != 368 {
+		t.Errorf("cases = %d, want 368", got)
 	}
 	if len(corpus.Categories) == 0 {
 		t.Error("the corpus has no categories")
@@ -66,6 +66,16 @@ func TestCaseExpectedFields(t *testing.T) {
 	}
 	if mustCase(t, `{"id":"x","operation":"parse"}`).ExpectedConstraints != nil {
 		t.Error("an absent expected-constraints reads as non-nil")
+	}
+	withPairs := mustCase(t, `{"id":"x","operation":"parse","expected-constraints":[{"id":"a","location":"$['b']"}]}`)
+	if want := (ExpectedConstraint{ID: "a", Location: "$['b']"}); len(withPairs.ExpectedConstraints) != 1 || withPairs.ExpectedConstraints[0] != want {
+		t.Errorf("ExpectedConstraints = %v, want [%v]", withPairs.ExpectedConstraints, want)
+	}
+	if mustCase(t, `{"id":"x","operation":"parse","expected-locations":[]}`).ExpectedLocations == nil {
+		t.Error("an empty expected-locations list reads as nil")
+	}
+	if mustCase(t, `{"id":"x","operation":"parse"}`).ExpectedLocations != nil {
+		t.Error("an absent expected-locations reads as non-nil")
 	}
 }
 
