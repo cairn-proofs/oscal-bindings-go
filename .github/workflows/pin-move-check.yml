@@ -1,0 +1,20 @@
+name: pin-move-check
+
+# Opens one issue when the contract store has a release newer than the pin of this binding.
+# The traceability record has format 1 and no pin.sha256, so the pinned version is passed in.
+# On each pin move, set pinned-version to Version in internal/specpin/specpin.go.
+
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  pin-move-check:
+    uses: cairn-proofs/oscal-bindings-specs/.github/workflows/pin-move-check.yml@2a2fdafac1cc0beea1a054f296f2438e5ba2bb29
+    with:
+      pinned-version: "0.10.0+oscal.1.2.3"
