@@ -91,4 +91,4 @@ The archive commit also updates `openspec/spec-ids.yaml` (`next`, new prefixes, 
 
 1. Job `test`: `go vet ./...` and `go test ./...` on Go 1.26 and 1.27, with the archive cache.
 2. Job `generated`: reads the Go version from `mise.toml` and runs `go run ./internal/cmd/gen -check`.
-3. CI does not run `openspec validate` or the binding checker. Those are manual.
+3. CI does not run `openspec validate` or the binding checker. The pre-commit hook runs them.

@@ -1,9 +1,9 @@
 # AGENTS.md
 
 This file tells an agent how this binding relates to the OSCAL bindings spec store, and where each kind of change
-goes. It is based on `templates/binding/AGENTS.md` of the store. The pinned release does not ship that template, so
-note 5 of [Binding notes](#binding-notes) states which parts differ from the store. The section Binding notes belongs
-to this binding. On each pin move, keep that section.
+goes. It comes from `templates/binding/AGENTS.md` of the spec artifact that this binding pins. The section
+[Binding notes](#binding-notes) belongs to this binding. On each pin move, copy the new template over this file, and
+keep that section.
 
 A citation such as [PRS-001] names a requirement of the store. It resolves in `openspec/specs/` of the pinned spec
 artifact.
@@ -47,30 +47,16 @@ artifact.
    meet. Do not work around the contract in this binding.
 3. A binding-local operation that another binding also needs goes to the store issue tracker for promotion. When a
    pinned release defines it, follow [SRF-005].
-4. A pin move changes the pin of this binding, and applies the requirements of the new release. When the new release
-   ships `templates/binding`, run its `bin/install.sh` with the archive path and the sha256. The script updates
-   `openspec/config.yaml`, this file above the section Binding notes, and the pre-commit hook. When the new release
-   does not ship it, note 5 of [Binding notes](#binding-notes) still applies.
+4. A pin move changes the pin of this binding, applies the requirements of the new release, and runs
+   `templates/binding/bin/install.sh` of the new spec artifact with its archive path and its sha256. The script
+   updates `openspec/config.yaml`, this file above this section, and the pre-commit hook.
 
 ## Checks before each commit
 
-This binding has no pre-commit hook, and the pinned release ships no binding checker. Run these checks by hand before
-each commit, and fix each failure. Do not commit when one fails.
-
-1. `go vet ./...`, `go test ./...` and `go run ./internal/cmd/gen -check`.
-2. `openspec validate --all --strict`.
-3. The binding checker. It applies the identifier rules of the store to the specs of this binding, and checks the
-   traceability record. Each failure starts with the name of its rule.
-   1. Extract the pinned archive into a new empty directory. The cache file is `<sha256>.tar.gz` (note 3 of
-      [Binding notes](#binding-notes)). `<extracted archive>` below is its top-level directory.
-   2. Run, in the root directory of this binding:
-      `SPEC_IDS_BASE=main node <store>/templates/binding/bin/check-binding.mjs --store <extracted archive>`.
-      `<store>` is a checkout of the store at the `main` branch. `SPEC_IDS_BASE` names the git ref whose scenario
-      identifiers must not vanish. Use the base branch of the pull request.
-   3. The checker comes from the `main` branch of the store, because no release ships it yet. This is the one use
-      of `main` that the section [How this binding reads the store](#how-this-binding-reads-the-store) permits. It
-      applies rules that are newer than the pin, so a result is advisory. It never replaces the pinned archive as the
-      source of the contract.
+The pre-commit hook verifies the pinned archive by its sha256. Then it runs the binding checker of that archive and
+`openspec validate --all --strict` on the staged files. The binding checker applies the identifier rules of the store
+to the specs of this binding [SRF-012], and checks the traceability record [SRF-013]. Each failure starts with the
+name of its rule. Fix the cause. Do not skip the hook with `--no-verify`.
 
 ## Binding notes
 
@@ -79,16 +65,14 @@ each commit, and fix each failure. Do not commit when one fails.
 
 1. Language: Go. The module supports Go 1.26 and Go 1.27. `DEVELOPING.md` gives the tools and the commands.
 2. The pin is in `internal/specpin/specpin.go`: `Version`, `SHA256` and `ArchiveURL`. No other file holds the version
-   or the hash.
+   or the hash. The pre-commit hook `.githooks/pre-commit` reads the hash from that file, and gets the archive path
+   from `go run ./internal/cmd/specfetch`. `bin/install.sh` writes a fixed path and a fixed hash into the hook. On each
+   pin move, replace the two lines `ARCHIVE=` and `ARCHIVE_SHA256=` of the hook with these two commands again.
 3. The tools read the archive from the cache file `<sha256>.tar.gz` in the user cache directory of Go, and check its
    hash at each use.
-4. Checks: the manual checks of [Checks before each commit](#checks-before-each-commit).
-5. The files `AGENTS.md` and `openspec/config.yaml` come from `templates/binding` of the `main` branch of the store,
-   not from the pinned release. The release `0.9.0+oscal.1.2.3` has no `templates/binding`, no binding checker and no
-   hook. It also does not define [SRF-010], which this file and `openspec/config.yaml` cite, or [SRF-012] and
-   [SRF-013], the rules of the checker. These resolve only on `main`. Until the pin moves to a release that ships them,
-   read these citations as rules of the store `main`, and the contract of the pin as the source of each other
-   requirement.
+4. Checks: the hook runs the binding checker and `openspec validate --all --strict`. It does not run the Go checks.
+   Run `go vet ./...`, `go test ./...` and `go run ./internal/cmd/gen -check` by hand before each commit. The hook needs
+   Node.js 22 or later, `openspec` and `go` on the path. CI runs the Go checks only.
 
 ### Code map
 

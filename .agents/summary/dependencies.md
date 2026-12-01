@@ -13,7 +13,7 @@ Everything else is the Go standard library: `archive/tar`, `compress/gzip`, `cry
 ## The spec artifact
 
 The largest dependency is not a Go module. It is the release archive of `cairn-proofs/oscal-bindings-specs` at
-`0.9.0+oscal.1.2.3`. The binding uses these parts of it:
+`0.10.0+oscal.1.2.3`. The binding uses these parts of it:
 
 1. `schemas/1.2.3/oscal_complete_schema.json`: generator input, and the checked schema (embedded copy).
 2. `manifest/1.2.3/names.json` and `manifest/names.schema.json`: generator input, and the wrapper and `anyOf` model
@@ -22,8 +22,8 @@ The largest dependency is not a Go module. It is the release archive of `cairn-p
 4. `docs/canonical-json.md`: the canonical form that `internal/conformance/canonical.go` implements.
 5. The requirement index: `traceability_test.go` checks each contract id of the record against it.
 
-The release `0.9.0+oscal.1.2.3` has no `templates/binding`, no binding checker and no hook. The binding takes those
-from store `main` (AGENTS.md, note 5 of "Binding notes").
+The release ships `templates/binding`: the agent guide, the OpenSpec config, the pre-commit hook and the binding
+checker `check-binding.mjs`. `bin/install.sh` installs them on a pin move (see AGENTS.md, "Binding notes").
 
 ## Tools (mise.toml)
 

@@ -86,7 +86,8 @@ classDiagram
 ## Conformance data (internal/conformance)
 
 1. `Case` mirrors one entry of the corpus `cases.json`: id, operation, input, input form, document or element type,
-   arguments, and the `expected*` fields. `ExpectedFields` lists each `expected*` name so the runner can mark a case
+   arguments, and the `expected*` fields. `ExpectedConstraints` is a list of `{id, location}` pairs, and
+   `ExpectedLocations` lists the locations of schema failures. The runner compares each as a multiset. `ExpectedFields` lists each `expected*` name so the runner can mark a case
    `NotRun` when it has no check for one.
 2. `Status`: `Passed`, `Failed`, `NotRun`, `Skipped`.
 3. `Record`: ordered, deduplicated case ids from the expected-failure file.

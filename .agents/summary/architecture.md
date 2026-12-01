@@ -23,8 +23,8 @@ graph LR
     copies -. TestCopiesHaveTheBytesOfTheArchive .-> art
 ```
 
-The store `main` branch is read only for two things: OpenSpec planning context (`references` in
-`openspec/config.yaml`), and the advisory binding checker `check-binding.mjs`. Builds and tests never read it.
+The store `main` branch is read only for OpenSpec planning context (`references` in `openspec/config.yaml`). Builds,
+tests and the binding checker use the pinned archive only.
 
 ## Layers of the binding
 
