@@ -20,4 +20,4 @@ Each entry gives four facts:
 4. Operations: none yet. The JSON reader of `internal/jsontree` applies this limit. Each parse
    operation of the contract uses that reader. No public operation calls the reader yet.
 
-[PRS-010.04]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-010-a-binding-can-limit-the-resources-that-a-parse-uses
+[PRS-010.04]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-010-a-binding-can-limit-the-resources-that-a-parse-uses

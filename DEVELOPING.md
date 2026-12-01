@@ -10,7 +10,7 @@
 The binding uses one version of the spec artifact of `cairn-proofs/oscal-bindings-specs`. The pin is in
 `internal/specpin/specpin.go`. No other file holds the version or the hash.
 
-1. `Version` is the pinned version of the spec artifact: `0.9.0+oscal.1.2.3`.
+1. `Version` is the pinned version of the spec artifact: `0.10.0+oscal.1.2.3`.
 2. `SHA256` is the hash of the release archive of that version.
 3. `ArchiveURL` is the download URL of the release archive.
 4. The OSCAL release is the build metadata of `Version` after `+oscal.`. For this pin, the release is `1.2.3`.

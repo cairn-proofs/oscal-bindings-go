@@ -37,7 +37,10 @@ type Case struct {
 	// ExpectedElement is the JSON of expected-element, or nil when the case has no such field.
 	ExpectedElement json.RawMessage
 	// ExpectedConstraints is nil when the case has no expected-constraints field.
-	ExpectedConstraints []string
+	ExpectedConstraints []ExpectedConstraint
+	// ExpectedLocations are the locations of the schema failures. It is nil when the case has no expected-locations
+	// field.
+	ExpectedLocations []string
 	// ExpectedMinFailures and ExpectedMaxFailures are nil when the case has no such field.
 	ExpectedMinFailures *int
 	ExpectedMaxFailures *int
@@ -45,6 +48,13 @@ type Case struct {
 	// ExpectedFields are the names of each field of the case that starts with "expected", sorted. The runner
 	// reports a case as not run when it has no check for one of them.
 	ExpectedFields []string
+}
+
+// ExpectedConstraint is one item of expected-constraints: a constraint failure with the id of its manifest entry and its
+// location, as an RFC 9535 Normalized Path.
+type ExpectedConstraint struct {
+	ID       string `json:"id"`
+	Location string `json:"location"`
 }
 
 // Period is the expected-period of an assessment-period case. A nil bound is an empty bound.
@@ -56,22 +66,23 @@ type Period struct {
 // UnmarshalJSON reads a case, and records the names of its expected fields.
 func (c *Case) UnmarshalJSON(data []byte) error {
 	var raw struct {
-		ID                  string          `json:"id"`
-		Operation           string          `json:"operation"`
-		Input               string          `json:"input"`
-		InputForm           string          `json:"input-form"`
-		DocumentType        string          `json:"document-type"`
-		ElementType         string          `json:"element-type"`
-		Arguments           json.RawMessage `json:"arguments"`
-		Expected            string          `json:"expected"`
-		ExpectedCategory    string          `json:"expected-category"`
-		ExpectedValid       *bool           `json:"expected-valid"`
-		ExpectedPeriod      *Period         `json:"expected-period"`
-		ExpectedUUID        string          `json:"expected-uuid"`
-		ExpectedElement     json.RawMessage `json:"expected-element"`
-		ExpectedConstraints []string        `json:"expected-constraints"`
-		ExpectedMinFailures *int            `json:"expected-min-failures"`
-		ExpectedMaxFailures *int            `json:"expected-max-failures"`
+		ID                  string               `json:"id"`
+		Operation           string               `json:"operation"`
+		Input               string               `json:"input"`
+		InputForm           string               `json:"input-form"`
+		DocumentType        string               `json:"document-type"`
+		ElementType         string               `json:"element-type"`
+		Arguments           json.RawMessage      `json:"arguments"`
+		Expected            string               `json:"expected"`
+		ExpectedCategory    string               `json:"expected-category"`
+		ExpectedValid       *bool                `json:"expected-valid"`
+		ExpectedPeriod      *Period              `json:"expected-period"`
+		ExpectedUUID        string               `json:"expected-uuid"`
+		ExpectedElement     json.RawMessage      `json:"expected-element"`
+		ExpectedConstraints []ExpectedConstraint `json:"expected-constraints"`
+		ExpectedLocations   []string             `json:"expected-locations"`
+		ExpectedMinFailures *int                 `json:"expected-min-failures"`
+		ExpectedMaxFailures *int                 `json:"expected-max-failures"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
@@ -95,11 +106,15 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		ExpectedUUID:        raw.ExpectedUUID,
 		ExpectedElement:     raw.ExpectedElement,
 		ExpectedConstraints: raw.ExpectedConstraints,
+		ExpectedLocations:   raw.ExpectedLocations,
 		ExpectedMinFailures: raw.ExpectedMinFailures,
 		ExpectedMaxFailures: raw.ExpectedMaxFailures,
 	}
 	if c.ExpectedConstraints == nil && fields["expected-constraints"] != nil {
-		c.ExpectedConstraints = []string{}
+		c.ExpectedConstraints = []ExpectedConstraint{}
+	}
+	if c.ExpectedLocations == nil && fields["expected-locations"] != nil {
+		c.ExpectedLocations = []string{}
 	}
 	for name := range fields {
 		if strings.HasPrefix(name, "expected") {

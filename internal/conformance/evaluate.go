@@ -51,12 +51,13 @@ type Result struct {
 // operationFields holds, for each operation of the adapter, the expected fields that the runner checks. A case with
 // another expected field is not run.
 var operationFields = map[string][]string{
-	"round-trip":        {"expected"},
-	"parse":             {"expected-category", "expected-constraints", "expected-max-failures", "expected-min-failures"},
+	"round-trip": {"expected"},
+	"parse": {"expected-category", "expected-constraints", "expected-locations", "expected-max-failures",
+		"expected-min-failures"},
 	"parse-typed":       {"expected-category"},
 	"parse-file":        {"expected-category"},
 	"assessment-period": {"expected-category", "expected-period"},
-	"validate-element":  {"expected-category", "expected-constraints", "expected-valid"},
+	"validate-element":  {"expected-category", "expected-constraints", "expected-locations", "expected-valid"},
 	"element-types":     {"expected"},
 	"build-resource":    {"expected-category", "expected-constraints", "expected-element", "expected-uuid"},
 	"build-hash":        {"expected-category", "expected-constraints", "expected-element"},
@@ -229,14 +230,14 @@ func (c *Corpus) parse(cs Case, a Adapter, in Input) error {
 	if valid {
 		return errors.New("the non-raising validity check gives true")
 	}
-	if cs.ExpectedConstraints != nil && (oe == nil || oe.Limit == "") {
-		var failures []oscalerr.Failure
-		if oe != nil {
-			failures = oe.Entries
-		}
-		return sameConstraints(cs.ExpectedConstraints, failures)
+	if oe != nil && oe.Limit != "" {
+		return nil
 	}
-	return nil
+	var failures []oscalerr.Failure
+	if oe != nil {
+		failures = oe.Entries
+	}
+	return c.sameFailures(cs, failures)
 }
 
 func (c *Corpus) assessmentPeriod(cs Case, a Adapter, in Input) error {
@@ -293,8 +294,22 @@ func (c *Corpus) validateElement(cs Case, a Adapter, in Input) error {
 	if valid != *cs.ExpectedValid {
 		return fmt.Errorf("the element is valid: %t, want %t", valid, *cs.ExpectedValid)
 	}
-	if cs.ExpectedConstraints != nil && limit == "" {
-		return sameConstraints(cs.ExpectedConstraints, failures)
+	if limit != "" {
+		return nil
+	}
+	return c.sameFailures(cs, failures)
+}
+
+// sameFailures compares the failures of a parse or of an element validation with expected-constraints and with
+// expected-locations of the case. A field that the case does not have is not checked.
+func (c *Corpus) sameFailures(cs Case, failures []oscalerr.Failure) error {
+	if cs.ExpectedConstraints != nil {
+		if err := sameConstraints(cs.ExpectedConstraints, failures); err != nil {
+			return err
+		}
+	}
+	if cs.ExpectedLocations != nil {
+		return sameLocations(cs.ExpectedLocations, failures)
 	}
 	return nil
 }
@@ -463,20 +478,44 @@ func sameCanonical(what string, got, want []byte) error {
 	return nil
 }
 
-// sameConstraints compares the expected constraint ids with the ConstraintID of each failure that has one, as a
-// multiset.
-func sameConstraints(want []string, failures []oscalerr.Failure) error {
-	var got []string
+// sameConstraints compares the expected constraint failures with the failures that have a ConstraintID, as multisets of
+// the pair of the id and the location.
+func sameConstraints(want []ExpectedConstraint, failures []oscalerr.Failure) error {
+	var got []ExpectedConstraint
 	for _, f := range failures {
 		if f.ConstraintID != "" {
-			got = append(got, f.ConstraintID)
+			got = append(got, ExpectedConstraint{ID: f.ConstraintID, Location: f.Location})
+		}
+	}
+	cmp := func(a, b ExpectedConstraint) int {
+		if d := strings.Compare(a.ID, b.ID); d != 0 {
+			return d
+		}
+		return strings.Compare(a.Location, b.Location)
+	}
+	g, w := slices.Clone(got), slices.Clone(want)
+	slices.SortFunc(g, cmp)
+	slices.SortFunc(w, cmp)
+	if !slices.Equal(g, w) {
+		return fmt.Errorf("the constraint failures (id, location) are %v, want %v", got, want)
+	}
+	return nil
+}
+
+// sameLocations compares the expected locations of the schema failures with the locations of the failures that have no
+// ConstraintID, as multisets.
+func sameLocations(want []string, failures []oscalerr.Failure) error {
+	var got []string
+	for _, f := range failures {
+		if f.ConstraintID == "" {
+			got = append(got, f.Location)
 		}
 	}
 	g, w := slices.Clone(got), slices.Clone(want)
 	slices.Sort(g)
 	slices.Sort(w)
 	if !slices.Equal(g, w) {
-		return fmt.Errorf("the constraint ids are %v, want %v", got, want)
+		return fmt.Errorf("the locations of the schema failures are %v, want %v", got, want)
 	}
 	return nil
 }

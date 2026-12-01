@@ -15,7 +15,7 @@ This release selects the release directories of the archive that the binding rea
 
 #### Scenario: PIN-001.01 Release from the pinned version
 
-- **WHEN** the pin names `0.9.0+oscal.1.2.3`
+- **WHEN** the pin names `0.10.0+oscal.1.2.3`
 - **THEN** the OSCAL release is `1.2.3`, and the binding reads `schemas/1.2.3/` and `manifest/1.2.3/` of the archive
 
 ### Requirement: PIN-002 The binding reads a file of the archive only from checked archive bytes
@@ -40,5 +40,5 @@ hashes.
 - **WHEN** the release tag of the pinned version points to an archive with different content
 - **THEN** the binding fails the hash check and does not use the archive
 
-[VER-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-004-the-oscal-release-is-recorded-as-semantic-versioning-build-metadata
-[VER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-005-spec-artifacts-are-distributed-pinned-and-hash-verified
+[VER-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-004-the-oscal-release-is-recorded-as-semantic-versioning-build-metadata
+[VER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-005-spec-artifacts-are-distributed-pinned-and-hash-verified

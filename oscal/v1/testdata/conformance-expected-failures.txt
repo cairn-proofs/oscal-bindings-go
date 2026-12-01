@@ -22,6 +22,7 @@ round-trip/seven-fraction-digits
 round-trip/uri-forms
 round-trip/email-forms
 round-trip/open-enum-off-list
+round-trip/surrogate-pair
 parse/nested-control-part-name
 parse/nested-control-part-name-three-levels
 parse/allowed-value-case
@@ -55,6 +56,8 @@ element/back-matter-valid
 element/back-matter-rlink-href-space
 element/back-matter-empty-resources
 element/parameter-selection-out-of-set
+element/parameter-select-out-of-set
+element/mapping-collection-mappings-list
 element/unknown-element-type
 element-types/all
 build-resource/key
@@ -307,3 +310,6 @@ parse/constraint/oscal-by-component-export-provided-uuid-index-export
 parse/constraint/oscal-unique-inherited-responsible-role
 parse/constraint/oscal-unique-satisfied-responsible-role
 parse/constraint/oscal-unique-ssp-by-component-set-parameter
+parse/index-nested-control-id
+parse/index-parts-in-two-members
+parse/index-control-ids-2-and-10

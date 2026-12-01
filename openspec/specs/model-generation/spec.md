@@ -200,21 +200,21 @@ The package `oscal/v1` SHALL export the OSCAL release of [PIN-001], as [VER-002]
 
 #### Scenario: GEN-010.01 Release of the pinned artifact
 
-- **WHEN** the pin names `0.9.0+oscal.1.2.3`
+- **WHEN** the pin names `0.10.0+oscal.1.2.3`
 - **THEN** the package exports the release `1.2.3`
 
-[VER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-001-bindings-are-namespaced-by-oscal-major-version
-[VER-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-002-a-binding-is-generated-from-exactly-one-active-oscal-release
-[MDL-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/model-derivation/spec.md#requirement-mdl-009-the-naming-manifest-is-the-shared-source-of-truth-across-languages
-[MDL-012]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/model-derivation/spec.md#requirement-mdl-012-a-property-that-holds-one-item-or-a-list-of-items-is-a-single-or-many-type
-[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-timezone-aware-datetimes-are-enforced-where-oscal-requires-them
-[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-enum-values-are-checked-by-the-kind-of-the-enum
-[NAM-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-003-canonical-names-are-unique-pascalcase-identifiers
-[NAM-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-004-the-store-publishes-a-json-schema-for-each-manifest-file
-[NAM-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-009-each-pointer-of-an-entry-resolves-and-belongs-to-that-entry-only
-[NAM-012]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-012-the-manifest-matches-the-format-version-and-the-oscal-release-of-the-consumer
-[NAM-013]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-013-the-json-schemas-of-the-manifest-files-constrain-every-string
-[NAM-014]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-014-a-consumer-writes-a-manifest-string-into-code-only-as-a-name-or-an-escaped-literal
-[NAM-022]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.9.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-022-a-consumer-checks-the-format-version-before-the-other-checks-of-the-manifest
+[VER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-001-bindings-are-namespaced-by-oscal-major-version
+[VER-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-002-a-binding-is-generated-from-exactly-one-active-oscal-release
+[MDL-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/model-derivation/spec.md#requirement-mdl-009-the-naming-manifest-is-the-shared-source-of-truth-across-languages
+[MDL-012]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/model-derivation/spec.md#requirement-mdl-012-a-property-that-holds-one-item-or-a-list-of-items-is-a-single-or-many-type
+[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-timezone-aware-datetimes-are-enforced-where-oscal-requires-them
+[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-enum-values-are-checked-by-the-kind-of-the-enum
+[NAM-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-003-canonical-names-are-unique-pascalcase-identifiers
+[NAM-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-004-the-store-publishes-a-json-schema-for-each-manifest-file
+[NAM-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-009-each-pointer-of-an-entry-resolves-and-belongs-to-that-entry-only
+[NAM-012]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-012-the-manifest-matches-the-format-version-and-the-oscal-release-of-the-consumer
+[NAM-013]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-013-the-json-schemas-of-the-manifest-files-constrain-every-string
+[NAM-014]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-014-a-consumer-writes-a-manifest-string-into-code-only-as-a-name-or-an-escaped-literal
+[NAM-022]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-022-a-consumer-checks-the-format-version-before-the-other-checks-of-the-manifest
 [PIN-001]: ../spec-pin/spec.md#requirement-pin-001-the-binding-pins-one-spec-artifact-version-by-its-content-hash
 [GEN-011]: #requirement-gen-011-go-names-of-properties-and-enum-values-follow-one-fixed-rule

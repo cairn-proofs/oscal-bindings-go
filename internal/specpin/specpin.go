@@ -8,14 +8,14 @@ import (
 
 const (
 	// Version is the pinned version of the spec artifact.
-	Version = "0.9.0+oscal.1.2.3"
+	Version = "0.10.0+oscal.1.2.3"
 
 	// SHA256 is the hash of the release archive of the pinned version.
-	SHA256 = "852c1d7d675cb1b4de39d7ac65b546fc79e38c42518520488546364f268a4832"
+	SHA256 = "7c1df8149fd2e2051056537b62e2c4434632cf72628d51f57fde9d411af4021b"
 
 	// ArchiveURL is the download URL of the release archive.
-	ArchiveURL = "https://github.com/cairn-proofs/oscal-bindings-specs/releases/download/v0.9.0%2Boscal.1.2.3/" +
-		"oscal-bindings-specs-0.9.0%2Boscal.1.2.3.tar.gz"
+	ArchiveURL = "https://github.com/cairn-proofs/oscal-bindings-specs/releases/download/v0.10.0%2Boscal.1.2.3/" +
+		"oscal-bindings-specs-0.10.0%2Boscal.1.2.3.tar.gz"
 )
 
 const buildMetadataPrefix = "+oscal."
