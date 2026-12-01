@@ -89,3 +89,45 @@ each commit, and fix each failure. Do not commit when one fails.
    [SRF-013], the rules of the checker. These resolve only on `main`. Until the pin moves to a release that ships them,
    read these citations as rules of the store `main`, and the contract of the pin as the source of each other
    requirement.
+
+### Code map
+
+<!-- tags: navigation, packages. Detail: .agents/summary/index.md -->
+
+The detailed knowledge base is `.agents/summary/index.md`. Read it before you look for code.
+
+1. `oscal/v1` (package `oscal`) is the one public package. Today it exports the generated model types,
+   `OSCALRelease` and the error model. It has no parse, serialize, facade, element-validation or builder operation
+   yet.
+2. `internal/oscalerr` holds the error model. `oscal/v1/errors.go` exports it again as aliases, because an internal
+   package cannot import `oscal/v1`.
+3. `internal/jsontree` is the JSON reader. It keeps the member order and the number text, and has the `json-depth`
+   limit.
+4. `internal/schemacheck` checks a tree against the embedded schema and builds the failure entries.
+5. `internal/gen` and `internal/cmd/gen` generate `oscal/v1/models_gen.go`.
+6. `internal/conformance` runs the corpus through the `Adapter` interface. It has no reference to `oscal/v1`. The
+   adapter is in `oscal/v1/conformance_test.go`.
+7. `internal/specartifact` and `internal/specpin` hold the pin and give hash-checked access to the archive.
+8. `internal/cmd/specfetch` fills the archive cache and prints its path. Use that path for the binding checker.
+
+### Gotchas
+
+<!-- tags: generated-code, tests, traceability. Detail: .agents/summary/workflows.md -->
+
+1. Do not edit `oscal/v1/models_gen.go`, `internal/schemacheck/oscal_complete_schema.json` or
+   `internal/schemacheck/names.json`. The generator writes the first file. The other two are byte copies of the archive,
+   and a test compares them with it.
+2. Each new exported identifier of `oscal/v1`, except the generated types and constants, needs an entry in
+   `openspec/traceability.json`. If it has none, `TestTraceabilityRecord` fails.
+3. When an adapter method gets a body, the run fails for each listed case that now passes. Remove those ids from
+   `oscal/v1/testdata/conformance-expected-failures.txt`.
+4. The `Parse` method of the adapter calls internal packages, not the public API. This body is temporary. Issue #8
+   replaces it.
+5. Do not use `encoding/json` to read or write OSCAL documents with the generated types. They do not conform to the
+   contract yet.
+6. CI runs only `go vet`, `go test` and `gen -check`. It does not run `openspec validate` or the binding checker.
+
+## Custom Instructions
+<!-- This section is for human and agent-maintained operational knowledge.
+     Add repo-specific conventions, gotchas, and workflow rules here.
+     This section is preserved exactly as-is when re-running codebase-summary. -->

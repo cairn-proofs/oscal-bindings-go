@@ -1,0 +1,69 @@
+# Codebase information
+
+## Identity
+
+1. Module: `github.com/cairn-proofs/oscal-bindings-go`. Remote: `https://github.com/cairn-proofs/oscal-bindings-go`.
+2. Purpose: the Go binding of the OSCAL bindings contract. The contract lives in the spec store
+   `cairn-proofs/oscal-bindings-specs`. This repository holds only Go code, binding-local specs, the traceability
+   record and the record of expected conformance failures.
+3. Pinned contract: spec artifact `0.9.0+oscal.1.2.3` (OSCAL release `1.2.3`). The pin is in
+   `internal/specpin/specpin.go`.
+4. State: early. The public package `oscal/v1` has the generated model types, the error model and an internal file
+   reader. It has no parse, serialize, facade, element-validation or builder operation yet. The conformance run lists
+   each case that these missing operations fail in `oscal/v1/testdata/conformance-expected-failures.txt`.
+
+## Languages and formats
+
+| Language or format | Where | Notes |
+|---|---|---|
+| Go | all code | `go 1.26.0` in `go.mod`. CI tests Go 1.26 and 1.27. `mise.toml` pins Go 1.27.4 for the generator. |
+| Markdown | `openspec/`, `docs/`, root docs | OpenSpec specs, design records, limits and regex notes. |
+| JSON | `internal/schemacheck/*.json`, `openspec/traceability.json` | Two byte copies of contract files, and the traceability record. |
+| YAML | `openspec/*.yaml`, `.github/workflows/build.yml`, `mise.toml` (TOML) | OpenSpec config, identifier ledger, CI. |
+| Plain text | `oscal/v1/testdata/conformance-expected-failures.txt` | One corpus case id per line. |
+
+No other language is in the repository. The binding has no YAML operations, so the conformance runner skips each
+`yaml-*` case.
+
+## Structure
+
+```mermaid
+graph TD
+    root[oscal-bindings-go]
+    root --> oscal[oscal/v1<br/>public package oscal]
+    root --> internal[internal/]
+    root --> openspec[openspec/<br/>binding specs, ledger, traceability]
+    root --> docs[docs/<br/>limits.md, regex.md]
+    root --> gh[.github/workflows/build.yml]
+
+    internal --> cmd[cmd/]
+    cmd --> cmdgen[gen<br/>writes models_gen.go]
+    cmd --> specfetch[specfetch<br/>fills the archive cache]
+    internal --> gen[gen<br/>manifest checks, model, emitter]
+    internal --> jsontree[jsontree<br/>JSON reader and tree]
+    internal --> schemacheck[schemacheck<br/>schema check, failure entries]
+    internal --> oscalerr[oscalerr<br/>error model]
+    internal --> conformance[conformance<br/>corpus runner]
+    internal --> specartifact[specartifact<br/>hash-checked archive access]
+    internal --> specpin[specpin<br/>the one pin]
+```
+
+## Technology stack
+
+1. Go standard library for nearly everything, including the JSON reader (`internal/jsontree` is hand-written, not
+   `encoding/json`).
+2. `github.com/santhosh-tekuri/jsonschema/v6`: compiles the OSCAL JSON Schema and the naming-manifest schema.
+3. `golang.org/x/text`: English message printer for validation messages of the schema library.
+4. Tooling from `mise.toml`: Go, `actionlint`, and the OpenSpec CLI (`npm:@fission-ai/openspec`).
+5. GitHub Actions for CI.
+
+## Key facts an agent needs early
+
+1. `oscal/v1/models_gen.go` is generated. Never edit it. Regenerate with `go generate ./oscal/v1` using the Go
+   release of `mise.toml`, and check with `go run ./internal/cmd/gen -check`.
+2. `internal/schemacheck/oscal_complete_schema.json` and `internal/schemacheck/names.json` are byte copies of the
+   pinned archive. A test fails if they differ from the archive.
+3. Tests that need the archive download it on first use into the Go user cache directory, `oscal-bindings-go/`.
+4. Comments and specs cite requirement ids in brackets. Store prefixes (`PRS`, `ERR`, `VER`, `SRF`, `NAM` and others)
+   resolve in the pinned archive. Binding prefixes (`CFR`, `ERM`, `GEN`, `JTR`, `PIN`, `SCC`) resolve in
+   `openspec/specs/`.
