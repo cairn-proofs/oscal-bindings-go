@@ -1,0 +1,104 @@
+# Components
+
+Each section names a package, what it owns, its main files and the spec that defines it.
+
+## oscal/v1 (package `oscal`)
+
+Public package. Spec: the store contract, plus `openspec/specs/error-values` and `openspec/specs/model-generation`.
+
+1. `models_gen.go`: generated model types and `OSCALRelease`. Never edit.
+2. `doc.go`: package documentation and the `//go:generate go run ../../internal/cmd/gen` directive.
+3. `errors.go`: `Category`, `Error`, `Failure` and the eight `Err*` constants, as aliases of `internal/oscalerr`.
+4. `readfile.go`: unexported `readFile`. Maps a missing path to `ErrNotFound` and each other failure to `ErrRead`.
+   The future file-path parse operations call it.
+5. Tests:
+   1. `conformance_test.go`: the adapter and `TestConformance`.
+   2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
+      the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of
+      the archive.
+   3. `models_test.go`: checks the generated types against the manifest and `TestCommittedCodeEqualsGeneratorOutput`.
+   4. `testdata/conformance-expected-failures.txt`: the record of expected failures [VER-007].
+
+## internal/oscalerr
+
+The error model of the contract. Spec: `openspec/specs/error-values`.
+
+1. `oscalerr.go`: `Category` (an `int` that implements `error`), `Error`, `Failure`, `Error.Is` with the parent chain.
+2. `new.go`: one constructor for each situation, such as `NewParseError`, `NewValidationError`, `NewParseLimitError`
+   and `NewNotFound`. Constructors panic on a broken rule (an empty location, a validation error with no entries,
+   a limit error with 1 to 99 entries [PRS-012]). A panic marks a binding bug, not bad input.
+
+## internal/jsontree
+
+The JSON reader and its tree. Spec: `openspec/specs/json-tree`.
+
+1. `tree.go`: `Value` with six closed kinds (`Null`, `Bool`, `Number`, `String`, `Array`, `Object`). `Object` is an
+   ordered `[]Member`, not a map. `Number` is the input text. `Walk` visits each node with its `Path`.
+2. `parse.go`: `Parse`. Rejects invalid UTF-8, invalid JSON, duplicate keys, escapes of lone surrogates and nesting
+   over `MaxDepth` (1000, limit name `json-depth`). Stops at the first fault.
+3. `path.go`: `Path` and `Step`. `Path.String` renders an RFC 9535 Normalized Path.
+4. Tests include a fuzz test (`FuzzParse`) and a benchmark.
+
+## internal/schemacheck
+
+Checks a tree against the complete OSCAL JSON Schema and builds the failure entries. Spec:
+`openspec/specs/schema-conformance`.
+
+1. `schemacheck.go`: embeds the two archive copies, compiles each document wrapper once (`sync.OnceValue`), and
+   exposes `Check(root jsontree.Value) error`. Safe for concurrent use.
+2. `model.go`: reads from `names.json` the wrapper indexes and the kind of each `anyOf` (union, open enum,
+   single-or-many).
+3. `entries.go`: walks the library's validation error tree and builds one entry for each fault, in tree pre-order.
+4. `regex.go`: maps schema patterns to RE2 (see `docs/regex.md`).
+5. `formats.go`, `uri.go`: own checks for the `email`, `date-time`, `uri` and `uri-reference` formats.
+6. `numclass.go`, `convert.go`: tree-to-library conversion with numeric stand-ins.
+7. `oscal_complete_schema.json`, `names.json`: byte copies of the pinned archive. Do not edit.
+
+## internal/gen and internal/cmd/gen
+
+The model generator. Spec: `openspec/specs/model-generation`.
+
+1. `internal/gen/manifest.go`: `ReadInputs`, `CheckManifest`. Reads `manifest/<release>/names.json`,
+   `manifest/names.schema.json` and `schemas/<release>/oscal_complete_schema.json` from the archive. Supports
+   manifest format `1` only.
+2. `internal/gen/walk.go`: `BuildModel`. Resolves each manifest site in the schema and builds fields, enum constants
+   and union checks.
+3. `internal/gen/names.go`: `GoName`, the PascalCase rule of [GEN-011], and uniqueness checks.
+4. `internal/gen/emit.go`: `Generate`, `Emit`. Writes and `go/format`s the source.
+5. `internal/gen/jsonvalue.go`: an order-preserving JSON value for the generator, separate from `jsontree`.
+6. `internal/cmd/gen/main.go`: writes `oscal/v1/models_gen.go` atomically, or compares with `-check`.
+
+## internal/conformance
+
+Runs the corpus of the archive against any binding through `Adapter`. It has no reference to `oscal/v1`. Spec:
+`openspec/specs/conformance-run`.
+
+1. `adapter.go`: `Adapter` (one method per non-YAML corpus operation), `Input`, `FacadeResult`,
+   `ErrNotImplemented`.
+2. `corpus.go`: `Case`, `LoadCorpus`. Writes the corpus to a temporary directory so path inputs are real files.
+3. `evaluate.go`: `Corpus.Evaluate`. A case with an expected field that the runner has no check for is `NotRun`.
+   `yaml-*` cases are `Skipped`.
+4. `run.go`: `Record`, `Verdict`, `Run`, `WrapT`.
+5. `category.go`: checks the category tree with `errors.Is` against the corpus category names. The runner holds its
+   own copy of the tree because it is the oracle.
+6. `canonical.go`: canonical JSON form for comparing round-trip output, following `docs/canonical-json.md` of the
+   archive.
+
+## internal/specartifact
+
+Hash-checked access to the archive. Spec: `openspec/specs/spec-pin`.
+
+1. `Pinned()`: the `Source` of the pin with the cache directory `<user cache dir>/oscal-bindings-go`.
+2. `Ensure()`: reads or downloads `<sha256>.tar.gz`, checks the hash, writes the cache atomically.
+3. `Open()`: returns an in-memory `fs.FS` of the archive. `Expand` rejects unsafe tar entries and limits the size to
+   64 MiB.
+
+## internal/specpin
+
+The one place for `Version`, `SHA256` and `ArchiveURL`. `Release()` returns the OSCAL release from the build metadata
+after `+oscal.`.
+
+## internal/cmd/specfetch
+
+Fills the cache and prints the cache path. Useful before running offline, or to extract the archive for the binding
+checker.

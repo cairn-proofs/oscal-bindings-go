@@ -1,0 +1,39 @@
+# Dependencies
+
+## Go modules (go.mod)
+
+| Module | Version | Used by | Use |
+|---|---|---|---|
+| `github.com/santhosh-tekuri/jsonschema/v6` | v6.0.3 | `internal/schemacheck`, `internal/gen` | Compile and validate the OSCAL JSON Schema (draft-07) and the manifest schema. The binding replaces its regex engine (`UseRegexpEngine`) and registers its own formats. |
+| `golang.org/x/text` | v0.14.0 | `internal/schemacheck`, `internal/gen` | `message.NewPrinter(language.English)` for library messages. |
+
+Everything else is the Go standard library: `archive/tar`, `compress/gzip`, `crypto/sha256`, `net/http`,
+`testing/fstest`, `go/format`, `go/parser`, `unicode/utf16`.
+
+## The spec artifact
+
+The largest dependency is not a Go module. It is the release archive of `cairn-proofs/oscal-bindings-specs` at
+`0.9.0+oscal.1.2.3`. The binding uses these parts of it:
+
+1. `schemas/1.2.3/oscal_complete_schema.json`: generator input, and the checked schema (embedded copy).
+2. `manifest/1.2.3/names.json` and `manifest/names.schema.json`: generator input, and the wrapper and `anyOf` model
+   of the schema check (embedded copy of `names.json`).
+3. The conformance corpus: `cases.json`, inputs and expected files, plus its README rules that the runner encodes.
+4. `docs/canonical-json.md`: the canonical form that `internal/conformance/canonical.go` implements.
+5. The requirement index: `traceability_test.go` checks each contract id of the record against it.
+
+The release `0.9.0+oscal.1.2.3` has no `templates/binding`, no binding checker and no hook. The binding takes those
+from store `main` (AGENTS.md, note 5 of "Binding notes").
+
+## Tools (mise.toml)
+
+| Tool | Version | Use |
+|---|---|---|
+| Go | 1.27.4 | Build, test and run the generator with stable formatting. |
+| actionlint | 1.7.12 | Lint `.github/workflows`. |
+| `npm:@fission-ai/openspec` | 2.0.0 | `openspec validate --all --strict` and the OpenSpec change workflow. |
+| Node.js | not pinned | Runs the store binding checker `check-binding.mjs`. |
+
+## CI actions
+
+`actions/checkout@v7`, `actions/setup-go@v7`, `actions/cache@v6`. The workflow has `contents: read` permissions only.
