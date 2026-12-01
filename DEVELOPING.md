@@ -17,7 +17,8 @@ The binding uses one version of the spec artifact of `cairn-proofs/oscal-binding
 
 To change the pin, do these steps in order:
 
-1. Change the three constants together.
+1. Change the three constants together, and `version` in `spec-pin.json`. The README sticker reads that file.
+   `TestStickerFileNamesThePin` fails when it differs from `Version`.
 2. Copy two files of the new archive into `internal/schemacheck` without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
    2. `manifest/<release>/names.json` to `internal/schemacheck/names.json`.
