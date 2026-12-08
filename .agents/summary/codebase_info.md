@@ -9,11 +9,12 @@
 3. Pinned contract: spec artifact `0.11.0+oscal.1.2.3` (OSCAL release `1.2.3`). The pin is in
    `internal/specpin/specpin.go`. The member `pin` of `openspec/traceability.json` repeats it, and `spec-archive/` holds
    a copy of the archive.
-4. State: early. The public package `oscal/v1` has the generated model types, the error model and an internal file
-   reader. The generated types read and write OSCAL JSON through `encoding/json`: `MarshalJSON` on each struct type and
-   `UnmarshalJSON` on the eight document wrappers. It has no public parse, serialize, facade, element-validation or
-   builder operation yet. The conformance run lists
-   each case that these missing operations fail in `oscal/v1/testdata/conformance-expected-failures.txt`.
+4. State: early. The public package `oscal/v1` has the generated model types, the error model and the document
+   operations: `Parse`, `ParseString`, `ParseFile`, the eight typed parsers, `Valid` and `Serialize`. The generated
+   types read and write OSCAL JSON through `encoding/json`: `MarshalJSON` on each struct type and `UnmarshalJSON` on
+   the eight document wrappers. The facade, element-validation and builder operations have no implementation yet, and the
+   parse path does not evaluate the constraint manifest. The conformance run lists each case that these missing parts fail
+   in `oscal/v1/testdata/conformance-expected-failures.txt`.
 
 ## Languages and formats
 

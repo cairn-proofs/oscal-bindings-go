@@ -315,17 +315,27 @@ func hasMember(o jsontree.Object, key string) bool {
 	return false
 }
 
-// parseDocument runs the parse path on data [JCD-001]. It reads the bytes into a tree, checks the tree against the
-// schema, and decodes the tree. It stops at the first step that fails. The error of a failed step is a parse error. The
-// decoder does not fail for a tree that passed the schema check.
+// checkDocument runs the steps of the parse path that can fail [JCD-001]. It reads the bytes into a tree and checks the
+// tree against the schema. It stops at the first step that fails. The error of a failed step is a parse error. Valid and
+// parseDocument call it, so both give the same verdict.
 //
 // The parse path does not evaluate the constraint manifest yet.
-func parseDocument(data []byte) (OscalDocument, error) {
+func checkDocument(data []byte) (jsontree.Value, error) {
 	tree, err := jsontree.Parse(data)
 	if err != nil {
 		return nil, err
 	}
 	if err := schemacheck.Check(tree); err != nil {
+		return nil, err
+	}
+	return tree, nil
+}
+
+// parseDocument runs the parse path on data [JCD-001]. It calls checkDocument and decodes the tree that passed. The
+// decoder does not fail for a tree that passed the check.
+func parseDocument(data []byte) (OscalDocument, error) {
+	tree, err := checkDocument(data)
+	if err != nil {
 		return nil, err
 	}
 	return decodeOscalDocument(tree), nil

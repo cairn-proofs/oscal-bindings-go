@@ -10,7 +10,7 @@
 Typed Go data bindings for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security Controls Assessment Language) v1.2.3, generated from the NIST JSON Schema and the naming manifest of [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs).
 
 > [!IMPORTANT]
-> **Early development.** The module has the generated types for every OSCAL document type, and the error model. It has no operation yet to parse, serialize or validate a document. `json.Unmarshal` into a document wrapper, such as `oscal.CatalogDocument`, runs the parse path, and `json.Marshal` of a generated struct type writes OSCAL JSON. The parse path does not evaluate the constraint manifest yet. The types that are not document wrappers have no `UnmarshalJSON` method, so do not read an element with `json.Unmarshal`. The API can change without notice.
+> **Early development.** The module has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document. `json.Unmarshal` into a document wrapper, such as `oscal.CatalogDocument`, runs the parse path, and `json.Marshal` of a generated struct type writes OSCAL JSON. The parse path does not evaluate the constraint manifest yet, so `Parse`, `Valid` and the typed parsers accept a document that fails it. The types that are not document wrappers have no `UnmarshalJSON` method, so do not read an element with `json.Unmarshal`. The API can change without notice.
 
 - **Every OSCAL document type.** Catalog, Profile, Component Definition, System Security Plan, Assessment Plan, Assessment Results, Plan of Action and Milestones, and Mapping Collection, as Go types with their canonical names from the naming manifest.
 - **Generated, and checked in CI.** The types come from the pinned spec artifact. CI fails when the committed file differs from the generator output.
@@ -51,6 +51,23 @@ doc := oscal.CatalogDocument{
 
 A Go name is the OSCAL property key in PascalCase, so `last-modified` is `LastModified`. A datetime is a `string`, and a number is a `json.Number`, so each value keeps its text.
 
+**Parse a document and write it again.** `Parse` reads bytes, `ParseString` reads text, and `ParseFile` reads a file. Each returns an `oscal.OscalDocument`. `ParseCatalog` and the seven other typed parsers return the wrapper of one document type. `Valid` returns a boolean and never reports an error. `Serialize` writes the pretty form, and `Serialize(doc, oscal.Compact())` writes the compact form.
+
+```go
+doc, err := oscal.ParseFile("catalog.json")
+if err != nil {
+	return err
+}
+if catalog, ok := doc.(*oscal.CatalogDocument); ok {
+	fmt.Println(catalog.Catalog.Metadata.Title)
+}
+out, err := oscal.Serialize(doc)
+if err != nil {
+	return err
+}
+fmt.Println(string(out))
+```
+
 **Test an error** by its category. The test also holds for an error that the caller wraps with `%w`.
 
 ```go
@@ -70,10 +87,9 @@ The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse
 
 The [tracking issue](https://github.com/cairn-proofs/oscal-bindings-go/issues/1) lists the work. These operations of the contract have no public implementation yet:
 
-1. Parse and serialize of JSON, with the typed parsers and the validity check.
-2. The constraint manifest, in parse and in element validation.
-3. Element validation, the document facade and the assessment period, and the back-matter builders.
-4. YAML, which the contract makes optional. It is deferred.
+1. The constraint manifest, in parse and in element validation.
+2. Element validation, the document facade and the assessment period, and the back-matter builders.
+3. YAML, which the contract makes optional. It is deferred.
 
 ## OSCAL versions
 

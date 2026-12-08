@@ -709,6 +709,18 @@ func TestParseDocumentUnknownField(t *testing.T) { // JCD-001.02
 	}
 }
 
+func TestCheckDocument(t *testing.T) {
+	tree, err := checkDocument([]byte(minimalCatalog))
+	if err != nil || tree == nil {
+		t.Fatalf("checkDocument = %v and %v, want a tree and no error", tree, err)
+	}
+	tree, err = checkDocument([]byte(`{"catalog": `))
+	var perr *Error
+	if tree != nil || !errors.As(err, &perr) || !errors.Is(err, ErrParse) {
+		t.Errorf("checkDocument = %v and %v, want no tree and a parse error", tree, err)
+	}
+}
+
 func TestParseDocumentFaultsAreParseErrors(t *testing.T) {
 	tests := map[string]string{
 		"invalid UTF-8":     `{"catalog": "` + "\xff" + `"}`,

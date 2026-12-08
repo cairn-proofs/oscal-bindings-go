@@ -10,11 +10,15 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
 2. `doc.go`: package documentation and the `//go:generate go run ../../internal/cmd/gen` directive.
 3. `errors.go`: `Category`, `Error`, `Failure` and the eleven `Err*` constants, as aliases of `internal/oscalerr`.
 4. `readfile.go`: unexported `readFile`. Maps a missing path to `ErrNotFound` and each other failure to `ErrRead`.
-   The future file-path parse operations call it.
+   `ParseFile` calls it.
 5. `codec.go`: the runtime of the JSON codec [JCD-001]. The `encoder` writes the compact form and keeps the first
    error, with the `json-depth` limit. `render` makes the compact form or the pretty form. The `read*` functions give the
-   Go value of a node of a checked tree. `parseDocument` runs the parse path: read, schema check, decode.
-6. Tests:
+   Go value of a node of a checked tree. `checkDocument` runs the steps of the parse path that can fail: read, schema check. `parseDocument` calls it and
+   decodes the tree.
+6. `parse.go`: `Parse`, `ParseString`, `ParseFile` and `Valid` [OPS-001], [OPS-002], [OPS-004]. `typed.go`: the
+   generic `parseTyped` and the eight typed parsers [OPS-003]. `serialize.go`: `Serialize`, `SerializeOption` and
+   `Compact` [OPS-005].
+7. Tests:
    1. `conformance_test.go`: the adapter and `TestConformance`.
    2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
       the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of
@@ -23,7 +27,8 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
    4. `testdata/conformance-expected-failures.txt`: the record of expected failures [VER-007].
    5. `codec_test.go`, `codec_corpus_test.go`: the scenarios of `json-codec`, the valid documents of the corpus, and
       `FuzzParseDocument`.
-   6. `export_test.go`: gives the adapter access to `parseDocument`. It adds no public name.
+   6. `parse_test.go`, `typed_test.go`, `serialize_test.go`: the scenarios of `document-operations`, and the tests
+      over the corpus.
 
 ## internal/oscalerr
 

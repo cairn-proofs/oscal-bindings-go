@@ -1,25 +1,37 @@
 # Workflows
 
-## Read and check a document (internal path used by the conformance adapter)
+## Parse and check a document (`Parse` and `Valid`)
 
 ```mermaid
 sequenceDiagram
-    participant A as adapter.Parse (oscal/v1 test)
+    participant C as caller
+    participant P as oscal.Parse or oscal.Valid
+    participant K as checkDocument
     participant J as jsontree.Parse
     participant S as schemacheck.Check
     participant L as jsonschema library
-    A->>J: bytes
-    J-->>A: tree, or parse error (first fault, maybe Limit json-depth)
-    A->>S: tree
+    participant D as decodeOscalDocument
+    C->>P: bytes
+    P->>K: bytes
+    K->>J: bytes
+    J-->>K: tree, or parse error (first fault, maybe Limit json-depth)
+    K->>S: tree
     S->>S: select the oneOf wrapper by root key
     S->>L: Validate(convert(tree))
     L-->>S: ValidationError tree
     S->>S: resolve locations on tree, one entry per fault, pre-order
-    S-->>A: nil, or *oscalerr.Error with Entries
+    S-->>K: nil, or *oscalerr.Error with Entries
+    K-->>P: tree, or error
+    P->>D: tree (Parse only)
+    D-->>P: OscalDocument
+    P-->>C: OscalDocument and error, or bool (Valid)
 ```
 
-The parse path `parseDocument` in `oscal/v1/codec.go` runs these two steps and then decodes the tree with the generated
-decoder. `UnmarshalJSON` of each document wrapper calls it.
+`checkDocument` in `oscal/v1/codec.go` runs the two steps that can fail. `parseDocument` calls it and decodes the tree
+with the generated decoder. `Parse`, `ParseString`, `ParseFile`, the typed parsers and `UnmarshalJSON` of each document
+wrapper call `parseDocument`. `Valid` calls `checkDocument` and builds no model. `ParseFile` reads the bytes with
+`readFile` first. A typed parser tests the type of the result and gives `ErrDocumentTypeMismatch` for another type.
+The conformance adapter calls the public operations only.
 
 ## Generate the model types
 

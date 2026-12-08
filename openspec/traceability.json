@@ -115,6 +115,117 @@
         "ERR-001",
         "ERR-016"
       ]
+    },
+    {
+      "name": "Parse",
+      "requirements": [
+        "PRS-001",
+        "PRS-020",
+        "PRS-021",
+        "PRS-022",
+        "PRS-023",
+        "ERR-004"
+      ]
+    },
+    {
+      "name": "ParseString",
+      "requirements": [
+        "PRS-001",
+        "PRS-020",
+        "PRS-021",
+        "PRS-022",
+        "PRS-023",
+        "ERR-004"
+      ]
+    },
+    {
+      "name": "ParseFile",
+      "requirements": [
+        "PRS-002",
+        "ERR-006",
+        "ERR-012"
+      ]
+    },
+    {
+      "name": "Valid",
+      "requirements": [
+        "ERR-002"
+      ]
+    },
+    {
+      "name": "ParseAssessmentPlan",
+      "requirements": [
+        "PRS-003",
+        "ERR-005"
+      ]
+    },
+    {
+      "name": "ParseAssessmentResults",
+      "requirements": [
+        "PRS-003",
+        "ERR-005"
+      ]
+    },
+    {
+      "name": "ParseCatalog",
+      "requirements": [
+        "PRS-003",
+        "ERR-005"
+      ]
+    },
+    {
+      "name": "ParseComponentDefinition",
+      "requirements": [
+        "PRS-003",
+        "ERR-005"
+      ]
+    },
+    {
+      "name": "ParseMappingCollection",
+      "requirements": [
+        "PRS-003",
+        "ERR-005"
+      ]
+    },
+    {
+      "name": "ParsePlanOfActionAndMilestones",
+      "requirements": [
+        "PRS-003",
+        "ERR-005"
+      ]
+    },
+    {
+      "name": "ParseProfile",
+      "requirements": [
+        "PRS-003",
+        "ERR-005"
+      ]
+    },
+    {
+      "name": "ParseSystemSecurityPlan",
+      "requirements": [
+        "PRS-003",
+        "ERR-005"
+      ]
+    },
+    {
+      "name": "Serialize",
+      "requirements": [
+        "SER-003",
+        "SER-004"
+      ]
+    },
+    {
+      "name": "SerializeOption",
+      "requirements": [
+        "SER-003"
+      ]
+    },
+    {
+      "name": "Compact",
+      "requirements": [
+        "SER-003"
+      ]
     }
   ],
   "requirements": {
@@ -150,7 +261,7 @@
     "ELV-005": "not-implemented",
     "ELV-006": "not-implemented",
     "ERR-001": "implemented",
-    "ERR-002": "not-implemented",
+    "ERR-002": "implemented",
     "ERR-003": "implemented",
     "ERR-004": "implemented",
     "ERR-005": "implemented",
@@ -228,9 +339,9 @@
     "PRR-048": "not-implemented",
     "PRR-049": "not-implemented",
     "PRR-050": "not-implemented",
-    "PRS-001": "not-implemented",
-    "PRS-002": "not-implemented",
-    "PRS-003": "not-implemented",
+    "PRS-001": "implemented",
+    "PRS-002": "implemented",
+    "PRS-003": "implemented",
     "PRS-004": "implemented",
     "PRS-005": "not-implemented",
     "PRS-006": "implemented",
@@ -247,10 +358,10 @@
     "PRS-017": "implemented",
     "PRS-018": "implemented",
     "PRS-019": "implemented",
-    "PRS-020": "not-implemented",
-    "PRS-021": "not-implemented",
-    "PRS-022": "not-implemented",
-    "PRS-023": "not-implemented",
+    "PRS-020": "implemented",
+    "PRS-021": "implemented",
+    "PRS-022": "implemented",
+    "PRS-023": "implemented",
     "PRS-024": "not-implemented",
     "REF-001": "not-implemented",
     "REF-002": "not-implemented",
@@ -270,8 +381,8 @@
     "REF-016": "not-implemented",
     "SER-001": "implemented",
     "SER-002": "implemented",
-    "SER-003": "not-implemented",
-    "SER-004": "not-implemented",
+    "SER-003": "implemented",
+    "SER-004": "implemented",
     "SER-005": "implemented",
     "SRF-001": "implemented",
     "SRF-002": "not-implemented",
@@ -300,5 +411,5 @@
     "YML-009": "not-implemented",
     "YML-010": "not-implemented"
   },
-  "badge": "0.11.0+oscal.1.2.3 | 25% implemented"
+  "badge": "0.11.0+oscal.1.2.3 | 31% implemented"
 }
