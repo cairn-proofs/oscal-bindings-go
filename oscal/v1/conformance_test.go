@@ -50,7 +50,8 @@ func parseInput(in conformance.Input) (oscal.OscalDocument, error) {
 }
 
 // RoundTrip parses the input with the generic parse operation of its form and with the typed parser of documentType,
-// and writes the generic result with Serialize and no option. The validity check runs on the bytes of the input.
+// and writes the generic result with Serialize and no option. The typed parse and the validity check run on the bytes
+// of the input.
 func (adapter) RoundTrip(in conformance.Input, documentType string) ([]byte, bool, error) {
 	doc, err := parseInput(in)
 	if err != nil {
@@ -60,7 +61,7 @@ func (adapter) RoundTrip(in conformance.Input, documentType string) ([]byte, boo
 	if !ok {
 		return nil, false, fmt.Errorf("the document type %q is not a document type", documentType)
 	}
-	if _, err := parseTyped([]byte(in.Text)); err != nil {
+	if _, err := parseTyped(in.Bytes); err != nil {
 		return nil, false, err
 	}
 	out, err := oscal.Serialize(doc)

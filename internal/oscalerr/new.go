@@ -69,11 +69,14 @@ func NewReadError(path string, cause error) *Error {
 	return &Error{Category: ErrRead, msg: pathMessage(path, cause)}
 }
 
+// pathMessage puts the path between double quotes, so that an empty path or a path with spaces is readable in the
+// message. The quotes add no escape: the message holds the path text unchanged, and a test for the path text finds it.
 func pathMessage(path string, cause error) string {
+	quoted := `"` + path + `"`
 	if cause == nil {
-		return path
+		return quoted
 	}
-	return path + ": " + cause.Error()
+	return quoted + ": " + cause.Error()
 }
 
 // NewLimitExceeded makes a limit-exceeded error that carries the limit named limit [ERR-011]. It panics when limit is

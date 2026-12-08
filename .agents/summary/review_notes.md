@@ -34,4 +34,3 @@ records) were read as text.
 1. Keep the state note of `README.md` in step with this summary after each new public operation.
 2. Regenerate this summary after each pin move and after each new public operation. The public API section of
    `interfaces.md` and the conformance state in `codebase_info.md` go stale first.
-
