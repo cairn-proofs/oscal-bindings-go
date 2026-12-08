@@ -1,23 +1,18 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# The public API of oscal/v1 has no operation yet, so each case that is not a yaml-* case is listed, except the
-# parse cases that the temporary body of adapter.Parse passes, and the round-trip cases that the temporary body of
-# adapter.RoundTrip passes. The body of Parse calls the internal reader and the schema check. It does not evaluate the
-# constraint manifest, so each parse case with expected-constraints is listed. The body of RoundTrip calls the parse
-# path and encoding/json. It cannot run the case round-trip/catalog-path, which needs the parse-from-file operation. The
-# issue #8 replaces the bodies of Parse and RoundTrip with the public operations, and removes round-trip/catalog-path.
+# Each parse case with expected-constraints is listed, because the parse path does not evaluate the constraint manifest
+# yet. The issues for the constraint manifest remove these ids.
+# The binding has no operation for the assessment period, the element validation, the builders or the facade yet. Each
+# case of assessment-period, element, element-types, build-hash, build-resource, build-rlink and facade is listed.
+# The issue for each of these operations removes its ids.
 # The binding has no operation to resolve a reference or a profile, or to check remote constraints. Each case of
 # resolve-import, resolve-link, resolve-document-link, resolve-profile and check-remote-constraints is listed, except
 # the cases with "yaml": true, which the runner skips. The issues for reference resolution, profile resolution and
 # remote constraints remove these ids.
-round-trip/catalog-path
 parse/nested-control-part-name
 parse/nested-control-part-name-three-levels
 parse/allowed-value-case
-parse-typed/wrong-document-type
-parse-file/missing-file
-parse-file/directory
 assessment-period/catalog
 assessment-period/mixed-offsets
 assessment-period/equal-instant

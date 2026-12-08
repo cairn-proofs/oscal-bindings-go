@@ -1,0 +1,72 @@
+package oscal
+
+import "github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+
+// parseTyped runs the parse path on data and tests the type of the document. For a document of another type, it gives
+// an error in the category [ErrDocumentTypeMismatch] that names rootKey, the root key of the expected type [ERR-005].
+// A document that fails the parse path gives the parse error, because the parse path runs first. The document wrappers
+// do the same in their UnmarshalJSON methods.
+func parseTyped[D OscalDocument](data []byte, rootKey string) (D, error) {
+	var zero D
+	doc, err := parseDocument(data)
+	if err != nil {
+		return zero, err
+	}
+	d, ok := doc.(D)
+	if !ok {
+		return zero, oscalerr.NewDocumentTypeMismatch(rootKey)
+	}
+	return d, nil
+}
+
+// ParseAssessmentPlan reads an OSCAL JSON assessment plan from bytes [PRS-003]. A valid document of another type gives
+// an error in the category [ErrDocumentTypeMismatch]. Other failures are the same as the failures of [Parse].
+func ParseAssessmentPlan(data []byte) (*AssessmentPlanDocument, error) {
+	return parseTyped[*AssessmentPlanDocument](data, "assessment-plan")
+}
+
+// ParseAssessmentResults reads an OSCAL JSON assessment results document from bytes [PRS-003]. A valid document of
+// another type gives an error in the category [ErrDocumentTypeMismatch]. Other failures are the same as the failures of
+// [Parse].
+func ParseAssessmentResults(data []byte) (*AssessmentResultsDocument, error) {
+	return parseTyped[*AssessmentResultsDocument](data, "assessment-results")
+}
+
+// ParseCatalog reads an OSCAL JSON catalog from bytes [PRS-003]. A valid document of another type gives an error in the
+// category [ErrDocumentTypeMismatch]. Other failures are the same as the failures of [Parse].
+func ParseCatalog(data []byte) (*CatalogDocument, error) {
+	return parseTyped[*CatalogDocument](data, "catalog")
+}
+
+// ParseComponentDefinition reads an OSCAL JSON component definition from bytes [PRS-003]. A valid document of another
+// type gives an error in the category [ErrDocumentTypeMismatch]. Other failures are the same as the failures of
+// [Parse].
+func ParseComponentDefinition(data []byte) (*ComponentDefinitionDocument, error) {
+	return parseTyped[*ComponentDefinitionDocument](data, "component-definition")
+}
+
+// ParseMappingCollection reads an OSCAL JSON mapping collection from bytes [PRS-003]. A valid document of another type
+// gives an error in the category [ErrDocumentTypeMismatch]. Other failures are the same as the failures of [Parse].
+func ParseMappingCollection(data []byte) (*MappingCollectionDocument, error) {
+	return parseTyped[*MappingCollectionDocument](data, "mapping-collection")
+}
+
+// ParsePlanOfActionAndMilestones reads an OSCAL JSON plan of action and milestones from bytes [PRS-003]. A valid
+// document of another type gives an error in the category [ErrDocumentTypeMismatch]. Other failures are the same as the
+// failures of [Parse].
+func ParsePlanOfActionAndMilestones(data []byte) (*PlanOfActionAndMilestonesDocument, error) {
+	return parseTyped[*PlanOfActionAndMilestonesDocument](data, "plan-of-action-and-milestones")
+}
+
+// ParseProfile reads an OSCAL JSON profile from bytes [PRS-003]. A valid document of another type gives an error in the
+// category [ErrDocumentTypeMismatch]. Other failures are the same as the failures of [Parse].
+func ParseProfile(data []byte) (*ProfileDocument, error) {
+	return parseTyped[*ProfileDocument](data, "profile")
+}
+
+// ParseSystemSecurityPlan reads an OSCAL JSON system security plan from bytes [PRS-003]. A valid document of another
+// type gives an error in the category [ErrDocumentTypeMismatch]. Other failures are the same as the failures of
+// [Parse].
+func ParseSystemSecurityPlan(data []byte) (*SystemSecurityPlanDocument, error) {
+	return parseTyped[*SystemSecurityPlanDocument](data, "system-security-plan")
+}

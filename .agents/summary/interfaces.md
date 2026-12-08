@@ -2,9 +2,9 @@
 
 ## Public API of oscal/v1
 
-The public API today is the model types, the OSCAL release and the error model. Each generated struct type has
-`MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`. The parse, serialize, facade,
-element-validation and builder operations of the contract do not exist yet.
+The public API today is the model types, the OSCAL release, the error model and the document operations. Each
+generated struct type has `MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`. The facade,
+element-validation and builder operations of the contract have no implementation yet.
 
 | Identifier | Kind | Contract requirements (from `openspec/traceability.json`) |
 |---|---|---|
@@ -16,6 +16,12 @@ element-validation and builder operations of the contract do not exist yet.
 | `ErrReference` | `Category` constant | ERR-001, ERR-014 |
 | `ErrIntegrity` | `Category` constant | ERR-001, ERR-015 |
 | `ErrResolution` | `Category` constant | ERR-001, ERR-016 |
+| `Parse`, `ParseString` | functions `(...) (OscalDocument, error)` | PRS-001, PRS-020, PRS-021, PRS-022, PRS-023, ERR-004 |
+| `ParseFile` | function `(path string) (OscalDocument, error)` | PRS-002, ERR-006, ERR-012 |
+| `ParseAssessmentPlan`, `ParseAssessmentResults`, `ParseCatalog`, `ParseComponentDefinition`, `ParseMappingCollection`, `ParsePlanOfActionAndMilestones`, `ParseProfile`, `ParseSystemSecurityPlan` | functions `(data []byte) (*<T>Document, error)` | PRS-003, ERR-005 |
+| `Valid` | function `(data []byte) bool` | ERR-002 |
+| `Serialize` | function `(doc OscalDocument, opts ...SerializeOption) ([]byte, error)` | SER-003, SER-004 |
+| `SerializeOption`, `Compact` | option type and constructor | SER-003 |
 | Generated types and enum constants | from `models_gen.go` | not in the record ([SRF-001] scenario SRF-001.03) |
 
 Rules for callers:
@@ -23,11 +29,19 @@ Rules for callers:
 1. Test a category with `errors.Is(err, oscal.ErrParse)`. Never compare with `==`.
 2. Read `Limit`, `Entries` and `Incomplete` with `errors.As(err, &e)` where `e` is `*oscal.Error`.
 3. `json.Unmarshal` into a document wrapper runs the parse path, and `json.Marshal` of a generated struct type writes
-   OSCAL JSON. The parse path does not evaluate the constraint manifest yet. The types that are not document wrappers
-   have no `UnmarshalJSON`, so do not read an element with `json.Unmarshal`.
+   OSCAL JSON. The parse path does not evaluate the constraint manifest yet, so `Parse`, `Valid` and the typed parsers
+   accept a document that fails it. The types that are not document wrappers have no `UnmarshalJSON`, so do not read
+   an element with `json.Unmarshal`.
+4. `Parse`, `ParseString` and `ParseFile` return an `OscalDocument`. Use a type switch to read the document type. A
+   failure gives a nil document. A typed parser gives `ErrDocumentTypeMismatch` for a valid document of another type.
+5. `Valid` returns true exactly when `Parse` reports no error for the same bytes. It never reports an error.
+6. `Serialize` writes the pretty form. `Serialize(doc, oscal.Compact())` writes the compact form.
+7. The public parse operations report input that is not valid JSON, and nesting over 10000 levels, as a parse error.
+   `json.Unmarshal` returns its own error for them.
 
 Each new exported identifier of `oscal/v1` needs an entry in `openspec/traceability.json`. `TestTraceabilityRecord`
-fails otherwise. The JSON methods are methods, so they need no entry.
+fails otherwise. The test also fails for an entry that cites a requirement whose status is not `implemented`. The JSON
+methods are methods, so they need no entry.
 
 ## Error text
 
@@ -55,12 +69,11 @@ classDiagram
     class adapter {
         oscal/v1 conformance_test.go
     }
-    class Value {
-        <<interface jsontree>>
-        isValue()
+    class publicAPI {
+        oscal/v1 Parse, ParseFile, Valid, Serialize
     }
     Adapter <|.. adapter
-    adapter ..> Value : Parse uses jsontree.Parse
+    adapter ..> publicAPI : calls the public API only
 ```
 
 1. `conformance.Adapter` is the seam between the runner and the binding. A method returns

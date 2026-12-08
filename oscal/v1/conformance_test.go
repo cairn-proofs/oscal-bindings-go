@@ -7,9 +7,7 @@ import (
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/conformance"
-	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
-	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 	oscal "github.com/cairn-proofs/oscal-bindings-go/oscal/v1"
 )
@@ -19,76 +17,82 @@ const expectedFailures = "testdata/conformance-expected-failures.txt"
 
 // adapter connects the conformance corpus to this package. A method returns conformance.ErrNotImplemented until the
 // operation has an implementation. A later change gives the method of its operation a body, and removes the passing
-// cases from the record. The adapter should call only the public API, so that the run tests what a caller sees. The
-// bodies of Parse and RoundTrip are temporary: no public parse or serialize operation exists yet, so Parse calls the
-// internal reader and the schema check, and RoundTrip calls the parse path through the test export and encoding/json.
-// The issue #8 replaces both with calls of the public operations.
+// cases from the record. The adapter calls only the public API, so that the run tests what a caller sees.
 type adapter struct{}
 
-// newWrapper returns a new document wrapper for the document type, which is the key of the body.
-func newWrapper(documentType string) (any, bool) {
-	switch documentType {
-	case "catalog":
-		return &oscal.CatalogDocument{}, true
-	case "profile":
-		return &oscal.ProfileDocument{}, true
-	case "component-definition":
-		return &oscal.ComponentDefinitionDocument{}, true
-	case "system-security-plan":
-		return &oscal.SystemSecurityPlanDocument{}, true
-	case "assessment-plan":
-		return &oscal.AssessmentPlanDocument{}, true
-	case "assessment-results":
-		return &oscal.AssessmentResultsDocument{}, true
-	case "plan-of-action-and-milestones":
-		return &oscal.PlanOfActionAndMilestonesDocument{}, true
-	case "mapping-collection":
-		return &oscal.MappingCollectionDocument{}, true
-	}
-	return nil, false
+// typedParsers maps a document type, which is the key of the body, to the typed parser of that type. Each parser
+// returns its result as an any value, so that the table has one function type.
+var typedParsers = map[string]func([]byte) (any, error){
+	"catalog":                       typedParser(oscal.ParseCatalog),
+	"profile":                       typedParser(oscal.ParseProfile),
+	"component-definition":          typedParser(oscal.ParseComponentDefinition),
+	"system-security-plan":          typedParser(oscal.ParseSystemSecurityPlan),
+	"assessment-plan":               typedParser(oscal.ParseAssessmentPlan),
+	"assessment-results":            typedParser(oscal.ParseAssessmentResults),
+	"plan-of-action-and-milestones": typedParser(oscal.ParsePlanOfActionAndMilestones),
+	"mapping-collection":            typedParser(oscal.ParseMappingCollection),
 }
 
-// RoundTrip parses the input with the generic parse path and with the typed wrapper of documentType, and writes the
-// generic result with encoding/json. The input form path tests the parse-from-file operation, which does not exist
-// yet.
-func (adapter) RoundTrip(in conformance.Input, documentType string) ([]byte, bool, error) {
-	if in.Form == "path" {
-		return nil, false, conformance.ErrNotImplemented
+func typedParser[D any](parse func([]byte) (D, error)) func([]byte) (any, error) {
+	return func(data []byte) (any, error) { return parse(data) }
+}
+
+// parseInput runs the generic parse operation that the input form selects: ParseFile for the form path, Parse for the
+// form bytes, and ParseString for no form.
+func parseInput(in conformance.Input) (oscal.OscalDocument, error) {
+	switch in.Form {
+	case "path":
+		return oscal.ParseFile(in.Path)
+	case "bytes":
+		return oscal.Parse(in.Bytes)
 	}
-	doc, err := oscal.ParseDocument(in.Bytes)
+	return oscal.ParseString(in.Text)
+}
+
+// RoundTrip parses the input with the generic parse operation of its form and with the typed parser of documentType,
+// and writes the generic result with Serialize and no option. The typed parse and the validity check run on the bytes
+// of the input.
+func (adapter) RoundTrip(in conformance.Input, documentType string) ([]byte, bool, error) {
+	doc, err := parseInput(in)
 	if err != nil {
 		return nil, false, err
 	}
-	wrapper, ok := newWrapper(documentType)
+	parseTyped, ok := typedParsers[documentType]
 	if !ok {
 		return nil, false, fmt.Errorf("the document type %q is not a document type", documentType)
 	}
-	if err := json.Unmarshal(in.Bytes, wrapper); err != nil {
+	if _, err := parseTyped(in.Bytes); err != nil {
 		return nil, false, err
 	}
-	out, err := json.Marshal(doc)
+	out, err := oscal.Serialize(doc)
 	if err != nil {
 		return nil, false, err
 	}
-	return out, true, nil
+	return out, oscal.Valid(in.Bytes), nil
 }
 
-// Parse reads the input with the internal JSON reader and checks the tree against the schema. It does not evaluate the
-// constraint manifest, so a case with expected-constraints fails and stays in the record.
+// Parse runs the generic parse operation of the input form, and the validity check on the bytes of the input. The parse
+// path does not evaluate the constraint manifest yet, so a case with expected-constraints fails and stays in the
+// record.
 func (adapter) Parse(in conformance.Input) (bool, error) {
-	tree, err := jsontree.Parse(in.Bytes)
-	if err != nil {
-		return false, err
-	}
-	if err := schemacheck.Check(tree); err != nil {
-		return false, err
-	}
-	return true, nil
+	_, err := parseInput(in)
+	return oscal.Valid(in.Bytes), err
 }
 
-func (adapter) ParseTyped(string, string) error { return conformance.ErrNotImplemented }
+// ParseTyped runs the typed parser of documentType on the text.
+func (adapter) ParseTyped(text, documentType string) error {
+	parseTyped, ok := typedParsers[documentType]
+	if !ok {
+		return fmt.Errorf("the document type %q is not a document type", documentType)
+	}
+	_, err := parseTyped([]byte(text))
+	return err
+}
 
-func (adapter) ParseFile(string) error { return conformance.ErrNotImplemented }
+func (adapter) ParseFile(path string) error {
+	_, err := oscal.ParseFile(path)
+	return err
+}
 
 func (adapter) AssessmentPeriod(string) (*string, *string, error) {
 	return nil, nil, conformance.ErrNotImplemented

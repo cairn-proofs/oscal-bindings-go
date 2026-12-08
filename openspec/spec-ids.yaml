@@ -20,6 +20,9 @@ prefixes:
   MGN:
     capability: model-generation
     next: 13
+  OPS:
+    capability: document-operations
+    next: 6
   PIN:
     capability: spec-pin
     next: 4

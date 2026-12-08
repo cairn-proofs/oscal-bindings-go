@@ -27,6 +27,7 @@ type record struct {
 		Requirements []string `json:"requirements"`
 		BindingLocal string   `json:"binding-local"`
 	} `json:"operations"`
+	Requirements map[string]string `json:"requirements"`
 }
 
 // exportedOperations lists the exported identifiers of the package that need a record entry. It leaves out the
@@ -120,6 +121,28 @@ func compareRecord(operations []string, rec record) error {
 	return nil
 }
 
+// checkStatuses checks that each requirement that an entry cites has the status implemented in the record [SRF-016].
+// CI does not run the binding checker, so this test is the check that a pull request meets.
+func checkStatuses(rec record) error {
+	var problems []string
+	for _, op := range rec.Operations {
+		for _, id := range op.Requirements {
+			status, ok := rec.Requirements[id]
+			switch {
+			case !ok:
+				problems = append(problems, fmt.Sprintf("entry %s: the requirement %s has no status", op.Name, id))
+			case status != "implemented":
+				problems = append(problems, fmt.Sprintf("entry %s: the requirement %s has the status %s, not implemented", op.Name, id, status))
+			}
+		}
+	}
+	sort.Strings(problems)
+	if len(problems) > 0 {
+		return fmt.Errorf("%s", strings.Join(problems, "\n"))
+	}
+	return nil
+}
+
 func TestTraceabilityRecord(t *testing.T) {
 	data, err := os.ReadFile(recordPath)
 	if err != nil {
@@ -188,7 +211,12 @@ func TestTraceabilityRecord(t *testing.T) {
 		}
 	}
 
-	// 3. The record has one entry for each exported identifier ([SRF-003]).
+	// 3. Each requirement that an entry cites has the status implemented ([SRF-016]).
+	if err := checkStatuses(rec); err != nil {
+		t.Errorf("an entry cites a requirement that is not implemented:\n%v", err)
+	}
+
+	// 4. The record has one entry for each exported identifier ([SRF-003]).
 	operations, err := exportedOperations(".")
 	if err != nil {
 		t.Fatal(err)
@@ -216,5 +244,29 @@ func TestCompareRecordReportsAnIdentifierWithoutAnEntry(t *testing.T) {
 	err = compareRecord(nil, rec)
 	if err == nil || !strings.Contains(err.Error(), "OSCALRelease is not an exported identifier") {
 		t.Errorf("compareRecord = %v, want an error for the entry without an identifier", err)
+	}
+}
+
+func TestCheckStatusesReportsACitedRequirementThatIsNotImplemented(t *testing.T) {
+	var rec record
+	rec.Operations = append(rec.Operations, struct {
+		Name         string   `json:"name"`
+		Requirements []string `json:"requirements"`
+		BindingLocal string   `json:"binding-local"`
+	}{Name: "Parse", Requirements: []string{"PRS-001"}})
+
+	rec.Requirements = map[string]string{"PRS-001": "implemented"}
+	if err := checkStatuses(rec); err != nil {
+		t.Errorf("checkStatuses = %v, want nil", err)
+	}
+	rec.Requirements = map[string]string{"PRS-001": "not-implemented"}
+	err := checkStatuses(rec)
+	if err == nil || !strings.Contains(err.Error(), "entry Parse") || !strings.Contains(err.Error(), "PRS-001") {
+		t.Errorf("checkStatuses = %v, want an error that names the entry Parse and PRS-001", err)
+	}
+	rec.Requirements = map[string]string{}
+	err = checkStatuses(rec)
+	if err == nil || !strings.Contains(err.Error(), "PRS-001 has no status") {
+		t.Errorf("checkStatuses = %v, want an error for the missing status of PRS-001", err)
 	}
 }

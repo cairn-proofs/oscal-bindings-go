@@ -97,10 +97,12 @@ the cause. Run the checker with `--write` to refresh `badge`. Do not skip the ho
 The detailed knowledge base is `.agents/summary/index.md`. Read it before you look for code.
 
 1. `oscal/v1` (package `oscal`) is the one public package. Today it exports the generated model types,
-   `OSCALRelease` and the error model. Each generated struct type has `MarshalJSON`. Each of the eight
+   `OSCALRelease`, the error model and the document operations. The document operations are `Parse`,
+   `ParseString`, `ParseFile`, the eight typed parsers such as `ParseCatalog`, `Valid`, `Serialize`,
+   `SerializeOption` and `Compact`. Each generated struct type has `MarshalJSON`. Each of the eight
    document wrappers has `UnmarshalJSON`. The file `oscal/v1/codec.go` holds the runtime of the JSON codec:
    the writer, the node readers and the parse path. The generated file holds the encoders and the decoders.
-   The package has no public parse, serialize, facade, element-validation or builder operation yet.
+   The package has no public facade, element-validation or builder operation yet.
 2. `internal/oscalerr` holds the error model. `oscal/v1/errors.go` exports it again as aliases, because an internal
    package cannot import `oscal/v1`.
 3. `internal/jsontree` is the JSON reader. It keeps the member order and the number text, and has the `json-depth`
@@ -120,11 +122,12 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    `internal/schemacheck/names.json`. The generator writes the first file. The other two are byte copies of the archive,
    and a test compares them with it.
 2. Each new exported identifier of `oscal/v1`, except the generated types and constants, needs an entry in
-   `openspec/traceability.json`. If it has none, `TestTraceabilityRecord` fails.
+   `openspec/traceability.json`. If it has none, `TestTraceabilityRecord` fails. The test also fails for an entry that
+   cites a requirement whose status is not `implemented`.
 3. When an adapter method gets a body, the run fails for each listed case that now passes. Remove those ids from
    `oscal/v1/testdata/conformance-expected-failures.txt`.
-4. The `Parse` and `RoundTrip` methods of the adapter call internal packages and the test export in
-   `oscal/v1/export_test.go`, not the public API. These bodies are temporary. Issue #8 replaces them.
+4. The methods `Parse`, `ParseTyped`, `ParseFile` and `RoundTrip` of the adapter call the public API only. Do not
+   add a test export or an import of an internal package to `oscal/v1/conformance_test.go`.
 5. `encoding/json` conforms to the contract for the document wrappers and for `MarshalJSON`. `json.Unmarshal` into
    a document wrapper runs the parse path. `json.Marshal` of a generated struct type writes OSCAL JSON. No element
    has `UnmarshalJSON`, so do not read an element with `json.Unmarshal`.

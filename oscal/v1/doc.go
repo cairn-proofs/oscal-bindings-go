@@ -1,4 +1,4 @@
-// Package oscal holds the Go types of the OSCAL models.
+// Package oscal holds the Go types of the OSCAL models, and the operations that read and write an OSCAL JSON document.
 //
 // The generator internal/cmd/gen writes the file models_gen.go. It reads the complete OSCAL JSON Schema and the naming
 // manifest of the pinned spec artifact. Do not edit models_gen.go.
@@ -21,6 +21,24 @@
 // A word is a sequence of ASCII letters and digits. The first letter of a word is in upper case. The other letters are
 // in lower case. For example, the property key party-uuids gives PartyUuids, and the value SHA3-256 of the enum
 // [HashAlgorithm] gives HashAlgorithmSha3256.
+//
+// # Operations
+//
+// These functions read, check and write an OSCAL JSON document:
+//
+//  1. [Parse] reads a document from bytes. [ParseString] reads a document from text. [ParseFile] reads a document from
+//     a file path. Each returns an [OscalDocument] value. Use a type switch to read the document type.
+//  2. [ParseAssessmentPlan], [ParseAssessmentResults], [ParseCatalog], [ParseComponentDefinition],
+//     [ParseMappingCollection], [ParsePlanOfActionAndMilestones], [ParseProfile] and [ParseSystemSecurityPlan] read a
+//     document of one known type from bytes. Each returns the wrapper of its type. A valid document of another type
+//     gives an error in the category [ErrDocumentTypeMismatch]. The example of [ParseCatalog] stands for the eight
+//     functions, which have the same form.
+//  3. [Valid] reports whether bytes are a valid document. It returns a boolean and never reports an error.
+//  4. [Serialize] writes a document. The default output is the pretty form. The option [Compact] selects the compact
+//     form.
+//
+// The parse path does not evaluate the constraint manifest yet. Thus [Parse], [ParseString], [ParseFile], [Valid] and
+// the typed parsers accept a document that fails the manifest.
 //
 // # Errors
 //
@@ -56,7 +74,8 @@
 //     more than 1000 levels.
 //  4. encoding/json checks the syntax of its input before it calls the parse path. For input that is not valid JSON,
 //     and for nesting over 10000 levels, json.Unmarshal returns its own error. That error is not a parse error of this
-//     package.
+//     package. The public parse operations do not have this step. They report input that is not valid JSON, and
+//     nesting over 10000 levels, as a parse error.
 //  5. The parse path does not evaluate the constraint manifest yet. A document that breaks a constraint is accepted.
 //  6. The types that are not document wrappers have no UnmarshalJSON method. Do not read an element, such as a
 //     [Metadata], with json.Unmarshal. It drops each unknown member and reads a single-or-many value in a wrong form.

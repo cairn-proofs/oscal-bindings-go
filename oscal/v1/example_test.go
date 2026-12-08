@@ -3,6 +3,8 @@ package oscal_test
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	oscal "github.com/cairn-proofs/oscal-bindings-go/oscal/v1"
 )
@@ -35,4 +37,133 @@ func ExampleError() {
 	// limit "", incomplete false
 	// $['catalog']['metadata']: missing property title (constraint "")
 	// $['catalog']['controls'][0]: bad value (constraint "control-id-format")
+}
+
+// Parse bytes. Use a type switch to read the document type.
+func ExampleParse() {
+	data := []byte(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
+		`"title": "Example catalog", "last-modified": "2024-01-02T03:04:05Z", "version": "1", "oscal-version": "1.2.3"}}}`)
+	doc, err := oscal.Parse(data)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	if catalog, ok := doc.(*oscal.CatalogDocument); ok {
+		fmt.Println(catalog.Catalog.Metadata.Title)
+	}
+	// Output: Example catalog
+}
+
+// Parse text. The result is the same as the result of Parse for the same content.
+func ExampleParseString() {
+	doc, err := oscal.ParseString(`{"catalog": {"unknown": 1}}`)
+	var oscalErr *oscal.Error
+	fmt.Println(doc == nil, errors.Is(err, oscal.ErrParse), errors.As(err, &oscalErr))
+	// Output: true true true
+}
+
+// Parse a file. A path that does not exist gives an error in the category ErrNotFound.
+func ExampleParseFile() {
+	dir, err := os.MkdirTemp("", "oscal-example")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "catalog.json")
+	text := `{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
+		`"title": "File catalog", "last-modified": "2024-01-02T03:04:05Z", "version": "1", "oscal-version": "1.2.3"}}}`
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		fmt.Println(err)
+		return
+	}
+	doc, err := oscal.ParseFile(path)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(doc.(*oscal.CatalogDocument).Catalog.Metadata.Title)
+
+	_, err = oscal.ParseFile(filepath.Join(dir, "missing.json"))
+	fmt.Println(errors.Is(err, oscal.ErrNotFound))
+	// Output:
+	// File catalog
+	// true
+}
+
+// Valid reports the result as a boolean, and never reports an error.
+func ExampleValid() {
+	fmt.Println(oscal.Valid([]byte(`{"catalog": {`)))
+	fmt.Println(oscal.Valid([]byte(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
+		`"title": "T", "last-modified": "2024-01-02T03:04:05Z", "version": "1", "oscal-version": "1.2.3"}}}`)))
+	// Output:
+	// false
+	// true
+}
+
+// ParseCatalog returns the catalog wrapper, or an error in the category ErrDocumentTypeMismatch for a document of
+// another type. The seven other typed parsers have the same form: ParseProfile, ParseComponentDefinition,
+// ParseSystemSecurityPlan, ParseAssessmentPlan, ParseAssessmentResults, ParsePlanOfActionAndMilestones and
+// ParseMappingCollection.
+func ExampleParseCatalog() {
+	catalog, err := oscal.ParseCatalog([]byte(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
+		`"title": "Typed catalog", "last-modified": "2024-01-02T03:04:05Z", "version": "1", "oscal-version": "1.2.3"}}}`))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(catalog.Catalog.Metadata.Title)
+
+	_, err = oscal.ParseCatalog([]byte(`{"profile": {"uuid": "22222222-2222-4222-8222-222222222222", "metadata": {` +
+		`"title": "P", "last-modified": "2024-01-02T03:04:05Z", "version": "1", "oscal-version": "1.2.3"}, ` +
+		`"imports": [{"href": "#a", "include-all": {}}]}}`))
+	fmt.Println(errors.Is(err, oscal.ErrDocumentTypeMismatch))
+	// Output:
+	// Typed catalog
+	// true
+}
+
+// Serialize writes a document in the pretty form by default.
+func ExampleSerialize() {
+	doc, err := oscal.Parse([]byte(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
+		`"title": "T", "last-modified": "2024-01-02T03:04:05Z", "version": "1", "oscal-version": "1.2.3"}}}`))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	out, err := oscal.Serialize(doc)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(string(out))
+	// Output:
+	// {
+	//   "catalog": {
+	//     "uuid": "11111111-1111-4111-8111-111111111111",
+	//     "metadata": {
+	//       "title": "T",
+	//       "last-modified": "2024-01-02T03:04:05Z",
+	//       "version": "1",
+	//       "oscal-version": "1.2.3"
+	//     }
+	//   }
+	// }
+}
+
+// Compact selects the compact form, which has no white space outside strings.
+func ExampleCompact() {
+	doc, err := oscal.Parse([]byte(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
+		`"title": "T", "last-modified": "2024-01-02T03:04:05Z", "version": "1", "oscal-version": "1.2.3"}}}`))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	out, err := oscal.Serialize(doc, oscal.Compact())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(string(out))
+	// Output: {"catalog":{"uuid":"11111111-1111-4111-8111-111111111111","metadata":{"title":"T","last-modified":"2024-01-02T03:04:05Z","version":"1","oscal-version":"1.2.3"}}}
 }

@@ -114,9 +114,10 @@ func TestValidCorpusDocuments(t *testing.T) { // JCD-001, JCD-006, JCD-007
 	}
 }
 
-// FuzzParseDocument checks the parse path and the encoder on arbitrary input. For each input, the parse path must not
-// panic. For each accepted input, the encoder must give no error, and the parse path must accept the encoder output and
-// decode it to an equal value [JCD-001, JCD-005].
+// FuzzParseDocument checks the parse path and the encoder on arbitrary input. For each input, the parse path and Valid
+// must not panic, and Valid must be true exactly when the parse path accepts the input [OPS-004]. For each accepted
+// input, the encoder must give no error, and the parse path must accept the encoder output and decode it to an equal
+// value [JCD-001, JCD-005].
 func FuzzParseDocument(f *testing.F) {
 	for _, data := range validCorpusDocuments(f) {
 		f.Add(data)
@@ -127,6 +128,9 @@ func FuzzParseDocument(f *testing.F) {
 	f.Add([]byte(``))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		first, err := parseDocument(data)
+		if Valid(data) != (err == nil) {
+			t.Fatalf("Valid = %t, but the parse path gave the error %v", Valid(data), err)
+		}
 		if err != nil {
 			if first != nil {
 				t.Fatalf("a document and an error: %v", err)
