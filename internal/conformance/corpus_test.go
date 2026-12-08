@@ -27,8 +27,8 @@ func loadPinnedCorpus(t testing.TB) *Corpus {
 
 func TestLoadCorpus(t *testing.T) {
 	corpus := loadPinnedCorpus(t)
-	if got := len(corpus.Cases); got != 368 {
-		t.Errorf("cases = %d, want 368", got)
+	if got := len(corpus.Cases); got != 546 {
+		t.Errorf("cases = %d, want 546", got)
 	}
 	if len(corpus.Categories) == 0 {
 		t.Error("the corpus has no categories")

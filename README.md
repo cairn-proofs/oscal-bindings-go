@@ -1,7 +1,8 @@
 # oscal-bindings (Go)
+
+[![oscal-bindings-specs](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcairn-proofs%2Foscal-bindings-go%2Fmain%2Fopenspec%2Ftraceability.json&query=%24.badge&label=oscal-bindings-specs)](https://github.com/cairn-proofs/oscal-bindings-specs)
+
 <p align="center">
-  <a href="https://github.com/cairn-proofs/oscal-bindings-specs"><img alt="oscal-bindings-specs" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcairn-proofs%2Foscal-bindings-go%2Fmain%2Fspec-pin.json&query=%24.version&label=oscal-bindings-specs"></a>
-  <a href="https://github.com/cairn-proofs/oscal-bindings-go/actions/workflows/build.yml"><img alt="conformance" src="https://img.shields.io/github/actions/workflow/status/cairn-proofs/oscal-bindings-go/build.yml?branch=main&label=conformance"></a>
   <a href="https://go.dev/"><img alt="Go versions" src="https://img.shields.io/badge/Go-%3E%3D1.26-blue"></a>
   <a href="https://github.com/cairn-proofs/oscal-bindings-go/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
 </p>
@@ -63,7 +64,7 @@ if errors.Is(err, oscal.ErrParse) {
 }
 ```
 
-The eight categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse error), `ErrNotFound`, `ErrAccess`, `ErrUnknownElementType`, `ErrLimitExceeded`, `ErrRead` and `ErrBuilder`.
+The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse error), `ErrNotFound`, `ErrAccess`, `ErrUnknownElementType`, `ErrLimitExceeded`, `ErrRead`, `ErrBuilder`, `ErrReference`, `ErrIntegrity` and `ErrResolution`. No operation reports the last three yet.
 
 ## Not yet available
 

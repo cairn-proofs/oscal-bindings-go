@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// GoName returns the Go name of a property key or an enum value, as [GEN-011] defines. A word is a sequence of ASCII
+// GoName returns the Go name of a property key or an enum value, as [MGN-011] defines. A word is a sequence of ASCII
 // letters and digits. The first letter of a word is in upper case and the other letters are in lower case.
 func GoName(s string) (string, error) {
 	var b strings.Builder

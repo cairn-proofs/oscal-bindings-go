@@ -29,16 +29,17 @@ that passed step 2.
 
 #### Scenario: JCD-001.02 Unknown field
 
-- **WHEN** the byte string has a member that the schema does not define ([MDL-008])
+- **WHEN** the byte string has a member that the schema does not define ([PRS-004])
 - **THEN** the parse path reports a parse error with the entries of the schema check
 
 ### Requirement: JCD-002 The decoder keeps the forms that the contract compares
 
 The decoder SHALL keep these forms of the input:
 
-1. For an object of a union, the branch that holds the distinguishing property ([NAM-020]). When the
-   object holds none, the first branch of the union in the naming manifest.
-2. For a single-or-many value, one item or a list of items ([MDL-012]).
+1. For an object of a union, the branch that holds the distinguishing property that `names.json`
+   records for the union. When the object holds none, the first branch of the union in the
+   naming manifest.
+2. For a single-or-many value, one item or a list of items.
 3. For an enum value, the value as written. This includes a value that an open enum does not list
    ([PRS-009]).
 4. For a datetime and a number, the text as written ([PRS-008]).
@@ -82,7 +83,7 @@ The encoder SHALL write a typed value as OSCAL JSON with these rules:
 1. Each property has its OSCAL key ([SER-001]).
 2. An optional field with no value is absent. An optional list with no item is absent. The encoder
    writes no `null` ([SER-002]).
-3. A single-or-many value has the form that its boolean records ([MDL-012]).
+3. A single-or-many value has the form that its boolean records.
 4. A datetime and a number have their text, so the offset and each fraction digit stay ([SER-005]).
 
 #### Scenario: JCD-003.01 OSCAL key
@@ -221,17 +222,15 @@ that form at each depth of nesting ([SER-004]).
 - **WHEN** `json.Marshal` writes a value with a number text `abc`
 - **THEN** `json.Marshal` returns an error and no output
 
-[SER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-001-serialization-emits-oscal-property-keys
-[SER-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-002-serialization-never-emits-null
-[SER-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-003-pretty-output-by-default-compact-output-on-request
-[SER-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-004-round-trip-equivalence-uses-the-shared-canonical-form
-[SER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-005-a-datetime-keeps-its-instant-and-offset
-[MDL-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/model-derivation/spec.md#requirement-mdl-008-models-reject-unknown-fields-strict-coverage
-[MDL-012]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/model-derivation/spec.md#requirement-mdl-012-a-property-that-holds-one-item-or-a-list-of-items-is-a-single-or-many-type
-[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-timezone-aware-datetimes-are-enforced-where-oscal-requires-them
-[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-enum-values-are-checked-by-the-kind-of-the-enum
-[ERR-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-004-inputs-that-are-not-a-valid-document-are-a-parse-error
-[ERR-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-005-a-document-of-another-type-is-a-document-type-mismatch
-[NAM-020]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/naming-manifest/spec.md#requirement-nam-020-a-distinguishing-property-identifies-a-branch-only-when-an-object-holds-it
+[SER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-001-serialization-emits-oscal-property-keys
+[SER-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-002-serialization-never-emits-null
+[SER-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-003-pretty-output-by-default-compact-output-on-request
+[SER-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-004-round-trip-equivalence-uses-the-shared-canonical-form
+[SER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-005-a-datetime-keeps-its-instant-and-offset
+[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-timezone-aware-datetimes-are-enforced-where-oscal-requires-them
+[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-enum-values-are-checked-by-the-kind-of-the-enum
+[ERR-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-004-inputs-that-are-not-a-valid-document-are-a-parse-error
+[ERR-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-005-a-document-of-another-type-is-a-document-type-mismatch
 [JCD-001]: #requirement-jcd-001-the-parse-path-decodes-a-tree-that-passed-the-schema-check
 [JCD-005]: #requirement-jcd-005-the-encoder-reports-a-value-that-no-oscal-json-text-can-represent
+[PRS-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-004-unknown-fields-are-rejected-during-parsing

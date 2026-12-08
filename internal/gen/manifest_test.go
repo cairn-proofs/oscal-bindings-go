@@ -27,7 +27,7 @@ func TestManifestChecks(t *testing.T) {
 		excludes []string
 	}{
 		{
-			name: "GEN-007.01 unsupported format stops the other checks",
+			name: "MGN-007.01 unsupported format stops the other checks",
 			edit: func(m map[string]any) {
 				m["format"] = 2
 				m["unknown-member"] = true
@@ -36,7 +36,7 @@ func TestManifestChecks(t *testing.T) {
 			excludes: []string{"unknown-member", "additional", "names.json at"},
 		},
 		{
-			name: "GEN-007.02 unknown member and schema file name with a slash",
+			name: "MGN-007.02 unknown member and schema file name with a slash",
 			edit: func(m map[string]any) {
 				m["unknown-member"] = true
 				m["schema"].(map[string]any)["file"] = "dir/schema.json"
@@ -44,14 +44,14 @@ func TestManifestChecks(t *testing.T) {
 			contains: []string{"unknown-member", "/schema/file"},
 		},
 		{
-			name: "GEN-007.03 manifest of another release",
+			name: "MGN-007.03 manifest of another release",
 			edit: func(m map[string]any) {
 				m["oscal-release"] = "9.9.9"
 			},
 			contains: []string{"9.9.9", release},
 		},
 		{
-			name: "GEN-012.01 wrong schema hash",
+			name: "MGN-012.01 wrong schema hash",
 			edit: func(m map[string]any) {
 				m["schema"].(map[string]any)["sha256"] = other
 			},
@@ -88,7 +88,7 @@ func TestManifestChecks(t *testing.T) {
 	}
 }
 
-func TestManifestWrongHashNamesBothHashes(t *testing.T) { // GEN-012.01
+func TestManifestWrongHashNamesBothHashes(t *testing.T) { // MGN-012.01
 	in := pinnedInputs(t)
 	in.Schema = append(append([]byte{}, in.Schema...), '\n')
 	_, err := CheckManifest(in, specpin.Release())

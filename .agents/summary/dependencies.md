@@ -13,7 +13,7 @@ Everything else is the Go standard library: `archive/tar`, `compress/gzip`, `cry
 ## The spec artifact
 
 The largest dependency is not a Go module. It is the release archive of `cairn-proofs/oscal-bindings-specs` at
-`0.10.0+oscal.1.2.3`. The binding uses these parts of it:
+`0.11.0+oscal.1.2.3`. The binding uses these parts of it:
 
 1. `schemas/1.2.3/oscal_complete_schema.json`: generator input, and the checked schema (embedded copy).
 2. `manifest/1.2.3/names.json` and `manifest/names.schema.json`: generator input, and the wrapper and `anyOf` model

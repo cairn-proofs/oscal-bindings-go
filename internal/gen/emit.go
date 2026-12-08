@@ -34,7 +34,7 @@ func Generate(in Inputs, release string) ([]byte, error) {
 	return Emit(model)
 }
 
-// goString writes s as a Go string literal ([GEN-008]).
+// goString writes s as a Go string literal ([MGN-008]).
 func goString(s string) string { return strconv.Quote(s) }
 
 // Emit writes the Go source of the model types.
@@ -194,7 +194,7 @@ func (e *emitter) structType(t *Type) error {
 	return errors.Join(problems...)
 }
 
-// jsonTag writes the struct tag of a field as a Go string literal ([GEN-002], [GEN-008]).
+// jsonTag writes the struct tag of a field as a Go string literal ([MGN-002], [MGN-008]).
 func jsonTag(f Field) (string, error) {
 	if strings.ContainsAny(f.Key, ",") {
 		return "", fmt.Errorf("the property key %q has a comma", f.Key)
@@ -222,8 +222,8 @@ func (e *emitter) fieldType(f Field) (string, error) {
 		return "[]" + elem, nil
 	case RefScalar:
 		name := e.scalar(f.Type.Scalar)
-		// The text of a number is never empty, so the zero value of json.Number differs from each number ([GEN-002],
-		// [GEN-006]). Each other optional scalar can hold an empty value, so it is a pointer.
+		// The text of a number is never empty, so the zero value of json.Number differs from each number ([MGN-002],
+		// [MGN-006]). Each other optional scalar can hold an empty value, so it is a pointer.
 		if f.Required || name == "json.Number" {
 			return name, nil
 		}

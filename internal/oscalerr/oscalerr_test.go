@@ -8,7 +8,7 @@ import (
 
 var allCategories = []Category{
 	ErrParse, ErrDocumentTypeMismatch, ErrNotFound, ErrAccess,
-	ErrUnknownElementType, ErrLimitExceeded, ErrRead, ErrBuilder,
+	ErrUnknownElementType, ErrLimitExceeded, ErrRead, ErrBuilder, ErrReference, ErrIntegrity, ErrResolution,
 }
 
 func TestCategoryTree(t *testing.T) {
@@ -82,6 +82,26 @@ func TestErrorText(t *testing.T) {
 	for _, tt := range tests {
 		if got := tt.err.Error(); got != tt.want {
 			t.Errorf("%s: Error() = %q, want %q", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestNewCategoriesHaveNoParent(t *testing.T) { // ERR-014, ERR-015, ERR-016
+	for c, text := range map[Category]string{
+		ErrReference:  "reference error",
+		ErrIntegrity:  "integrity error",
+		ErrResolution: "resolution error",
+	} {
+		if got := c.Error(); got != text {
+			t.Errorf("Category(%d).Error() = %q, want %q", int(c), got, text)
+		}
+		if got := parent(c); got != 0 {
+			t.Errorf("parent(%v) = %v, want no parent", c, got)
+		}
+		for _, target := range allCategories {
+			if target != c && errors.Is(&Error{Category: c}, target) {
+				t.Errorf("errors.Is(%v, %v) = true, want false", c, target)
+			}
 		}
 	}
 }

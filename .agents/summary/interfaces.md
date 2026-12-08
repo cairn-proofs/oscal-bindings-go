@@ -13,6 +13,9 @@ element-validation and builder operations of the contract do not exist yet.
 | `Failure` | type alias | ERR-003, PRS-006, PRS-015 |
 | `Category` | type alias | ERR-001, ERR-009 |
 | `ErrParse`, `ErrDocumentTypeMismatch`, `ErrNotFound`, `ErrAccess`, `ErrUnknownElementType`, `ErrLimitExceeded`, `ErrRead`, `ErrBuilder` | `Category` constants | ERR-001 plus one ERR requirement each |
+| `ErrReference` | `Category` constant | ERR-001, ERR-014 |
+| `ErrIntegrity` | `Category` constant | ERR-001, ERR-015 |
+| `ErrResolution` | `Category` constant | ERR-001, ERR-016 |
 | Generated types and enum constants | from `models_gen.go` | not in the record ([SRF-001] scenario SRF-001.03) |
 
 Rules for callers:

@@ -13,7 +13,8 @@ import (
 // Each constant is also an error value. Test the category of an error with errors.Is, never with ==.
 type Category int
 
-// The eight categories of [ERR-001]. ErrDocumentTypeMismatch is a subcategory of ErrParse [ERR-009].
+// The eleven categories of [ERR-001]. ErrDocumentTypeMismatch is a subcategory of ErrParse [ERR-009]. ErrReference,
+// ErrIntegrity and ErrResolution have no parent [ERR-014], [ERR-015], [ERR-016].
 const (
 	ErrParse Category = iota + 1
 	ErrDocumentTypeMismatch
@@ -23,6 +24,9 @@ const (
 	ErrLimitExceeded
 	ErrRead
 	ErrBuilder
+	ErrReference
+	ErrIntegrity
+	ErrResolution
 )
 
 var categoryNames = [...]string{
@@ -34,6 +38,9 @@ var categoryNames = [...]string{
 	ErrLimitExceeded:        "limit exceeded",
 	ErrRead:                 "read error",
 	ErrBuilder:              "builder error",
+	ErrReference:            "reference error",
+	ErrIntegrity:            "integrity error",
+	ErrResolution:           "resolution error",
 }
 
 // Error gives the name of the category.

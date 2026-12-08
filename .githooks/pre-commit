@@ -4,11 +4,9 @@
 # It verifies the pinned spec artifact by its sha256, extracts it to a temporary directory, and runs the binding
 # checker of that artifact and `openspec validate --all --strict` on the staged files. It stops at the first failure.
 #
-# Set the variables below when you install the hook, and set ARCHIVE and ARCHIVE_SHA256 again on each pin move. A
-# path that is not absolute is relative to the root of the repository. Each variable also reads an environment
-# variable.
-ARCHIVE="${OSCAL_SPECS_ARCHIVE:-$(go run ./internal/cmd/specfetch)}"  # the pinned spec artifact, a .tar.gz file
-ARCHIVE_SHA256="${OSCAL_SPECS_SHA256:-$(sed -n 's/^[[:space:]]*SHA256 = "\(.*\)"$/\1/p' internal/specpin/specpin.go)}"  # the pinned sha256 of that file
+# It reads the pin, `pin.archive` and `pin.sha256`, from the staged traceability record. A path that is not absolute is
+# relative to the root of the repository. To move the pin, edit `pin` in the record, and run the install script from the
+# new archive.
 RECORD="${OSCAL_SPECS_RECORD:-openspec/traceability.json}"  # the traceability record of the binding
 
 set -eu
@@ -18,12 +16,33 @@ fail() {
   exit 1
 }
 
-[ -n "$ARCHIVE" ] || fail "set ARCHIVE at the top of the hook to the path of the pinned spec artifact."
-[ -n "$ARCHIVE_SHA256" ] || fail "set ARCHIVE_SHA256 at the top of the hook to the pinned sha256 of the artifact."
 command -v node >/dev/null 2>&1 || fail "node is not on the PATH."
 command -v openspec >/dev/null 2>&1 || fail "openspec is not on the PATH."
 
 top=$(git rev-parse --show-toplevel)
+# git show reads an index path relative to the root, so an absolute or ./ path of the record becomes such a path.
+case $RECORD in
+  /*)
+    record_dir=$(cd "$(dirname "$RECORD")" 2>/dev/null && pwd -P) || fail "the directory of the record $RECORD does not exist."
+    top_p=$(cd "$top" && pwd -P)
+    case $record_dir/ in
+      "$top_p"/*) RECORD="${record_dir#"$top_p"}/$(basename "$RECORD")"; RECORD=${RECORD#/} ;;
+      *) fail "the record $RECORD is outside the repository $top." ;;
+    esac
+    ;;
+esac
+while case $RECORD in ./*) true ;; *) false ;; esac; do RECORD=${RECORD#./}; done
+record=$(git show ":$RECORD" 2>/dev/null) || fail "the record $RECORD is not staged. Stage it, because it holds the pin."
+pin_field() {
+  printf '%s' "$record" | node -e '
+    const pin = JSON.parse(require("fs").readFileSync(0, "utf8")).pin;
+    const value = pin && pin[process.argv[1]];
+    if (typeof value !== "string" || value === "") process.exit(1);
+    process.stdout.write(value);
+  ' "$1"
+}
+ARCHIVE=$(pin_field archive) || fail "the record $RECORD has no pin.archive."
+ARCHIVE_SHA256=$(pin_field sha256) || fail "the record $RECORD has no pin.sha256."
 case $ARCHIVE in /*) ;; *) ARCHIVE="$top/$ARCHIVE" ;; esac
 [ -f "$ARCHIVE" ] || fail "the archive $ARCHIVE does not exist."
 
@@ -54,5 +73,5 @@ GIT_DIR=$(cd "$(git rev-parse --git-dir)" && pwd)
 export GIT_DIR
 cd "$work/staged"
 
-node "$checker" --store "$store" --record "$RECORD"
+node "$checker" --contract-store "$store" --record "$RECORD"
 openspec validate --all --strict

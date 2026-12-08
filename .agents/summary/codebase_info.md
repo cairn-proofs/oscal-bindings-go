@@ -6,8 +6,9 @@
 2. Purpose: the Go binding of the OSCAL bindings contract. The contract lives in the spec store
    `cairn-proofs/oscal-bindings-specs`. This repository holds only Go code, binding-local specs, the traceability
    record and the record of expected conformance failures.
-3. Pinned contract: spec artifact `0.10.0+oscal.1.2.3` (OSCAL release `1.2.3`). The pin is in
-   `internal/specpin/specpin.go`.
+3. Pinned contract: spec artifact `0.11.0+oscal.1.2.3` (OSCAL release `1.2.3`). The pin is in
+   `internal/specpin/specpin.go`. The member `pin` of `openspec/traceability.json` repeats it, and `spec-archive/` holds
+   a copy of the archive.
 4. State: early. The public package `oscal/v1` has the generated model types, the error model and an internal file
    reader. The generated types read and write OSCAL JSON through `encoding/json`: `MarshalJSON` on each struct type and
    `UnmarshalJSON` on the eight document wrappers. It has no public parse, serialize, facade, element-validation or

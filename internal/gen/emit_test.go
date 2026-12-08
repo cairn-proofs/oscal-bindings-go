@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestEnumValueWithQuoteAndBackslash(t *testing.T) { // GEN-008.01
+func TestEnumValueWithQuoteAndBackslash(t *testing.T) { // MGN-008.01
 	value := `a"b\c` + "\n"
 	schema, err := ParseJSON([]byte(`{"definitions": {"x": {"enum": ["plain", ` + strconv.Quote(value) + `]}}}`))
 	if err != nil {
@@ -46,7 +46,7 @@ func TestEnumValueWithQuoteAndBackslash(t *testing.T) { // GEN-008.01
 	}
 }
 
-func TestStructTagWithUnusualKeyIsValid(t *testing.T) { // GEN-008
+func TestStructTagWithUnusualKeyIsValid(t *testing.T) { // MGN-008
 	schema, err := ParseJSON([]byte(`{"definitions": {"x": {"type": "object", "properties": {
 		"a\"b` + "`" + `c": {"type": "string"}}}}}`))
 	if err != nil {

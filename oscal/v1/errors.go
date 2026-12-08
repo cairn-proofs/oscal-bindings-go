@@ -34,7 +34,7 @@ type Error = oscalerr.Error
 //     failure and for each other failure.
 type Failure = oscalerr.Failure
 
-// The eight categories of the error taxonomy. Use [errors.Is] to test them.
+// The eleven categories of the error taxonomy. Use [errors.Is] to test them.
 const (
 	// ErrParse is the category of an input that is not a valid document. This includes input that is not valid
 	// JSON, is not valid UTF-8, does not conform to the schema, or does not meet the constraint manifest.
@@ -60,4 +60,15 @@ const (
 	ErrRead = oscalerr.ErrRead
 	// ErrBuilder is the category of invalid input to a back-matter builder. It is not a parse error.
 	ErrBuilder = oscalerr.ErrBuilder
+	// ErrReference is the category of a reference in a document that the operation cannot follow, for example an import
+	// whose href is relative when the caller gives no base URI. It has no parent category: it is not a parse error and
+	// not a not-found error. No operation of this package reports it yet.
+	ErrReference = oscalerr.ErrReference
+	// ErrIntegrity is the category of a target whose bytes do not match the hash that the reference states. It has no
+	// parent category: it is not a parse error and not a reference error. No operation of this package reports it yet.
+	ErrIntegrity = oscalerr.ErrIntegrity
+	// ErrResolution is the category of a profile that cannot be resolved, for example a profile that imports itself. It
+	// has no parent category: it is not a parse error and not a reference error. No operation of this package reports
+	// it yet.
+	ErrResolution = oscalerr.ErrResolution
 )

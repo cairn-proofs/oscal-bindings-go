@@ -23,6 +23,8 @@ type Case struct {
 	InputForm    string
 	DocumentType string
 	ElementType  string
+	// YAML is true when the case needs a binding that offers YAML.
+	YAML bool
 	// Arguments are the arguments of a builder case, as JSON.
 	Arguments json.RawMessage
 
@@ -72,6 +74,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		InputForm           string               `json:"input-form"`
 		DocumentType        string               `json:"document-type"`
 		ElementType         string               `json:"element-type"`
+		YAML                bool                 `json:"yaml"`
 		Arguments           json.RawMessage      `json:"arguments"`
 		Expected            string               `json:"expected"`
 		ExpectedCategory    string               `json:"expected-category"`
@@ -98,6 +101,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		InputForm:           raw.InputForm,
 		DocumentType:        raw.DocumentType,
 		ElementType:         raw.ElementType,
+		YAML:                raw.YAML,
 		Arguments:           raw.Arguments,
 		Expected:            raw.Expected,
 		ExpectedCategory:    raw.ExpectedCategory,

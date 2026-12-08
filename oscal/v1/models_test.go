@@ -54,7 +54,7 @@ func manifestNames(t *testing.T) []string {
 	return names
 }
 
-func TestExportedTypesEqualTheManifestNames(t *testing.T) { // GEN-001.02
+func TestExportedTypesEqualTheManifestNames(t *testing.T) { // MGN-001.02
 	var got []string
 	for _, decl := range generatedFile(t).Decls {
 		gd, ok := decl.(*ast.GenDecl)
@@ -73,7 +73,7 @@ func TestExportedTypesEqualTheManifestNames(t *testing.T) { // GEN-001.02
 	}
 }
 
-func TestCollisionNamesExist(t *testing.T) { // GEN-001.01
+func TestCollisionNamesExist(t *testing.T) { // MGN-001.01
 	_ = reflect.TypeFor[ComponentDefinitionControlImplementation]()
 	_ = reflect.TypeFor[SspControlImplementation]()
 }
@@ -87,14 +87,14 @@ func field(t *testing.T, typ reflect.Type, name string) reflect.StructField {
 	return f
 }
 
-func TestPropertyKeyIsTheJSONKey(t *testing.T) { // GEN-002.01
+func TestPropertyKeyIsTheJSONKey(t *testing.T) { // MGN-002.01
 	f := field(t, reflect.TypeFor[BackMatterResourceRlink](), "MediaType")
 	if got := f.Tag.Get("json"); got != "media-type,omitempty" {
 		t.Errorf("json tag = %q, want media-type,omitempty", got)
 	}
 }
 
-func TestOptionalStringIsAPointer(t *testing.T) { // GEN-002.02
+func TestOptionalStringIsAPointer(t *testing.T) { // MGN-002.02
 	f := field(t, reflect.TypeFor[Action](), "Remarks")
 	if f.Type != reflect.TypeFor[*string]() {
 		t.Errorf("Action.Remarks has type %s, want *string", f.Type)
@@ -104,7 +104,7 @@ func TestOptionalStringIsAPointer(t *testing.T) { // GEN-002.02
 	}
 }
 
-func TestDocumentWrapperFields(t *testing.T) { // GEN-002.03
+func TestDocumentWrapperFields(t *testing.T) { // MGN-002.03
 	typ := reflect.TypeFor[CatalogDocument]()
 	if typ.NumField() != 2 {
 		t.Fatalf("CatalogDocument has %d fields, want 2", typ.NumField())
@@ -117,14 +117,14 @@ func TestDocumentWrapperFields(t *testing.T) { // GEN-002.03
 	}
 }
 
-func TestClosedEnumConstants(t *testing.T) { // GEN-003.01
+func TestClosedEnumConstants(t *testing.T) { // MGN-003.01
 	var one, many ParameterSelectionHowMany = ParameterSelectionHowManyOne, ParameterSelectionHowManyOneOrMore
 	if one != "one" || many != "one-or-more" {
 		t.Errorf("constants = %q, %q", one, many)
 	}
 }
 
-func TestOpenEnumHoldsAnOffListValue(t *testing.T) { // GEN-003.02
+func TestOpenEnumHoldsAnOffListValue(t *testing.T) { // MGN-003.02
 	h := Hash{Algorithm: HashAlgorithm("SHA-999")}
 	if h.Algorithm != "SHA-999" {
 		t.Errorf("Algorithm = %q", h.Algorithm)
@@ -154,7 +154,7 @@ func receivers(t *testing.T, method string) []string {
 	return out
 }
 
-func TestUnionBranchesImplementTheInterface(t *testing.T) { // GEN-004.01
+func TestUnionBranchesImplementTheInterface(t *testing.T) { // MGN-004.01
 	merge := reflect.TypeFor[Merge]()
 	for _, typ := range []reflect.Type{
 		reflect.TypeFor[*MergeWithFlat](), reflect.TypeFor[*MergeWithAsIs](), reflect.TypeFor[*MergeWithCustom](),
@@ -172,7 +172,7 @@ func TestUnionBranchesImplementTheInterface(t *testing.T) { // GEN-004.01
 	}
 }
 
-func TestDocumentUnion(t *testing.T) { // GEN-004.02
+func TestDocumentUnion(t *testing.T) { // MGN-004.02
 	doc := reflect.TypeFor[OscalDocument]()
 	for _, typ := range []reflect.Type{
 		reflect.TypeFor[*AssessmentPlanDocument](), reflect.TypeFor[*AssessmentResultsDocument](),
@@ -192,7 +192,7 @@ func TestDocumentUnion(t *testing.T) { // GEN-004.02
 	}
 }
 
-func TestSingleOrManyFields(t *testing.T) { // GEN-005.01
+func TestSingleOrManyFields(t *testing.T) { // MGN-005.01
 	typ := reflect.TypeFor[MappingCollectionMappings]()
 	if typ.NumField() != 2 {
 		t.Fatalf("%s has %d fields, want 2", typ, typ.NumField())
@@ -205,25 +205,25 @@ func TestSingleOrManyFields(t *testing.T) { // GEN-005.01
 	}
 }
 
-func TestDatetimeIsAString(t *testing.T) { // GEN-006.01
+func TestDatetimeIsAString(t *testing.T) { // MGN-006.01
 	if got := field(t, reflect.TypeFor[Metadata](), "LastModified").Type; got != reflect.TypeFor[string]() {
 		t.Errorf("Metadata.LastModified has type %s, want string", got)
 	}
 }
 
-func TestIntegerIsAJSONNumber(t *testing.T) { // GEN-006.02
+func TestIntegerIsAJSONNumber(t *testing.T) { // MGN-006.02
 	if got := field(t, reflect.TypeFor[PortRange](), "Start").Type; got != reflect.TypeFor[json.Number]() {
 		t.Errorf("PortRange.Start has type %s, want json.Number", got)
 	}
 }
 
-func TestReleaseIsThePinRelease(t *testing.T) { // GEN-010.01
+func TestReleaseIsThePinRelease(t *testing.T) { // MGN-010.01
 	if OSCALRelease != specpin.Release() {
 		t.Errorf("OSCALRelease = %q, want %q", OSCALRelease, specpin.Release())
 	}
 }
 
-func TestCommittedCodeEqualsGeneratorOutput(t *testing.T) { // GEN-009.01
+func TestCommittedCodeEqualsGeneratorOutput(t *testing.T) { // MGN-009.01
 	src, err := specartifact.Pinned()
 	if err != nil {
 		t.Fatal(err)

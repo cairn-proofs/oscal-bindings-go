@@ -24,7 +24,7 @@ const (
 	Failed
 	// NotRun means that the corpus README says that the case is not run.
 	NotRun
-	// Skipped means that the operation of the case starts with "yaml-".
+	// Skipped means that the operation of the case starts with "yaml-", or that the case has "yaml": true.
 	Skipped
 )
 
@@ -75,7 +75,7 @@ var operationForms = map[string][]string{
 
 // Evaluate runs the case with the adapter, and gives its result.
 func (c *Corpus) Evaluate(cs Case, a Adapter) Result {
-	if strings.HasPrefix(cs.Operation, "yaml-") {
+	if strings.HasPrefix(cs.Operation, "yaml-") || cs.YAML {
 		return Result{Skipped, "this binding has no YAML operations"}
 	}
 	fields, ok := operationFields[cs.Operation]

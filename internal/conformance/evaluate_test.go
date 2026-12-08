@@ -3,6 +3,7 @@ package conformance
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -348,6 +349,9 @@ func TestEvaluateNotRunAndSkipped(t *testing.T) {
 			all, Passed, ""},
 		{"yaml-parse", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error"}`, all, Skipped, "YAML"},
 		{"yaml-round-trip with an unknown expected field", `{"id":"y","operation":"yaml-round-trip","expected-absent-keys":["a"]}`, all, Skipped, "YAML"},
+		{"case with yaml true", `{"id":"y","operation":"parse","input":"documents/doc.json","yaml":true,"expected-category":"parse-error"}`, all, Skipped, "YAML"},
+		{"case with yaml true and an unknown operation", `{"id":"y","operation":"resolve-import","yaml":true,"expected-future":1}`, all, Skipped, "YAML"},
+		{"case with yaml false", `{"id":"y","operation":"parse-typed","input":"documents/doc.json","yaml":false,"document-type":"catalog","expected-category":"parse-error"}`, all, Passed, ""},
 		{"yaml operation that does not exist yet", `{"id":"y","operation":"yaml-future","expected-future":1}`, all, Skipped, "YAML"},
 	})
 }
@@ -400,5 +404,34 @@ func TestEvaluateCategoryTree(t *testing.T) {
 	mismatch := fakeAdapter{parseTyped: func(string, string) error { return oscalerr.NewParseError("x") }}
 	if got := corpus.Evaluate(cs, mismatch); got.Status != Failed || !strings.Contains(got.Reason, "future-category") {
 		t.Errorf("status = %v (%s), want failed with the unknown name", got.Status, got.Reason)
+	}
+}
+
+func TestNewCategoriesOfTheCorpus(t *testing.T) { // ERR-014, ERR-015, ERR-016
+	corpus := loadPinnedCorpus(t)
+	newCategories := map[string]error{
+		"reference-error":  &oscalerr.Error{Category: oscalerr.ErrReference},
+		"integrity-error":  &oscalerr.Error{Category: oscalerr.ErrIntegrity},
+		"resolution-error": &oscalerr.Error{Category: oscalerr.ErrResolution},
+	}
+	for name, err := range newCategories {
+		if !slices.Contains(corpus.Categories, name) {
+			t.Errorf("the corpus categories list has no %s", name)
+		}
+		// The check accepts the error for its own category, and for no other category of the full list.
+		if got := checkCategory(corpus.Categories, name, err); got != nil {
+			t.Errorf("%s: %v", name, got)
+		}
+		for _, other := range corpus.Categories {
+			if other != name && checkCategory(corpus.Categories, other, err) == nil {
+				t.Errorf("an error of %s passes for %s", name, other)
+			}
+		}
+	}
+	// The full list is accepted for each category that the map knows.
+	for _, name := range corpus.Categories {
+		if _, ok := categoryByName[name]; !ok {
+			t.Errorf("the category %q of the corpus has no entry in the category map", name)
+		}
 	}
 }

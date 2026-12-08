@@ -1,17 +1,304 @@
 {
-  "format": 1,
+  "format": 2,
+  "pin": {
+    "archive": "spec-archive/oscal-bindings-specs-0.11.0+oscal.1.2.3.tar.gz",
+    "sha256": "a6daf77513360edb80389f087bc2589fe82486b0e8ef20f901119b404cd7a268"
+  },
   "operations": [
-    { "name": "OSCALRelease", "requirements": ["VER-002"] },
-    { "name": "Error", "requirements": ["ERR-001", "ERR-003", "ERR-009", "ERR-010", "PRS-006", "PRS-011", "PRS-012"] },
-    { "name": "Failure", "requirements": ["ERR-003", "PRS-006", "PRS-015"] },
-    { "name": "Category", "requirements": ["ERR-001", "ERR-009"] },
-    { "name": "ErrParse", "requirements": ["ERR-001", "ERR-004"] },
-    { "name": "ErrDocumentTypeMismatch", "requirements": ["ERR-001", "ERR-005", "ERR-009"] },
-    { "name": "ErrNotFound", "requirements": ["ERR-001", "ERR-006"] },
-    { "name": "ErrAccess", "requirements": ["ERR-001", "ERR-007"] },
-    { "name": "ErrUnknownElementType", "requirements": ["ERR-001", "ERR-008"] },
-    { "name": "ErrLimitExceeded", "requirements": ["ERR-001", "ERR-011"] },
-    { "name": "ErrRead", "requirements": ["ERR-001", "ERR-012"] },
-    { "name": "ErrBuilder", "requirements": ["ERR-001", "ERR-013"] }
-  ]
+    {
+      "name": "OSCALRelease",
+      "requirements": [
+        "VER-002"
+      ]
+    },
+    {
+      "name": "Error",
+      "requirements": [
+        "ERR-001",
+        "ERR-003",
+        "ERR-009",
+        "ERR-010",
+        "PRS-006",
+        "PRS-011",
+        "PRS-012"
+      ]
+    },
+    {
+      "name": "Failure",
+      "requirements": [
+        "ERR-003",
+        "PRS-006",
+        "PRS-015"
+      ]
+    },
+    {
+      "name": "Category",
+      "requirements": [
+        "ERR-001",
+        "ERR-009"
+      ]
+    },
+    {
+      "name": "ErrParse",
+      "requirements": [
+        "ERR-001",
+        "ERR-004"
+      ]
+    },
+    {
+      "name": "ErrDocumentTypeMismatch",
+      "requirements": [
+        "ERR-001",
+        "ERR-005",
+        "ERR-009"
+      ]
+    },
+    {
+      "name": "ErrNotFound",
+      "requirements": [
+        "ERR-001",
+        "ERR-006"
+      ]
+    },
+    {
+      "name": "ErrAccess",
+      "requirements": [
+        "ERR-001",
+        "ERR-007"
+      ]
+    },
+    {
+      "name": "ErrUnknownElementType",
+      "requirements": [
+        "ERR-001",
+        "ERR-008"
+      ]
+    },
+    {
+      "name": "ErrLimitExceeded",
+      "requirements": [
+        "ERR-001",
+        "ERR-011"
+      ]
+    },
+    {
+      "name": "ErrRead",
+      "requirements": [
+        "ERR-001",
+        "ERR-012"
+      ]
+    },
+    {
+      "name": "ErrBuilder",
+      "requirements": [
+        "ERR-001",
+        "ERR-013"
+      ]
+    },
+    {
+      "name": "ErrReference",
+      "requirements": [
+        "ERR-001",
+        "ERR-014"
+      ]
+    },
+    {
+      "name": "ErrIntegrity",
+      "requirements": [
+        "ERR-001",
+        "ERR-015"
+      ]
+    },
+    {
+      "name": "ErrResolution",
+      "requirements": [
+        "ERR-001",
+        "ERR-016"
+      ]
+    }
+  ],
+  "requirements": {
+    "BMB-001": "not-implemented",
+    "BMB-002": "not-implemented",
+    "BMB-003": "not-implemented",
+    "BMB-004": "not-implemented",
+    "BMB-005": "not-implemented",
+    "CNS-006": "not-implemented",
+    "CNS-007": "not-implemented",
+    "CNS-008": "not-implemented",
+    "CNS-010": "not-implemented",
+    "CNS-011": "not-implemented",
+    "CNS-012": "not-implemented",
+    "CNS-013": "not-implemented",
+    "CNS-014": "not-implemented",
+    "CNS-015": "not-implemented",
+    "CNS-016": "not-implemented",
+    "CNS-017": "not-implemented",
+    "CNS-018": "not-implemented",
+    "CNS-023": "not-implemented",
+    "CNS-024": "not-implemented",
+    "CNS-025": "not-implemented",
+    "CNS-026": "not-implemented",
+    "CNS-027": "not-implemented",
+    "CNS-028": "not-implemented",
+    "CNS-029": "not-implemented",
+    "CNS-030": "not-implemented",
+    "ELV-001": "not-implemented",
+    "ELV-002": "not-implemented",
+    "ELV-003": "not-implemented",
+    "ELV-004": "not-implemented",
+    "ELV-005": "not-implemented",
+    "ELV-006": "not-implemented",
+    "ERR-001": "implemented",
+    "ERR-002": "not-implemented",
+    "ERR-003": "implemented",
+    "ERR-004": "implemented",
+    "ERR-005": "implemented",
+    "ERR-006": "implemented",
+    "ERR-007": "implemented",
+    "ERR-008": "implemented",
+    "ERR-009": "implemented",
+    "ERR-010": "implemented",
+    "ERR-011": "implemented",
+    "ERR-012": "implemented",
+    "ERR-013": "implemented",
+    "ERR-014": "implemented",
+    "ERR-015": "implemented",
+    "ERR-016": "implemented",
+    "FAC-001": "not-implemented",
+    "FAC-002": "not-implemented",
+    "FAC-003": "not-implemented",
+    "FAC-004": "not-implemented",
+    "FAC-005": "not-implemented",
+    "FAC-006": "not-implemented",
+    "FAC-007": "not-implemented",
+    "GEN-001": "implemented",
+    "GEN-002": "implemented",
+    "GEN-003": "implemented",
+    "GEN-004": "implemented",
+    "GEN-005": "implemented",
+    "GEN-006": "not-implemented",
+    "PRR-001": "not-implemented",
+    "PRR-002": "not-implemented",
+    "PRR-003": "not-implemented",
+    "PRR-004": "not-implemented",
+    "PRR-005": "not-implemented",
+    "PRR-006": "not-implemented",
+    "PRR-007": "not-implemented",
+    "PRR-008": "not-implemented",
+    "PRR-009": "not-implemented",
+    "PRR-010": "not-implemented",
+    "PRR-011": "not-implemented",
+    "PRR-012": "not-implemented",
+    "PRR-013": "not-implemented",
+    "PRR-014": "not-implemented",
+    "PRR-015": "not-implemented",
+    "PRR-016": "not-implemented",
+    "PRR-017": "not-implemented",
+    "PRR-018": "not-implemented",
+    "PRR-019": "not-implemented",
+    "PRR-020": "not-implemented",
+    "PRR-021": "not-implemented",
+    "PRR-022": "not-implemented",
+    "PRR-023": "not-implemented",
+    "PRR-024": "not-implemented",
+    "PRR-025": "not-implemented",
+    "PRR-026": "not-implemented",
+    "PRR-027": "not-implemented",
+    "PRR-028": "not-implemented",
+    "PRR-029": "not-implemented",
+    "PRR-030": "not-implemented",
+    "PRR-031": "not-implemented",
+    "PRR-032": "not-implemented",
+    "PRR-033": "not-implemented",
+    "PRR-034": "not-implemented",
+    "PRR-035": "not-implemented",
+    "PRR-036": "not-implemented",
+    "PRR-037": "not-implemented",
+    "PRR-038": "not-implemented",
+    "PRR-039": "not-implemented",
+    "PRR-040": "not-implemented",
+    "PRR-041": "not-implemented",
+    "PRR-042": "not-implemented",
+    "PRR-043": "not-implemented",
+    "PRR-044": "not-implemented",
+    "PRR-045": "not-implemented",
+    "PRR-046": "not-implemented",
+    "PRR-047": "not-implemented",
+    "PRR-048": "not-implemented",
+    "PRR-049": "not-implemented",
+    "PRR-050": "not-implemented",
+    "PRS-001": "not-implemented",
+    "PRS-002": "not-implemented",
+    "PRS-003": "not-implemented",
+    "PRS-004": "implemented",
+    "PRS-005": "not-implemented",
+    "PRS-006": "implemented",
+    "PRS-007": "implemented",
+    "PRS-008": "implemented",
+    "PRS-009": "implemented",
+    "PRS-010": "implemented",
+    "PRS-011": "implemented",
+    "PRS-012": "implemented",
+    "PRS-013": "implemented",
+    "PRS-014": "implemented",
+    "PRS-015": "implemented",
+    "PRS-016": "implemented",
+    "PRS-017": "implemented",
+    "PRS-018": "implemented",
+    "PRS-019": "implemented",
+    "PRS-020": "not-implemented",
+    "PRS-021": "not-implemented",
+    "PRS-022": "not-implemented",
+    "PRS-023": "not-implemented",
+    "PRS-024": "not-implemented",
+    "REF-001": "not-implemented",
+    "REF-002": "not-implemented",
+    "REF-003": "not-implemented",
+    "REF-004": "not-implemented",
+    "REF-005": "not-implemented",
+    "REF-006": "not-implemented",
+    "REF-007": "not-implemented",
+    "REF-008": "not-implemented",
+    "REF-009": "not-implemented",
+    "REF-010": "not-implemented",
+    "REF-011": "not-implemented",
+    "REF-012": "not-implemented",
+    "REF-013": "not-implemented",
+    "REF-014": "not-implemented",
+    "REF-015": "not-implemented",
+    "REF-016": "not-implemented",
+    "SER-001": "implemented",
+    "SER-002": "implemented",
+    "SER-003": "not-implemented",
+    "SER-004": "not-implemented",
+    "SER-005": "implemented",
+    "SRF-001": "implemented",
+    "SRF-002": "not-implemented",
+    "SRF-003": "implemented",
+    "SRF-004": "implemented",
+    "SRF-005": "not-implemented",
+    "SRF-010": "not-implemented",
+    "SRF-015": "implemented",
+    "SRF-016": "implemented",
+    "SRF-017": "not-implemented",
+    "SRF-018": "not-implemented",
+    "SRF-019": "not-implemented",
+    "SRF-020": "not-implemented",
+    "VER-001": "implemented",
+    "VER-002": "implemented",
+    "VER-005": "implemented",
+    "VER-007": "implemented",
+    "YML-001": "not-implemented",
+    "YML-002": "not-implemented",
+    "YML-003": "not-implemented",
+    "YML-004": "not-implemented",
+    "YML-005": "not-implemented",
+    "YML-006": "not-implemented",
+    "YML-007": "not-implemented",
+    "YML-008": "not-implemented",
+    "YML-009": "not-implemented",
+    "YML-010": "not-implemented"
+  },
+  "badge": "0.11.0+oscal.1.2.3 | 25% implemented"
 }
