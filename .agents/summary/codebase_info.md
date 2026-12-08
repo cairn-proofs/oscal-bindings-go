@@ -9,7 +9,9 @@
 3. Pinned contract: spec artifact `0.10.0+oscal.1.2.3` (OSCAL release `1.2.3`). The pin is in
    `internal/specpin/specpin.go`.
 4. State: early. The public package `oscal/v1` has the generated model types, the error model and an internal file
-   reader. It has no parse, serialize, facade, element-validation or builder operation yet. The conformance run lists
+   reader. The generated types read and write OSCAL JSON through `encoding/json`: `MarshalJSON` on each struct type and
+   `UnmarshalJSON` on the eight document wrappers. It has no public parse, serialize, facade, element-validation or
+   builder operation yet. The conformance run lists
    each case that these missing operations fail in `oscal/v1/testdata/conformance-expected-failures.txt`.
 
 ## Languages and formats

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go/format"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -49,11 +50,11 @@ func Emit(model *Model) ([]byte, error) {
 		if err := body.typ(t); err != nil {
 			return nil, err
 		}
+		if err := body.codec(t); err != nil {
+			return nil, err
+		}
 	}
-	if body.usesJSON {
-		e.line(`import "encoding/json"`)
-		e.line("")
-	}
+	e.imports(body.used)
 	e.buf.Write(body.buf.Bytes())
 	src, err := format.Source(e.buf.Bytes())
 	if err != nil {
@@ -63,9 +64,56 @@ func Emit(model *Model) ([]byte, error) {
 }
 
 type emitter struct {
-	model    *Model
-	buf      bytes.Buffer
-	usesJSON bool
+	model *Model
+	buf   bytes.Buffer
+	used  map[string]bool // the import paths that the emitted code needs
+}
+
+// modulePath is the module path of the binding. The generated code imports the internal packages of the module.
+const modulePath = "github.com/cairn-proofs/oscal-bindings-go"
+
+// Import paths of the generated code.
+const (
+	importJSON     = "encoding/json"
+	importJSONTree = modulePath + "/internal/jsontree"
+	importOscalErr = modulePath + "/internal/oscalerr"
+)
+
+// use records that the emitted code needs the package at path.
+func (e *emitter) use(path string) {
+	if e.used == nil {
+		e.used = map[string]bool{}
+	}
+	e.used[path] = true
+}
+
+// imports writes the import declaration of the used packages. The standard library comes first, then the module.
+func (e *emitter) imports(used map[string]bool) {
+	var std, own []string
+	for path := range used {
+		if strings.HasPrefix(path, modulePath+"/") {
+			own = append(own, path)
+		} else {
+			std = append(std, path)
+		}
+	}
+	if len(std)+len(own) == 0 {
+		return
+	}
+	sort.Strings(std)
+	sort.Strings(own)
+	e.line("import (")
+	for _, p := range std {
+		e.line("\t" + strconv.Quote(p))
+	}
+	if len(std) > 0 && len(own) > 0 {
+		e.line("")
+	}
+	for _, p := range own {
+		e.line("\t" + strconv.Quote(p))
+	}
+	e.line(")")
+	e.line("")
 }
 
 func (e *emitter) line(s string) {
@@ -213,7 +261,7 @@ func (e *emitter) elemType(ref TypeRef) (string, error) {
 
 func (e *emitter) scalar(name string) string {
 	if name == "json.Number" {
-		e.usesJSON = true
+		e.use(importJSON)
 	}
 	return name
 }

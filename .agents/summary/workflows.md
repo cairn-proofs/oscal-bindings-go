@@ -18,6 +18,9 @@ sequenceDiagram
     S-->>A: nil, or *oscalerr.Error with Entries
 ```
 
+The parse path `parseDocument` in `oscal/v1/codec.go` runs these two steps and then decodes the tree with the generated
+decoder. `UnmarshalJSON` of each document wrapper calls it.
+
 ## Generate the model types
 
 ```mermaid

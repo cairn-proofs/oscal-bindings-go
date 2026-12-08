@@ -2,27 +2,12 @@
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
 # The public API of oscal/v1 has no operation yet, so each case that is not a yaml-* case is listed, except the
-# parse cases that the temporary body of adapter.Parse passes. That body calls the internal reader and the schema
-# check. It does not evaluate the constraint manifest, so each parse case with expected-constraints is listed. The
-# issue #8 replaces the body with the public operation.
-round-trip/catalog
-round-trip/profile
-round-trip/component-definition
-round-trip/system-security-plan
-round-trip/assessment-plan
-round-trip/assessment-results
-round-trip/plan-of-action-and-milestones
-round-trip/mapping-collection
-round-trip/minimal-catalog
-round-trip/catalog-bytes
+# parse cases that the temporary body of adapter.Parse passes, and the round-trip cases that the temporary body of
+# adapter.RoundTrip passes. The body of Parse calls the internal reader and the schema check. It does not evaluate the
+# constraint manifest, so each parse case with expected-constraints is listed. The body of RoundTrip calls the parse
+# path and encoding/json. It cannot run the case round-trip/catalog-path, which needs the parse-from-file operation. The
+# issue #8 replaces the bodies of Parse and RoundTrip with the public operations, and removes round-trip/catalog-path.
 round-trip/catalog-path
-round-trip/group-without-distinguishing-property
-round-trip/datetime-forms
-round-trip/seven-fraction-digits
-round-trip/uri-forms
-round-trip/email-forms
-round-trip/open-enum-off-list
-round-trip/surrogate-pair
 parse/nested-control-part-name
 parse/nested-control-part-name-three-levels
 parse/allowed-value-case

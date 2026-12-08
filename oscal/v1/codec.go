@@ -1,0 +1,332 @@
+package oscal
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"unicode/utf8"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
+)
+
+// This file holds the runtime of the JSON codec: the writer that the generated encoders use, the readers that the
+// generated decoders use, and the parse path. The generated code in models_gen.go says which key goes to which field.
+// The requirements are in openspec/specs/json-codec/spec.md.
+
+// encoder writes the compact form of an OSCAL JSON document into one buffer. It keeps the first error, and a method
+// does nothing after that error. The generated encoders call its methods in document order.
+type encoder struct {
+	buf   []byte
+	err   error
+	depth int
+}
+
+// fail keeps err when the encoder has no error yet.
+func (e *encoder) fail(err error) {
+	if e.err == nil {
+		e.err = err
+	}
+}
+
+// failf keeps a formatted error when the encoder has no error yet.
+func (e *encoder) failf(format string, args ...any) {
+	e.fail(fmt.Errorf("oscal: "+format, args...))
+}
+
+// sep writes the comma between two members or two items. A comma is not needed after an opening bracket, and not
+// after a colon. Each other byte ends a value.
+func (e *encoder) sep() {
+	if n := len(e.buf); n > 0 {
+		switch e.buf[n-1] {
+		case '{', '[', ':':
+			return
+		}
+		e.buf = append(e.buf, ',')
+	}
+}
+
+func (e *encoder) open(c byte) {
+	if e.err != nil {
+		return
+	}
+	e.sep()
+	e.depth++
+	if e.depth > jsontree.MaxDepth {
+		e.failf("the output nests more than %d levels of arrays and objects (limit %s)", jsontree.MaxDepth,
+			jsontree.DepthLimit)
+		return
+	}
+	e.buf = append(e.buf, c)
+}
+
+func (e *encoder) close(c byte) {
+	if e.err != nil {
+		return
+	}
+	e.depth--
+	e.buf = append(e.buf, c)
+}
+
+// openObject starts an object. Each call needs a call of closeObject.
+func (e *encoder) openObject() { e.open('{') }
+
+// closeObject ends an object.
+func (e *encoder) closeObject() { e.close('}') }
+
+// openArray starts an array. Each call needs a call of closeArray.
+func (e *encoder) openArray() { e.open('[') }
+
+// closeArray ends an array.
+func (e *encoder) closeArray() { e.close(']') }
+
+// key writes the key of the next member of an object.
+func (e *encoder) key(k string) {
+	if e.err != nil {
+		return
+	}
+	e.sep()
+	e.quote(k)
+	if e.err == nil {
+		e.buf = append(e.buf, ':')
+	}
+}
+
+// str writes a string value.
+func (e *encoder) str(s string) {
+	if e.err != nil {
+		return
+	}
+	e.sep()
+	e.quote(s)
+}
+
+// num writes a number value. The text must be a JSON number that jsontree reads back as the same text.
+func (e *encoder) num(text string) {
+	if e.err != nil {
+		return
+	}
+	if !isNumberText(text) {
+		e.failf("the text %q is not a JSON number", text)
+		return
+	}
+	e.sep()
+	e.buf = append(e.buf, text...)
+}
+
+// boolean writes a boolean value.
+func (e *encoder) boolean(b bool) {
+	if e.err != nil {
+		return
+	}
+	e.sep()
+	e.buf = strconv.AppendBool(e.buf, b)
+}
+
+const hexDigits = "0123456789abcdef"
+
+// quote writes s as a JSON string. It escapes the quote, the backslash and each character below U+0020, and it writes
+// each other character as UTF-8. A string that is not valid UTF-8 is an error.
+func (e *encoder) quote(s string) {
+	if !utf8.ValidString(s) {
+		e.failf("a string is not valid UTF-8: %q", s)
+		return
+	}
+	e.buf = append(e.buf, '"')
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case c == '"' || c == '\\':
+			e.buf = append(e.buf, '\\', c)
+		case c == '\b':
+			e.buf = append(e.buf, '\\', 'b')
+		case c == '\f':
+			e.buf = append(e.buf, '\\', 'f')
+		case c == '\n':
+			e.buf = append(e.buf, '\\', 'n')
+		case c == '\r':
+			e.buf = append(e.buf, '\\', 'r')
+		case c == '\t':
+			e.buf = append(e.buf, '\\', 't')
+		case c < 0x20:
+			e.buf = append(e.buf, '\\', 'u', '0', '0', hexDigits[c>>4], hexDigits[c&0xF])
+		default:
+			e.buf = append(e.buf, c)
+		}
+	}
+	e.buf = append(e.buf, '"')
+}
+
+// isNumberText reports whether text is one JSON number, with no white space around it. The writer and the reader use
+// one number grammar, because the check is a read by the reader.
+func isNumberText(text string) bool {
+	if text == "" {
+		return false
+	}
+	v, err := jsontree.Parse([]byte(text))
+	if err != nil {
+		return false
+	}
+	n, ok := v.(jsontree.Number)
+	return ok && string(n) == text
+}
+
+// badUnion keeps the error for a value that no branch of the union name can write: a nil value, or a value of a type
+// that is not a branch [JCD-005].
+func (e *encoder) badUnion(name string, v any) {
+	if v == nil {
+		e.failf("a nil value cannot be written as %s", name)
+		return
+	}
+	e.failf("a value of type %T cannot be written as %s", v, name)
+}
+
+// encodeSlice writes the items of s as an array. It stops at the first error of the encoder.
+func encodeSlice[T any](e *encoder, s []T, item func(*encoder, *T)) {
+	if e.err != nil {
+		return
+	}
+	e.openArray()
+	for i := range s {
+		if e.err != nil {
+			return
+		}
+		item(e, &s[i])
+	}
+	e.closeArray()
+}
+
+// render runs write on a new encoder and returns the document that it wrote. It returns the first error of the
+// encoder and no output. The compact form has no white space outside strings. The pretty form puts each member and
+// each item on its own line, with two spaces of indent for each level. json.Indent changes white space only, so both
+// forms hold the same document [JCD-004].
+func render(pretty bool, write func(*encoder)) ([]byte, error) {
+	e := &encoder{}
+	write(e)
+	if e.err != nil {
+		return nil, e.err
+	}
+	if !pretty {
+		return e.buf, nil
+	}
+	var out bytes.Buffer
+	if err := json.Indent(&out, e.buf, "", "  "); err != nil {
+		return nil, fmt.Errorf("oscal: indent the output: %w", err)
+	}
+	return out.Bytes(), nil
+}
+
+// The readers below give the Go value of a node of a tree that passed the schema check. A node of another kind than
+// the reader wants is a defect of the schema check or of the generated decoder, and not a bad input, so the readers
+// panic with a message that names the wanted kind and the found kind. See design decision 2 of the change
+// generate-json-codec.
+
+// kindName names the kind of a node.
+func kindName(v jsontree.Value) string {
+	switch v.(type) {
+	case jsontree.Null:
+		return "null"
+	case jsontree.Bool:
+		return "boolean"
+	case jsontree.Number:
+		return "number"
+	case jsontree.String:
+		return "string"
+	case jsontree.Array:
+		return "array"
+	case jsontree.Object:
+		return "object"
+	}
+	return "no node"
+}
+
+// wrongKind panics for a node that is not of the wanted kind.
+func wrongKind(want string, v jsontree.Value) {
+	panic(fmt.Sprintf("oscal: the decoder wanted %s and found %s", want, kindName(v)))
+}
+
+// unknownKey panics for a member that the decoder of a type does not know.
+func unknownKey(typeName, key string) string {
+	return fmt.Sprintf("oscal: the decoder of %s found the unknown member %q", typeName, key)
+}
+
+func readObject(v jsontree.Value) jsontree.Object {
+	o, ok := v.(jsontree.Object)
+	if !ok {
+		wrongKind("object", v)
+	}
+	return o
+}
+
+func readArray(v jsontree.Value) jsontree.Array {
+	a, ok := v.(jsontree.Array)
+	if !ok {
+		wrongKind("array", v)
+	}
+	return a
+}
+
+func readString(v jsontree.Value) string {
+	s, ok := v.(jsontree.String)
+	if !ok {
+		wrongKind("string", v)
+	}
+	return string(s)
+}
+
+// readNumber returns the text of the number as the input wrote it.
+func readNumber(v jsontree.Value) json.Number {
+	n, ok := v.(jsontree.Number)
+	if !ok {
+		wrongKind("number", v)
+	}
+	return json.Number(n)
+}
+
+func readBool(v jsontree.Value) bool {
+	b, ok := v.(jsontree.Bool)
+	if !ok {
+		wrongKind("boolean", v)
+	}
+	return bool(b)
+}
+
+// readSlice decodes each item of an array. An array with no item gives a nil slice, so that a decoded value does not
+// differ by the form of an empty list: the encoder writes an optional list with no item as an absent member.
+func readSlice[T any](v jsontree.Value, item func(jsontree.Value) T) []T {
+	a := readArray(v)
+	if len(a) == 0 {
+		return nil
+	}
+	s := make([]T, len(a))
+	for i, x := range a {
+		s[i] = item(x)
+	}
+	return s
+}
+
+// hasMember reports whether the object has a member with the key.
+func hasMember(o jsontree.Object, key string) bool {
+	for _, m := range o {
+		if m.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// parseDocument runs the parse path on data [JCD-001]. It reads the bytes into a tree, checks the tree against the
+// schema, and decodes the tree. It stops at the first step that fails. The error of a failed step is a parse error. The
+// decoder does not fail for a tree that passed the schema check.
+//
+// The parse path does not evaluate the constraint manifest yet.
+func parseDocument(data []byte) (OscalDocument, error) {
+	tree, err := jsontree.Parse(data)
+	if err != nil {
+		return nil, err
+	}
+	if err := schemacheck.Check(tree); err != nil {
+		return nil, err
+	}
+	return decodeOscalDocument(tree), nil
+}

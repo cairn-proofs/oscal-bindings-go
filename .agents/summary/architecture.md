@@ -52,8 +52,9 @@ graph TD
 ```
 
 The conformance test `oscal/v1/conformance_test.go` connects the runner to the binding through an adapter. Today its
-`Parse` method calls `jsontree.Parse` and `schemacheck.Check` directly, because no public parse operation exists yet.
-Issue #8 replaces that body with the public operation.
+`Parse` method calls `jsontree.Parse` and `schemacheck.Check` directly. Its `RoundTrip` method calls the parse path
+through the test export in `oscal/v1/export_test.go`, and it calls `encoding/json`. These bodies exist because no
+public parse or serialize operation exists yet. Issue #8 replaces them with the public operations.
 
 ## Design patterns
 

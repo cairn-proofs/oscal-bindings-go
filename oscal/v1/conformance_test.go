@@ -2,6 +2,7 @@ package oscal_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
+	oscal "github.com/cairn-proofs/oscal-bindings-go/oscal/v1"
 )
 
 // expectedFailures is the record of the expected conformance failures of this binding [VER-007].
@@ -17,13 +19,58 @@ const expectedFailures = "testdata/conformance-expected-failures.txt"
 
 // adapter connects the conformance corpus to this package. A method returns conformance.ErrNotImplemented until the
 // operation has an implementation. A later change gives the method of its operation a body, and removes the passing
-// cases from the record. The adapter should call only the public API, so that the run tests what a caller sees. The body
-// of Parse is temporary: no public parse operation exists yet, so it calls the internal reader and the schema check.
-// The issue #8 replaces it with a call of the public operation.
+// cases from the record. The adapter should call only the public API, so that the run tests what a caller sees. The
+// bodies of Parse and RoundTrip are temporary: no public parse or serialize operation exists yet, so Parse calls the
+// internal reader and the schema check, and RoundTrip calls the parse path through the test export and encoding/json.
+// The issue #8 replaces both with calls of the public operations.
 type adapter struct{}
 
-func (adapter) RoundTrip(conformance.Input, string) ([]byte, bool, error) {
-	return nil, false, conformance.ErrNotImplemented
+// newWrapper returns a new document wrapper for the document type, which is the key of the body.
+func newWrapper(documentType string) (any, bool) {
+	switch documentType {
+	case "catalog":
+		return &oscal.CatalogDocument{}, true
+	case "profile":
+		return &oscal.ProfileDocument{}, true
+	case "component-definition":
+		return &oscal.ComponentDefinitionDocument{}, true
+	case "system-security-plan":
+		return &oscal.SystemSecurityPlanDocument{}, true
+	case "assessment-plan":
+		return &oscal.AssessmentPlanDocument{}, true
+	case "assessment-results":
+		return &oscal.AssessmentResultsDocument{}, true
+	case "plan-of-action-and-milestones":
+		return &oscal.PlanOfActionAndMilestonesDocument{}, true
+	case "mapping-collection":
+		return &oscal.MappingCollectionDocument{}, true
+	}
+	return nil, false
+}
+
+// RoundTrip parses the input with the generic parse path and with the typed wrapper of documentType, and writes the
+// generic result with encoding/json. The input form path tests the parse-from-file operation, which does not exist
+// yet.
+func (adapter) RoundTrip(in conformance.Input, documentType string) ([]byte, bool, error) {
+	if in.Form == "path" {
+		return nil, false, conformance.ErrNotImplemented
+	}
+	doc, err := oscal.ParseDocument(in.Bytes)
+	if err != nil {
+		return nil, false, err
+	}
+	wrapper, ok := newWrapper(documentType)
+	if !ok {
+		return nil, false, fmt.Errorf("the document type %q is not a document type", documentType)
+	}
+	if err := json.Unmarshal(in.Bytes, wrapper); err != nil {
+		return nil, false, err
+	}
+	out, err := json.Marshal(doc)
+	if err != nil {
+		return nil, false, err
+	}
+	return out, true, nil
 }
 
 // Parse reads the input with the internal JSON reader and checks the tree against the schema. It does not evaluate the
