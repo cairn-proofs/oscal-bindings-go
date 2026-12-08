@@ -2,7 +2,8 @@
 
 ## Public API of oscal/v1
 
-The public API today is the model types, the OSCAL release and the error model. The parse, serialize, facade,
+The public API today is the model types, the OSCAL release and the error model. Each generated struct type has
+`MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`. The parse, serialize, facade,
 element-validation and builder operations of the contract do not exist yet.
 
 | Identifier | Kind | Contract requirements (from `openspec/traceability.json`) |
@@ -18,11 +19,12 @@ Rules for callers:
 
 1. Test a category with `errors.Is(err, oscal.ErrParse)`. Never compare with `==`.
 2. Read `Limit`, `Entries` and `Incomplete` with `errors.As(err, &e)` where `e` is `*oscal.Error`.
-3. Do not use `encoding/json` on the generated types to read or write OSCAL documents. The types have struct tags but
-   no JSON methods, so the result does not conform to the contract.
+3. `json.Unmarshal` into a document wrapper runs the parse path, and `json.Marshal` of a generated struct type writes
+   OSCAL JSON. The parse path does not evaluate the constraint manifest yet. The types that are not document wrappers
+   have no `UnmarshalJSON`, so do not read an element with `json.Unmarshal`.
 
 Each new exported identifier of `oscal/v1` needs an entry in `openspec/traceability.json`. `TestTraceabilityRecord`
-fails otherwise.
+fails otherwise. The JSON methods are methods, so they need no entry.
 
 ## Error text
 

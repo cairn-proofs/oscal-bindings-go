@@ -9,7 +9,7 @@
 Typed Go data bindings for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security Controls Assessment Language) v1.2.3, generated from the NIST JSON Schema and the naming manifest of [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs).
 
 > [!IMPORTANT]
-> **Early development.** The module has the generated types for every OSCAL document type, and the error model. It has no operation yet to parse, serialize or validate a document. Do not use `encoding/json` on the types to read or write OSCAL documents: the result does not conform to the contract. The API can change without notice.
+> **Early development.** The module has the generated types for every OSCAL document type, and the error model. It has no operation yet to parse, serialize or validate a document. `json.Unmarshal` into a document wrapper, such as `oscal.CatalogDocument`, runs the parse path, and `json.Marshal` of a generated struct type writes OSCAL JSON. The parse path does not evaluate the constraint manifest yet. The types that are not document wrappers have no `UnmarshalJSON` method, so do not read an element with `json.Unmarshal`. The API can change without notice.
 
 - **Every OSCAL document type.** Catalog, Profile, Component Definition, System Security Plan, Assessment Plan, Assessment Results, Plan of Action and Milestones, and Mapping Collection, as Go types with their canonical names from the naming manifest.
 - **Generated, and checked in CI.** The types come from the pinned spec artifact. CI fails when the committed file differs from the generator output.

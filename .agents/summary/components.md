@@ -11,13 +11,19 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
 3. `errors.go`: `Category`, `Error`, `Failure` and the eight `Err*` constants, as aliases of `internal/oscalerr`.
 4. `readfile.go`: unexported `readFile`. Maps a missing path to `ErrNotFound` and each other failure to `ErrRead`.
    The future file-path parse operations call it.
-5. Tests:
+5. `codec.go`: the runtime of the JSON codec [JCD-001]. The `encoder` writes the compact form and keeps the first
+   error, with the `json-depth` limit. `render` makes the compact form or the pretty form. The `read*` functions give the
+   Go value of a node of a checked tree. `parseDocument` runs the parse path: read, schema check, decode.
+6. Tests:
    1. `conformance_test.go`: the adapter and `TestConformance`.
    2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
       the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of
       the archive.
    3. `models_test.go`: checks the generated types against the manifest and `TestCommittedCodeEqualsGeneratorOutput`.
    4. `testdata/conformance-expected-failures.txt`: the record of expected failures [VER-007].
+   5. `codec_test.go`, `codec_corpus_test.go`: the scenarios of `json-codec`, the valid documents of the corpus, and
+      `FuzzParseDocument`.
+   6. `export_test.go`: gives the adapter access to `parseDocument`. It adds no public name.
 
 ## internal/oscalerr
 
@@ -65,8 +71,11 @@ The model generator. Spec: `openspec/specs/model-generation`.
    and union checks.
 3. `internal/gen/names.go`: `GoName`, the PascalCase rule of [GEN-011], and uniqueness checks.
 4. `internal/gen/emit.go`: `Generate`, `Emit`. Writes and `go/format`s the source.
-5. `internal/gen/jsonvalue.go`: an order-preserving JSON value for the generator, separate from `jsontree`.
-6. `internal/cmd/gen/main.go`: writes `oscal/v1/models_gen.go` atomically, or compares with `-check`.
+5. `internal/gen/encode.go`, `internal/gen/decode.go`: the codec emission. For each type they write the encoder, the
+   decoder, `MarshalJSON` (struct types and the single-or-many type) and `UnmarshalJSON` (the eight document
+   wrappers) into `models_gen.go`. The generated code uses the runtime in `oscal/v1/codec.go`.
+6. `internal/gen/jsonvalue.go`: an order-preserving JSON value for the generator, separate from `jsontree`.
+7. `internal/cmd/gen/main.go`: writes `oscal/v1/models_gen.go` atomically, or compares with `-check`.
 
 ## internal/conformance
 

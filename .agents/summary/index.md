@@ -8,7 +8,7 @@ commands and pin-move steps are in `DEVELOPING.md`. These summary files describe
 two files. When a summary file and the code disagree, the code and the specs in `openspec/specs/` win.
 
 Requirement ids in brackets, such as [GEN-009], resolve in `openspec/specs/` for the binding prefixes `CFR`, `ERM`,
-`GEN`, `JTR`, `PIN` and `SCC`. All other prefixes resolve in the pinned spec artifact.
+`GEN`, `JCD`, `JTR`, `PIN` and `SCC`. All other prefixes resolve in the pinned spec artifact.
 
 ## Files
 

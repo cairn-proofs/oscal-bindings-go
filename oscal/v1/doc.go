@@ -39,9 +39,26 @@
 //
 // # Use of encoding/json
 //
-// The types have JSON struct tags and no JSON methods. Thus encoding/json on these types does not conform to the OSCAL
-// bindings contract yet. Do not use encoding/json to read or write an OSCAL document with these types. The operations
-// that parse and serialize a document add the methods that conformance needs.
+// The generated struct types write OSCAL JSON through encoding/json. The document wrapper types read OSCAL JSON through
+// encoding/json. The other types do not read it. These rules apply:
+//
+//  1. json.Unmarshal into a document wrapper, such as [CatalogDocument], runs the parse path. The parse path reads the
+//     bytes into a tree, checks the tree against the schema, and decodes the tree. A document of another type gives an
+//     error in the category [ErrDocumentTypeMismatch]. A document that fails the schema gives an *[Error] with the
+//     failure entries.
+//  2. json.Marshal of a generated struct type, or of a pointer to it, writes OSCAL JSON. The output has the OSCAL
+//     property keys and no null. A single-or-many value has the form that its field Single records. A datetime and a
+//     number keep their text. json.Marshal writes the characters <, > and & as \u003c, \u003e and \u0026. The
+//     document stays the same.
+//  3. json.Marshal returns an error for a value that no OSCAL JSON text can represent. This includes a nil union that
+//     the output needs, a number text that is not a JSON number, a string that is not valid UTF-8, and output that nests
+//     more than 1000 levels.
+//  4. encoding/json checks the syntax of its input before it calls the parse path. For input that is not valid JSON,
+//     and for nesting over 10000 levels, json.Unmarshal returns its own error. That error is not a parse error of this
+//     package.
+//  5. The parse path does not evaluate the constraint manifest yet. A document that breaks a constraint is accepted.
+//  6. The types that are not document wrappers have no UnmarshalJSON method. Do not read an element, such as a
+//     [Metadata], with json.Unmarshal. It drops each unknown member and reads a single-or-many value in a wrong form.
 package oscal
 
 //go:generate go run ../../internal/cmd/gen

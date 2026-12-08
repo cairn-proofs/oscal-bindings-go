@@ -2,7 +2,12 @@
 
 package oscal
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+)
 
 // OSCALRelease is the OSCAL release that the types of this package model.
 const OSCALRelease = "1.2.3"
@@ -18,6 +23,73 @@ type Action struct {
 	Remarks            *string            `json:"remarks,omitempty"`
 }
 
+func encodeAction(e *encoder, v *Action) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Date != nil {
+		e.key("date")
+		e.str(*v.Date)
+	}
+	e.key("type")
+	e.str(v.Type)
+	e.key("system")
+	e.str(v.System)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleParties) > 0 {
+		e.key("responsible-parties")
+		encodeSlice(e, v.ResponsibleParties, func(e *encoder, x *ResponsibleParty) { encodeResponsibleParty(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAction(v jsontree.Value) Action {
+	var r Action
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "date":
+			x := readString(m.Value)
+			r.Date = &x
+		case "type":
+			r.Type = readString(m.Value)
+		case "system":
+			r.System = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-parties":
+			r.ResponsibleParties = readSlice(m.Value, func(v jsontree.Value) ResponsibleParty { return decodeResponsibleParty(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Action", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Action) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAction(e, &v) })
+}
+
 type Activity struct {
 	Uuid             string            `json:"uuid"`
 	Title            *string           `json:"title,omitempty"`
@@ -28,6 +100,82 @@ type Activity struct {
 	RelatedControls  *ReviewedControls `json:"related-controls,omitempty"`
 	ResponsibleRoles []ResponsibleRole `json:"responsible-roles,omitempty"`
 	Remarks          *string           `json:"remarks,omitempty"`
+}
+
+func encodeActivity(e *encoder, v *Activity) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Steps) > 0 {
+		e.key("steps")
+		encodeSlice(e, v.Steps, func(e *encoder, x *ActivityStep) { encodeActivityStep(e, x) })
+	}
+	if v.RelatedControls != nil {
+		e.key("related-controls")
+		encodeReviewedControls(e, v.RelatedControls)
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeActivity(v jsontree.Value) Activity {
+	var r Activity
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "steps":
+			r.Steps = readSlice(m.Value, func(v jsontree.Value) ActivityStep { return decodeActivityStep(v) })
+		case "related-controls":
+			x := decodeReviewedControls(m.Value)
+			r.RelatedControls = &x
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Activity", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Activity) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeActivity(e, &v) })
 }
 
 type ActivityStep struct {
@@ -41,6 +189,76 @@ type ActivityStep struct {
 	Remarks          *string           `json:"remarks,omitempty"`
 }
 
+func encodeActivityStep(e *encoder, v *ActivityStep) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.ReviewedControls != nil {
+		e.key("reviewed-controls")
+		encodeReviewedControls(e, v.ReviewedControls)
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeActivityStep(v jsontree.Value) ActivityStep {
+	var r ActivityStep
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "reviewed-controls":
+			x := decodeReviewedControls(m.Value)
+			r.ReviewedControls = &x
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ActivityStep", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ActivityStep) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeActivityStep(e, &v) })
+}
+
 type Address struct {
 	Type       *AddressType `json:"type,omitempty"`
 	AddrLines  []string     `json:"addr-lines,omitempty"`
@@ -48,6 +266,70 @@ type Address struct {
 	State      *string      `json:"state,omitempty"`
 	PostalCode *string      `json:"postal-code,omitempty"`
 	Country    *string      `json:"country,omitempty"`
+}
+
+func encodeAddress(e *encoder, v *Address) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Type != nil {
+		e.key("type")
+		e.str(string(*v.Type))
+	}
+	if len(v.AddrLines) > 0 {
+		e.key("addr-lines")
+		encodeSlice(e, v.AddrLines, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if v.City != nil {
+		e.key("city")
+		e.str(*v.City)
+	}
+	if v.State != nil {
+		e.key("state")
+		e.str(*v.State)
+	}
+	if v.PostalCode != nil {
+		e.key("postal-code")
+		e.str(*v.PostalCode)
+	}
+	if v.Country != nil {
+		e.key("country")
+		e.str(*v.Country)
+	}
+	e.closeObject()
+}
+
+func decodeAddress(v jsontree.Value) Address {
+	var r Address
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "type":
+			x := AddressType(readString(m.Value))
+			r.Type = &x
+		case "addr-lines":
+			r.AddrLines = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "city":
+			x := readString(m.Value)
+			r.City = &x
+		case "state":
+			x := readString(m.Value)
+			r.State = &x
+		case "postal-code":
+			x := readString(m.Value)
+			r.PostalCode = &x
+		case "country":
+			x := readString(m.Value)
+			r.Country = &x
+		default:
+			panic(unknownKey("Address", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Address) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAddress(e, &v) })
 }
 
 type AddressType string
@@ -62,9 +344,75 @@ type AssessmentAssets struct {
 	AssessmentPlatforms []AssessmentPlatform `json:"assessment-platforms"`
 }
 
+func encodeAssessmentAssets(e *encoder, v *AssessmentAssets) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Components) > 0 {
+		e.key("components")
+		encodeSlice(e, v.Components, func(e *encoder, x *SystemComponent) { encodeSystemComponent(e, x) })
+	}
+	e.key("assessment-platforms")
+	encodeSlice(e, v.AssessmentPlatforms, func(e *encoder, x *AssessmentPlatform) { encodeAssessmentPlatform(e, x) })
+	e.closeObject()
+}
+
+func decodeAssessmentAssets(v jsontree.Value) AssessmentAssets {
+	var r AssessmentAssets
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "components":
+			r.Components = readSlice(m.Value, func(v jsontree.Value) SystemComponent { return decodeSystemComponent(v) })
+		case "assessment-platforms":
+			r.AssessmentPlatforms = readSlice(m.Value, func(v jsontree.Value) AssessmentPlatform { return decodeAssessmentPlatform(v) })
+		default:
+			panic(unknownKey("AssessmentAssets", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentAssets) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentAssets(e, &v) })
+}
+
 type AssessmentCommonSelectControlById struct {
 	ControlId    string   `json:"control-id"`
 	StatementIds []string `json:"statement-ids,omitempty"`
+}
+
+func encodeAssessmentCommonSelectControlById(e *encoder, v *AssessmentCommonSelectControlById) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("control-id")
+	e.str(v.ControlId)
+	if len(v.StatementIds) > 0 {
+		e.key("statement-ids")
+		encodeSlice(e, v.StatementIds, func(e *encoder, x *string) { e.str(*x) })
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentCommonSelectControlById(v jsontree.Value) AssessmentCommonSelectControlById {
+	var r AssessmentCommonSelectControlById
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "control-id":
+			r.ControlId = readString(m.Value)
+		case "statement-ids":
+			r.StatementIds = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		default:
+			panic(unknownKey("AssessmentCommonSelectControlById", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentCommonSelectControlById) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentCommonSelectControlById(e, &v) })
 }
 
 type AssessmentMethod struct {
@@ -74,6 +422,63 @@ type AssessmentMethod struct {
 	Links       []Link         `json:"links,omitempty"`
 	Part        AssessmentPart `json:"part"`
 	Remarks     *string        `json:"remarks,omitempty"`
+}
+
+func encodeAssessmentMethod(e *encoder, v *AssessmentMethod) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("part")
+	encodeAssessmentPart(e, &v.Part)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentMethod(v jsontree.Value) AssessmentMethod {
+	var r AssessmentMethod
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "part":
+			r.Part = decodeAssessmentPart(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssessmentMethod", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentMethod) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentMethod(e, &v) })
 }
 
 type AssessmentPart struct {
@@ -86,6 +491,86 @@ type AssessmentPart struct {
 	Prose *string            `json:"prose,omitempty"`
 	Parts []AssessmentPart   `json:"parts,omitempty"`
 	Links []Link             `json:"links,omitempty"`
+}
+
+func encodeAssessmentPart(e *encoder, v *AssessmentPart) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Uuid != nil {
+		e.key("uuid")
+		e.str(*v.Uuid)
+	}
+	e.key("name")
+	e.str(string(v.Name))
+	if v.Ns != nil {
+		e.key("ns")
+		e.str(*v.Ns)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if v.Prose != nil {
+		e.key("prose")
+		e.str(*v.Prose)
+	}
+	if len(v.Parts) > 0 {
+		e.key("parts")
+		encodeSlice(e, v.Parts, func(e *encoder, x *AssessmentPart) { encodeAssessmentPart(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentPart(v jsontree.Value) AssessmentPart {
+	var r AssessmentPart
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			x := readString(m.Value)
+			r.Uuid = &x
+		case "name":
+			r.Name = AssessmentPartName(readString(m.Value))
+		case "ns":
+			x := readString(m.Value)
+			r.Ns = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "prose":
+			x := readString(m.Value)
+			r.Prose = &x
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) AssessmentPart { return decodeAssessmentPart(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		default:
+			panic(unknownKey("AssessmentPart", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentPart) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentPart(e, &v) })
 }
 
 type AssessmentPartName string
@@ -109,9 +594,135 @@ type AssessmentPlan struct {
 	BackMatter         *BackMatter                       `json:"back-matter,omitempty"`
 }
 
+func encodeAssessmentPlan(e *encoder, v *AssessmentPlan) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("metadata")
+	encodeMetadata(e, &v.Metadata)
+	e.key("import-ssp")
+	encodeImportSsp(e, &v.ImportSsp)
+	if v.LocalDefinitions != nil {
+		e.key("local-definitions")
+		encodeAssessmentPlanLocalDefinitions(e, v.LocalDefinitions)
+	}
+	if v.TermsAndConditions != nil {
+		e.key("terms-and-conditions")
+		encodeAssessmentPlanTermsAndConditions(e, v.TermsAndConditions)
+	}
+	e.key("reviewed-controls")
+	encodeReviewedControls(e, &v.ReviewedControls)
+	if len(v.AssessmentSubjects) > 0 {
+		e.key("assessment-subjects")
+		encodeSlice(e, v.AssessmentSubjects, func(e *encoder, x *AssessmentSubject) { encodeAssessmentSubject(e, *x) })
+	}
+	if v.AssessmentAssets != nil {
+		e.key("assessment-assets")
+		encodeAssessmentAssets(e, v.AssessmentAssets)
+	}
+	if len(v.Tasks) > 0 {
+		e.key("tasks")
+		encodeSlice(e, v.Tasks, func(e *encoder, x *Task) { encodeTask(e, x) })
+	}
+	if v.BackMatter != nil {
+		e.key("back-matter")
+		encodeBackMatter(e, v.BackMatter)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentPlan(v jsontree.Value) AssessmentPlan {
+	var r AssessmentPlan
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "metadata":
+			r.Metadata = decodeMetadata(m.Value)
+		case "import-ssp":
+			r.ImportSsp = decodeImportSsp(m.Value)
+		case "local-definitions":
+			x := decodeAssessmentPlanLocalDefinitions(m.Value)
+			r.LocalDefinitions = &x
+		case "terms-and-conditions":
+			x := decodeAssessmentPlanTermsAndConditions(m.Value)
+			r.TermsAndConditions = &x
+		case "reviewed-controls":
+			r.ReviewedControls = decodeReviewedControls(m.Value)
+		case "assessment-subjects":
+			r.AssessmentSubjects = readSlice(m.Value, func(v jsontree.Value) AssessmentSubject { return decodeAssessmentSubject(v) })
+		case "assessment-assets":
+			x := decodeAssessmentAssets(m.Value)
+			r.AssessmentAssets = &x
+		case "tasks":
+			r.Tasks = readSlice(m.Value, func(v jsontree.Value) Task { return decodeTask(v) })
+		case "back-matter":
+			x := decodeBackMatter(m.Value)
+			r.BackMatter = &x
+		default:
+			panic(unknownKey("AssessmentPlan", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentPlan) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentPlan(e, &v) })
+}
+
 type AssessmentPlanDocument struct {
 	Schema         *string        `json:"$schema,omitempty"`
 	AssessmentPlan AssessmentPlan `json:"assessment-plan"`
+}
+
+func encodeAssessmentPlanDocument(e *encoder, v *AssessmentPlanDocument) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Schema != nil {
+		e.key("$schema")
+		e.str(*v.Schema)
+	}
+	e.key("assessment-plan")
+	encodeAssessmentPlan(e, &v.AssessmentPlan)
+	e.closeObject()
+}
+
+func decodeAssessmentPlanDocument(v jsontree.Value) AssessmentPlanDocument {
+	var r AssessmentPlanDocument
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "$schema":
+			x := readString(m.Value)
+			r.Schema = &x
+		case "assessment-plan":
+			r.AssessmentPlan = decodeAssessmentPlan(m.Value)
+		default:
+			panic(unknownKey("AssessmentPlanDocument", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentPlanDocument) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentPlanDocument(e, &v) })
+}
+
+func (v *AssessmentPlanDocument) UnmarshalJSON(data []byte) error {
+	doc, err := parseDocument(data)
+	if err != nil {
+		return err
+	}
+	d, ok := doc.(*AssessmentPlanDocument)
+	if !ok {
+		return oscalerr.NewDocumentTypeMismatch("assessment-plan")
+	}
+	*v = *d
+	return nil
 }
 
 type AssessmentPlanLocalDefinitions struct {
@@ -123,8 +734,97 @@ type AssessmentPlanLocalDefinitions struct {
 	Remarks              *string           `json:"remarks,omitempty"`
 }
 
+func encodeAssessmentPlanLocalDefinitions(e *encoder, v *AssessmentPlanLocalDefinitions) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Components) > 0 {
+		e.key("components")
+		encodeSlice(e, v.Components, func(e *encoder, x *SystemComponent) { encodeSystemComponent(e, x) })
+	}
+	if len(v.InventoryItems) > 0 {
+		e.key("inventory-items")
+		encodeSlice(e, v.InventoryItems, func(e *encoder, x *InventoryItem) { encodeInventoryItem(e, x) })
+	}
+	if len(v.Users) > 0 {
+		e.key("users")
+		encodeSlice(e, v.Users, func(e *encoder, x *SystemUser) { encodeSystemUser(e, x) })
+	}
+	if len(v.ObjectivesAndMethods) > 0 {
+		e.key("objectives-and-methods")
+		encodeSlice(e, v.ObjectivesAndMethods, func(e *encoder, x *LocalObjective) { encodeLocalObjective(e, x) })
+	}
+	if len(v.Activities) > 0 {
+		e.key("activities")
+		encodeSlice(e, v.Activities, func(e *encoder, x *Activity) { encodeActivity(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentPlanLocalDefinitions(v jsontree.Value) AssessmentPlanLocalDefinitions {
+	var r AssessmentPlanLocalDefinitions
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "components":
+			r.Components = readSlice(m.Value, func(v jsontree.Value) SystemComponent { return decodeSystemComponent(v) })
+		case "inventory-items":
+			r.InventoryItems = readSlice(m.Value, func(v jsontree.Value) InventoryItem { return decodeInventoryItem(v) })
+		case "users":
+			r.Users = readSlice(m.Value, func(v jsontree.Value) SystemUser { return decodeSystemUser(v) })
+		case "objectives-and-methods":
+			r.ObjectivesAndMethods = readSlice(m.Value, func(v jsontree.Value) LocalObjective { return decodeLocalObjective(v) })
+		case "activities":
+			r.Activities = readSlice(m.Value, func(v jsontree.Value) Activity { return decodeActivity(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssessmentPlanLocalDefinitions", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentPlanLocalDefinitions) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentPlanLocalDefinitions(e, &v) })
+}
+
 type AssessmentPlanTermsAndConditions struct {
 	Parts []AssessmentPart `json:"parts,omitempty"`
+}
+
+func encodeAssessmentPlanTermsAndConditions(e *encoder, v *AssessmentPlanTermsAndConditions) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Parts) > 0 {
+		e.key("parts")
+		encodeSlice(e, v.Parts, func(e *encoder, x *AssessmentPart) { encodeAssessmentPart(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentPlanTermsAndConditions(v jsontree.Value) AssessmentPlanTermsAndConditions {
+	var r AssessmentPlanTermsAndConditions
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) AssessmentPart { return decodeAssessmentPart(v) })
+		default:
+			panic(unknownKey("AssessmentPlanTermsAndConditions", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentPlanTermsAndConditions) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentPlanTermsAndConditions(e, &v) })
 }
 
 type AssessmentPlatform struct {
@@ -136,12 +836,125 @@ type AssessmentPlatform struct {
 	Remarks        *string                           `json:"remarks,omitempty"`
 }
 
+func encodeAssessmentPlatform(e *encoder, v *AssessmentPlatform) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.UsesComponents) > 0 {
+		e.key("uses-components")
+		encodeSlice(e, v.UsesComponents, func(e *encoder, x *AssessmentPlatformUsesComponent) { encodeAssessmentPlatformUsesComponent(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentPlatform(v jsontree.Value) AssessmentPlatform {
+	var r AssessmentPlatform
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "uses-components":
+			r.UsesComponents = readSlice(m.Value, func(v jsontree.Value) AssessmentPlatformUsesComponent {
+				return decodeAssessmentPlatformUsesComponent(v)
+			})
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssessmentPlatform", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentPlatform) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentPlatform(e, &v) })
+}
+
 type AssessmentPlatformUsesComponent struct {
 	ComponentUuid      string             `json:"component-uuid"`
 	Props              []Property         `json:"props,omitempty"`
 	Links              []Link             `json:"links,omitempty"`
 	ResponsibleParties []ResponsibleParty `json:"responsible-parties,omitempty"`
 	Remarks            *string            `json:"remarks,omitempty"`
+}
+
+func encodeAssessmentPlatformUsesComponent(e *encoder, v *AssessmentPlatformUsesComponent) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("component-uuid")
+	e.str(v.ComponentUuid)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleParties) > 0 {
+		e.key("responsible-parties")
+		encodeSlice(e, v.ResponsibleParties, func(e *encoder, x *ResponsibleParty) { encodeResponsibleParty(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentPlatformUsesComponent(v jsontree.Value) AssessmentPlatformUsesComponent {
+	var r AssessmentPlatformUsesComponent
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "component-uuid":
+			r.ComponentUuid = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-parties":
+			r.ResponsibleParties = readSlice(m.Value, func(v jsontree.Value) ResponsibleParty { return decodeResponsibleParty(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssessmentPlatformUsesComponent", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentPlatformUsesComponent) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentPlatformUsesComponent(e, &v) })
 }
 
 type AssessmentResults struct {
@@ -153,9 +966,109 @@ type AssessmentResults struct {
 	BackMatter       *BackMatter                        `json:"back-matter,omitempty"`
 }
 
+func encodeAssessmentResults(e *encoder, v *AssessmentResults) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("metadata")
+	encodeMetadata(e, &v.Metadata)
+	e.key("import-ap")
+	encodeImportAp(e, &v.ImportAp)
+	if v.LocalDefinitions != nil {
+		e.key("local-definitions")
+		encodeAssessmentResultsLocalDefinitions(e, v.LocalDefinitions)
+	}
+	e.key("results")
+	encodeSlice(e, v.Results, func(e *encoder, x *Result) { encodeResult(e, x) })
+	if v.BackMatter != nil {
+		e.key("back-matter")
+		encodeBackMatter(e, v.BackMatter)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentResults(v jsontree.Value) AssessmentResults {
+	var r AssessmentResults
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "metadata":
+			r.Metadata = decodeMetadata(m.Value)
+		case "import-ap":
+			r.ImportAp = decodeImportAp(m.Value)
+		case "local-definitions":
+			x := decodeAssessmentResultsLocalDefinitions(m.Value)
+			r.LocalDefinitions = &x
+		case "results":
+			r.Results = readSlice(m.Value, func(v jsontree.Value) Result { return decodeResult(v) })
+		case "back-matter":
+			x := decodeBackMatter(m.Value)
+			r.BackMatter = &x
+		default:
+			panic(unknownKey("AssessmentResults", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentResults) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentResults(e, &v) })
+}
+
 type AssessmentResultsDocument struct {
 	Schema            *string           `json:"$schema,omitempty"`
 	AssessmentResults AssessmentResults `json:"assessment-results"`
+}
+
+func encodeAssessmentResultsDocument(e *encoder, v *AssessmentResultsDocument) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Schema != nil {
+		e.key("$schema")
+		e.str(*v.Schema)
+	}
+	e.key("assessment-results")
+	encodeAssessmentResults(e, &v.AssessmentResults)
+	e.closeObject()
+}
+
+func decodeAssessmentResultsDocument(v jsontree.Value) AssessmentResultsDocument {
+	var r AssessmentResultsDocument
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "$schema":
+			x := readString(m.Value)
+			r.Schema = &x
+		case "assessment-results":
+			r.AssessmentResults = decodeAssessmentResults(m.Value)
+		default:
+			panic(unknownKey("AssessmentResultsDocument", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentResultsDocument) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentResultsDocument(e, &v) })
+}
+
+func (v *AssessmentResultsDocument) UnmarshalJSON(data []byte) error {
+	doc, err := parseDocument(data)
+	if err != nil {
+		return err
+	}
+	d, ok := doc.(*AssessmentResultsDocument)
+	if !ok {
+		return oscalerr.NewDocumentTypeMismatch("assessment-results")
+	}
+	*v = *d
+	return nil
 }
 
 type AssessmentResultsLocalDefinitions struct {
@@ -164,11 +1077,86 @@ type AssessmentResultsLocalDefinitions struct {
 	Remarks              *string          `json:"remarks,omitempty"`
 }
 
+func encodeAssessmentResultsLocalDefinitions(e *encoder, v *AssessmentResultsLocalDefinitions) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.ObjectivesAndMethods) > 0 {
+		e.key("objectives-and-methods")
+		encodeSlice(e, v.ObjectivesAndMethods, func(e *encoder, x *LocalObjective) { encodeLocalObjective(e, x) })
+	}
+	if len(v.Activities) > 0 {
+		e.key("activities")
+		encodeSlice(e, v.Activities, func(e *encoder, x *Activity) { encodeActivity(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentResultsLocalDefinitions(v jsontree.Value) AssessmentResultsLocalDefinitions {
+	var r AssessmentResultsLocalDefinitions
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "objectives-and-methods":
+			r.ObjectivesAndMethods = readSlice(m.Value, func(v jsontree.Value) LocalObjective { return decodeLocalObjective(v) })
+		case "activities":
+			r.Activities = readSlice(m.Value, func(v jsontree.Value) Activity { return decodeActivity(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssessmentResultsLocalDefinitions", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentResultsLocalDefinitions) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentResultsLocalDefinitions(e, &v) })
+}
+
 type AssessmentSubject interface{ isAssessmentSubject() }
 
 func (*AssessmentSubjectWithIncludeAll) isAssessmentSubject() {}
 
 func (*AssessmentSubjectWithIncludeSubjects) isAssessmentSubject() {}
+
+func decodeAssessmentSubject(v jsontree.Value) AssessmentSubject {
+	o := readObject(v)
+	if hasMember(o, "include-all") {
+		x := decodeAssessmentSubjectWithIncludeAll(v)
+		return &x
+	}
+	if hasMember(o, "include-subjects") {
+		x := decodeAssessmentSubjectWithIncludeSubjects(v)
+		return &x
+	}
+	x := decodeAssessmentSubjectWithIncludeAll(v)
+	return &x
+}
+
+func encodeAssessmentSubject(e *encoder, v AssessmentSubject) {
+	switch x := v.(type) {
+	case *AssessmentSubjectWithIncludeAll:
+		if x == nil {
+			e.badUnion("AssessmentSubject", nil)
+			return
+		}
+		encodeAssessmentSubjectWithIncludeAll(e, x)
+	case *AssessmentSubjectWithIncludeSubjects:
+		if x == nil {
+			e.badUnion("AssessmentSubject", nil)
+			return
+		}
+		encodeAssessmentSubjectWithIncludeSubjects(e, x)
+	default:
+		e.badUnion("AssessmentSubject", v)
+	}
+}
 
 type AssessmentSubjectPlaceholder struct {
 	Uuid        string                               `json:"uuid"`
@@ -179,9 +1167,104 @@ type AssessmentSubjectPlaceholder struct {
 	Remarks     *string                              `json:"remarks,omitempty"`
 }
 
+func encodeAssessmentSubjectPlaceholder(e *encoder, v *AssessmentSubjectPlaceholder) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	e.key("sources")
+	encodeSlice(e, v.Sources, func(e *encoder, x *AssessmentSubjectPlaceholderSource) {
+		encodeAssessmentSubjectPlaceholderSource(e, x)
+	})
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentSubjectPlaceholder(v jsontree.Value) AssessmentSubjectPlaceholder {
+	var r AssessmentSubjectPlaceholder
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "sources":
+			r.Sources = readSlice(m.Value, func(v jsontree.Value) AssessmentSubjectPlaceholderSource {
+				return decodeAssessmentSubjectPlaceholderSource(v)
+			})
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssessmentSubjectPlaceholder", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentSubjectPlaceholder) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentSubjectPlaceholder(e, &v) })
+}
+
 type AssessmentSubjectPlaceholderSource struct {
 	TaskUuid string  `json:"task-uuid"`
 	Remarks  *string `json:"remarks,omitempty"`
+}
+
+func encodeAssessmentSubjectPlaceholderSource(e *encoder, v *AssessmentSubjectPlaceholderSource) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("task-uuid")
+	e.str(v.TaskUuid)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentSubjectPlaceholderSource(v jsontree.Value) AssessmentSubjectPlaceholderSource {
+	var r AssessmentSubjectPlaceholderSource
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "task-uuid":
+			r.TaskUuid = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssessmentSubjectPlaceholderSource", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentSubjectPlaceholderSource) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentSubjectPlaceholderSource(e, &v) })
 }
 
 type AssessmentSubjectType string
@@ -204,6 +1287,72 @@ type AssessmentSubjectWithIncludeAll struct {
 	Remarks         *string                `json:"remarks,omitempty"`
 }
 
+func encodeAssessmentSubjectWithIncludeAll(e *encoder, v *AssessmentSubjectWithIncludeAll) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Type != nil {
+		e.key("type")
+		e.str(string(*v.Type))
+	}
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("include-all")
+	encodeIncludeAll(e, &v.IncludeAll)
+	if len(v.ExcludeSubjects) > 0 {
+		e.key("exclude-subjects")
+		encodeSlice(e, v.ExcludeSubjects, func(e *encoder, x *SelectSubjectById) { encodeSelectSubjectById(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentSubjectWithIncludeAll(v jsontree.Value) AssessmentSubjectWithIncludeAll {
+	var r AssessmentSubjectWithIncludeAll
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "type":
+			x := AssessmentSubjectType(readString(m.Value))
+			r.Type = &x
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "include-all":
+			r.IncludeAll = decodeIncludeAll(m.Value)
+		case "exclude-subjects":
+			r.ExcludeSubjects = readSlice(m.Value, func(v jsontree.Value) SelectSubjectById { return decodeSelectSubjectById(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssessmentSubjectWithIncludeAll", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentSubjectWithIncludeAll) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentSubjectWithIncludeAll(e, &v) })
+}
+
 type AssessmentSubjectWithIncludeSubjects struct {
 	Type            *AssessmentSubjectType `json:"type,omitempty"`
 	Description     *string                `json:"description,omitempty"`
@@ -214,9 +1363,109 @@ type AssessmentSubjectWithIncludeSubjects struct {
 	Remarks         *string                `json:"remarks,omitempty"`
 }
 
+func encodeAssessmentSubjectWithIncludeSubjects(e *encoder, v *AssessmentSubjectWithIncludeSubjects) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Type != nil {
+		e.key("type")
+		e.str(string(*v.Type))
+	}
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("include-subjects")
+	encodeSlice(e, v.IncludeSubjects, func(e *encoder, x *SelectSubjectById) { encodeSelectSubjectById(e, x) })
+	if len(v.ExcludeSubjects) > 0 {
+		e.key("exclude-subjects")
+		encodeSlice(e, v.ExcludeSubjects, func(e *encoder, x *SelectSubjectById) { encodeSelectSubjectById(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssessmentSubjectWithIncludeSubjects(v jsontree.Value) AssessmentSubjectWithIncludeSubjects {
+	var r AssessmentSubjectWithIncludeSubjects
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "type":
+			x := AssessmentSubjectType(readString(m.Value))
+			r.Type = &x
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "include-subjects":
+			r.IncludeSubjects = readSlice(m.Value, func(v jsontree.Value) SelectSubjectById { return decodeSelectSubjectById(v) })
+		case "exclude-subjects":
+			r.ExcludeSubjects = readSlice(m.Value, func(v jsontree.Value) SelectSubjectById { return decodeSelectSubjectById(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssessmentSubjectWithIncludeSubjects", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssessmentSubjectWithIncludeSubjects) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssessmentSubjectWithIncludeSubjects(e, &v) })
+}
+
 type AssociatedRisk struct {
 	RiskUuid string  `json:"risk-uuid"`
 	Remarks  *string `json:"remarks,omitempty"`
+}
+
+func encodeAssociatedRisk(e *encoder, v *AssociatedRisk) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("risk-uuid")
+	e.str(v.RiskUuid)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAssociatedRisk(v jsontree.Value) AssociatedRisk {
+	var r AssociatedRisk
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "risk-uuid":
+			r.RiskUuid = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AssociatedRisk", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AssociatedRisk) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAssociatedRisk(e, &v) })
 }
 
 type AuthorizationBoundary struct {
@@ -227,14 +1476,133 @@ type AuthorizationBoundary struct {
 	Remarks     *string    `json:"remarks,omitempty"`
 }
 
+func encodeAuthorizationBoundary(e *encoder, v *AuthorizationBoundary) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Diagrams) > 0 {
+		e.key("diagrams")
+		encodeSlice(e, v.Diagrams, func(e *encoder, x *Diagram) { encodeDiagram(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeAuthorizationBoundary(v jsontree.Value) AuthorizationBoundary {
+	var r AuthorizationBoundary
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "diagrams":
+			r.Diagrams = readSlice(m.Value, func(v jsontree.Value) Diagram { return decodeDiagram(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("AuthorizationBoundary", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AuthorizationBoundary) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAuthorizationBoundary(e, &v) })
+}
+
 type AuthorizedPrivilege struct {
 	Title              string   `json:"title"`
 	Description        *string  `json:"description,omitempty"`
 	FunctionsPerformed []string `json:"functions-performed"`
 }
 
+func encodeAuthorizedPrivilege(e *encoder, v *AuthorizedPrivilege) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("title")
+	e.str(v.Title)
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	e.key("functions-performed")
+	encodeSlice(e, v.FunctionsPerformed, func(e *encoder, x *string) { e.str(*x) })
+	e.closeObject()
+}
+
+func decodeAuthorizedPrivilege(v jsontree.Value) AuthorizedPrivilege {
+	var r AuthorizedPrivilege
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "functions-performed":
+			r.FunctionsPerformed = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		default:
+			panic(unknownKey("AuthorizedPrivilege", m.Key))
+		}
+	}
+	return r
+}
+
+func (v AuthorizedPrivilege) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeAuthorizedPrivilege(e, &v) })
+}
+
 type BackMatter struct {
 	Resources []BackMatterResource `json:"resources,omitempty"`
+}
+
+func encodeBackMatter(e *encoder, v *BackMatter) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Resources) > 0 {
+		e.key("resources")
+		encodeSlice(e, v.Resources, func(e *encoder, x *BackMatterResource) { encodeBackMatterResource(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeBackMatter(v jsontree.Value) BackMatter {
+	var r BackMatter
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "resources":
+			r.Resources = readSlice(m.Value, func(v jsontree.Value) BackMatterResource { return decodeBackMatterResource(v) })
+		default:
+			panic(unknownKey("BackMatter", m.Key))
+		}
+	}
+	return r
+}
+
+func (v BackMatter) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeBackMatter(e, &v) })
 }
 
 type BackMatterResource struct {
@@ -249,10 +1617,131 @@ type BackMatterResource struct {
 	Remarks     *string                     `json:"remarks,omitempty"`
 }
 
+func encodeBackMatterResource(e *encoder, v *BackMatterResource) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.DocumentIds) > 0 {
+		e.key("document-ids")
+		encodeSlice(e, v.DocumentIds, func(e *encoder, x *DocumentId) { encodeDocumentId(e, x) })
+	}
+	if v.Citation != nil {
+		e.key("citation")
+		encodeBackMatterResourceCitation(e, v.Citation)
+	}
+	if len(v.Rlinks) > 0 {
+		e.key("rlinks")
+		encodeSlice(e, v.Rlinks, func(e *encoder, x *BackMatterResourceRlink) { encodeBackMatterResourceRlink(e, x) })
+	}
+	if v.Base64 != nil {
+		e.key("base64")
+		encodeBackMatterResourceBase64(e, v.Base64)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeBackMatterResource(v jsontree.Value) BackMatterResource {
+	var r BackMatterResource
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "document-ids":
+			r.DocumentIds = readSlice(m.Value, func(v jsontree.Value) DocumentId { return decodeDocumentId(v) })
+		case "citation":
+			x := decodeBackMatterResourceCitation(m.Value)
+			r.Citation = &x
+		case "rlinks":
+			r.Rlinks = readSlice(m.Value, func(v jsontree.Value) BackMatterResourceRlink { return decodeBackMatterResourceRlink(v) })
+		case "base64":
+			x := decodeBackMatterResourceBase64(m.Value)
+			r.Base64 = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("BackMatterResource", m.Key))
+		}
+	}
+	return r
+}
+
+func (v BackMatterResource) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeBackMatterResource(e, &v) })
+}
+
 type BackMatterResourceBase64 struct {
 	Filename  *string `json:"filename,omitempty"`
 	MediaType *string `json:"media-type,omitempty"`
 	Value     string  `json:"value"`
+}
+
+func encodeBackMatterResourceBase64(e *encoder, v *BackMatterResourceBase64) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Filename != nil {
+		e.key("filename")
+		e.str(*v.Filename)
+	}
+	if v.MediaType != nil {
+		e.key("media-type")
+		e.str(*v.MediaType)
+	}
+	e.key("value")
+	e.str(v.Value)
+	e.closeObject()
+}
+
+func decodeBackMatterResourceBase64(v jsontree.Value) BackMatterResourceBase64 {
+	var r BackMatterResourceBase64
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "filename":
+			x := readString(m.Value)
+			r.Filename = &x
+		case "media-type":
+			x := readString(m.Value)
+			r.MediaType = &x
+		case "value":
+			r.Value = readString(m.Value)
+		default:
+			panic(unknownKey("BackMatterResourceBase64", m.Key))
+		}
+	}
+	return r
+}
+
+func (v BackMatterResourceBase64) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeBackMatterResourceBase64(e, &v) })
 }
 
 type BackMatterResourceCitation struct {
@@ -261,10 +1750,89 @@ type BackMatterResourceCitation struct {
 	Links []Link     `json:"links,omitempty"`
 }
 
+func encodeBackMatterResourceCitation(e *encoder, v *BackMatterResourceCitation) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("text")
+	e.str(v.Text)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeBackMatterResourceCitation(v jsontree.Value) BackMatterResourceCitation {
+	var r BackMatterResourceCitation
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "text":
+			r.Text = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		default:
+			panic(unknownKey("BackMatterResourceCitation", m.Key))
+		}
+	}
+	return r
+}
+
+func (v BackMatterResourceCitation) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeBackMatterResourceCitation(e, &v) })
+}
+
 type BackMatterResourceRlink struct {
 	Href      string  `json:"href"`
 	MediaType *string `json:"media-type,omitempty"`
 	Hashes    []Hash  `json:"hashes,omitempty"`
+}
+
+func encodeBackMatterResourceRlink(e *encoder, v *BackMatterResourceRlink) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("href")
+	e.str(v.Href)
+	if v.MediaType != nil {
+		e.key("media-type")
+		e.str(*v.MediaType)
+	}
+	if len(v.Hashes) > 0 {
+		e.key("hashes")
+		encodeSlice(e, v.Hashes, func(e *encoder, x *Hash) { encodeHash(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeBackMatterResourceRlink(v jsontree.Value) BackMatterResourceRlink {
+	var r BackMatterResourceRlink
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "href":
+			r.Href = readString(m.Value)
+		case "media-type":
+			x := readString(m.Value)
+			r.MediaType = &x
+		case "hashes":
+			r.Hashes = readSlice(m.Value, func(v jsontree.Value) Hash { return decodeHash(v) })
+		default:
+			panic(unknownKey("BackMatterResourceRlink", m.Key))
+		}
+	}
+	return r
+}
+
+func (v BackMatterResourceRlink) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeBackMatterResourceRlink(e, &v) })
 }
 
 type ByComponent struct {
@@ -282,6 +1850,98 @@ type ByComponent struct {
 	Remarks              *string                `json:"remarks,omitempty"`
 }
 
+func encodeByComponent(e *encoder, v *ByComponent) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("component-uuid")
+	e.str(v.ComponentUuid)
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.SetParameters) > 0 {
+		e.key("set-parameters")
+		encodeSlice(e, v.SetParameters, func(e *encoder, x *SetParameter) { encodeSetParameter(e, x) })
+	}
+	if v.ImplementationStatus != nil {
+		e.key("implementation-status")
+		encodeImplementationStatus(e, v.ImplementationStatus)
+	}
+	if v.Export != nil {
+		e.key("export")
+		encodeByComponentExport(e, v.Export)
+	}
+	if len(v.Inherited) > 0 {
+		e.key("inherited")
+		encodeSlice(e, v.Inherited, func(e *encoder, x *ByComponentInherited) { encodeByComponentInherited(e, x) })
+	}
+	if len(v.Satisfied) > 0 {
+		e.key("satisfied")
+		encodeSlice(e, v.Satisfied, func(e *encoder, x *ByComponentSatisfied) { encodeByComponentSatisfied(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeByComponent(v jsontree.Value) ByComponent {
+	var r ByComponent
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "component-uuid":
+			r.ComponentUuid = readString(m.Value)
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "set-parameters":
+			r.SetParameters = readSlice(m.Value, func(v jsontree.Value) SetParameter { return decodeSetParameter(v) })
+		case "implementation-status":
+			x := decodeImplementationStatus(m.Value)
+			r.ImplementationStatus = &x
+		case "export":
+			x := decodeByComponentExport(m.Value)
+			r.Export = &x
+		case "inherited":
+			r.Inherited = readSlice(m.Value, func(v jsontree.Value) ByComponentInherited { return decodeByComponentInherited(v) })
+		case "satisfied":
+			r.Satisfied = readSlice(m.Value, func(v jsontree.Value) ByComponentSatisfied { return decodeByComponentSatisfied(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ByComponent", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ByComponent) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeByComponent(e, &v) })
+}
+
 type ByComponentExport struct {
 	Description      *string                           `json:"description,omitempty"`
 	Props            []Property                        `json:"props,omitempty"`
@@ -291,6 +1951,69 @@ type ByComponentExport struct {
 	Remarks          *string                           `json:"remarks,omitempty"`
 }
 
+func encodeByComponentExport(e *encoder, v *ByComponentExport) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Provided) > 0 {
+		e.key("provided")
+		encodeSlice(e, v.Provided, func(e *encoder, x *ByComponentExportProvided) { encodeByComponentExportProvided(e, x) })
+	}
+	if len(v.Responsibilities) > 0 {
+		e.key("responsibilities")
+		encodeSlice(e, v.Responsibilities, func(e *encoder, x *ByComponentExportResponsibility) { encodeByComponentExportResponsibility(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeByComponentExport(v jsontree.Value) ByComponentExport {
+	var r ByComponentExport
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "provided":
+			r.Provided = readSlice(m.Value, func(v jsontree.Value) ByComponentExportProvided { return decodeByComponentExportProvided(v) })
+		case "responsibilities":
+			r.Responsibilities = readSlice(m.Value, func(v jsontree.Value) ByComponentExportResponsibility {
+				return decodeByComponentExportResponsibility(v)
+			})
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ByComponentExport", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ByComponentExport) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeByComponentExport(e, &v) })
+}
+
 type ByComponentExportProvided struct {
 	Uuid             string            `json:"uuid"`
 	Description      string            `json:"description"`
@@ -298,6 +2021,62 @@ type ByComponentExportProvided struct {
 	Links            []Link            `json:"links,omitempty"`
 	ResponsibleRoles []ResponsibleRole `json:"responsible-roles,omitempty"`
 	Remarks          *string           `json:"remarks,omitempty"`
+}
+
+func encodeByComponentExportProvided(e *encoder, v *ByComponentExportProvided) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeByComponentExportProvided(v jsontree.Value) ByComponentExportProvided {
+	var r ByComponentExportProvided
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ByComponentExportProvided", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ByComponentExportProvided) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeByComponentExportProvided(e, &v) })
 }
 
 type ByComponentExportResponsibility struct {
@@ -310,6 +2089,69 @@ type ByComponentExportResponsibility struct {
 	Remarks          *string           `json:"remarks,omitempty"`
 }
 
+func encodeByComponentExportResponsibility(e *encoder, v *ByComponentExportResponsibility) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.ProvidedUuid != nil {
+		e.key("provided-uuid")
+		e.str(*v.ProvidedUuid)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeByComponentExportResponsibility(v jsontree.Value) ByComponentExportResponsibility {
+	var r ByComponentExportResponsibility
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "provided-uuid":
+			x := readString(m.Value)
+			r.ProvidedUuid = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ByComponentExportResponsibility", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ByComponentExportResponsibility) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeByComponentExportResponsibility(e, &v) })
+}
+
 type ByComponentInherited struct {
 	Uuid             string            `json:"uuid"`
 	ProvidedUuid     *string           `json:"provided-uuid,omitempty"`
@@ -317,6 +2159,62 @@ type ByComponentInherited struct {
 	Props            []Property        `json:"props,omitempty"`
 	Links            []Link            `json:"links,omitempty"`
 	ResponsibleRoles []ResponsibleRole `json:"responsible-roles,omitempty"`
+}
+
+func encodeByComponentInherited(e *encoder, v *ByComponentInherited) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.ProvidedUuid != nil {
+		e.key("provided-uuid")
+		e.str(*v.ProvidedUuid)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeByComponentInherited(v jsontree.Value) ByComponentInherited {
+	var r ByComponentInherited
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "provided-uuid":
+			x := readString(m.Value)
+			r.ProvidedUuid = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		default:
+			panic(unknownKey("ByComponentInherited", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ByComponentInherited) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeByComponentInherited(e, &v) })
 }
 
 type ByComponentSatisfied struct {
@@ -327,6 +2225,69 @@ type ByComponentSatisfied struct {
 	Links              []Link            `json:"links,omitempty"`
 	ResponsibleRoles   []ResponsibleRole `json:"responsible-roles,omitempty"`
 	Remarks            *string           `json:"remarks,omitempty"`
+}
+
+func encodeByComponentSatisfied(e *encoder, v *ByComponentSatisfied) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.ResponsibilityUuid != nil {
+		e.key("responsibility-uuid")
+		e.str(*v.ResponsibilityUuid)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeByComponentSatisfied(v jsontree.Value) ByComponentSatisfied {
+	var r ByComponentSatisfied
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "responsibility-uuid":
+			x := readString(m.Value)
+			r.ResponsibilityUuid = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ByComponentSatisfied", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ByComponentSatisfied) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeByComponentSatisfied(e, &v) })
 }
 
 type Capability struct {
@@ -340,6 +2301,76 @@ type Capability struct {
 	Remarks                *string                                    `json:"remarks,omitempty"`
 }
 
+func encodeCapability(e *encoder, v *Capability) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("name")
+	e.str(v.Name)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.IncorporatesComponents) > 0 {
+		e.key("incorporates-components")
+		encodeSlice(e, v.IncorporatesComponents, func(e *encoder, x *IncorporatesComponent) { encodeIncorporatesComponent(e, x) })
+	}
+	if len(v.ControlImplementations) > 0 {
+		e.key("control-implementations")
+		encodeSlice(e, v.ControlImplementations, func(e *encoder, x *ComponentDefinitionControlImplementation) {
+			encodeComponentDefinitionControlImplementation(e, x)
+		})
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeCapability(v jsontree.Value) Capability {
+	var r Capability
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "name":
+			r.Name = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "incorporates-components":
+			r.IncorporatesComponents = readSlice(m.Value, func(v jsontree.Value) IncorporatesComponent { return decodeIncorporatesComponent(v) })
+		case "control-implementations":
+			r.ControlImplementations = readSlice(m.Value, func(v jsontree.Value) ComponentDefinitionControlImplementation {
+				return decodeComponentDefinitionControlImplementation(v)
+			})
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Capability", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Capability) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeCapability(e, &v) })
+}
+
 type Catalog struct {
 	Uuid       string         `json:"uuid"`
 	Metadata   Metadata       `json:"metadata"`
@@ -349,9 +2380,112 @@ type Catalog struct {
 	BackMatter *BackMatter    `json:"back-matter,omitempty"`
 }
 
+func encodeCatalog(e *encoder, v *Catalog) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("metadata")
+	encodeMetadata(e, &v.Metadata)
+	if len(v.Params) > 0 {
+		e.key("params")
+		encodeSlice(e, v.Params, func(e *encoder, x *Parameter) { encodeParameter(e, *x) })
+	}
+	if len(v.Controls) > 0 {
+		e.key("controls")
+		encodeSlice(e, v.Controls, func(e *encoder, x *Control) { encodeControl(e, x) })
+	}
+	if len(v.Groups) > 0 {
+		e.key("groups")
+		encodeSlice(e, v.Groups, func(e *encoder, x *CatalogGroup) { encodeCatalogGroup(e, *x) })
+	}
+	if v.BackMatter != nil {
+		e.key("back-matter")
+		encodeBackMatter(e, v.BackMatter)
+	}
+	e.closeObject()
+}
+
+func decodeCatalog(v jsontree.Value) Catalog {
+	var r Catalog
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "metadata":
+			r.Metadata = decodeMetadata(m.Value)
+		case "params":
+			r.Params = readSlice(m.Value, func(v jsontree.Value) Parameter { return decodeParameter(v) })
+		case "controls":
+			r.Controls = readSlice(m.Value, func(v jsontree.Value) Control { return decodeControl(v) })
+		case "groups":
+			r.Groups = readSlice(m.Value, func(v jsontree.Value) CatalogGroup { return decodeCatalogGroup(v) })
+		case "back-matter":
+			x := decodeBackMatter(m.Value)
+			r.BackMatter = &x
+		default:
+			panic(unknownKey("Catalog", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Catalog) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeCatalog(e, &v) })
+}
+
 type CatalogDocument struct {
 	Schema  *string `json:"$schema,omitempty"`
 	Catalog Catalog `json:"catalog"`
+}
+
+func encodeCatalogDocument(e *encoder, v *CatalogDocument) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Schema != nil {
+		e.key("$schema")
+		e.str(*v.Schema)
+	}
+	e.key("catalog")
+	encodeCatalog(e, &v.Catalog)
+	e.closeObject()
+}
+
+func decodeCatalogDocument(v jsontree.Value) CatalogDocument {
+	var r CatalogDocument
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "$schema":
+			x := readString(m.Value)
+			r.Schema = &x
+		case "catalog":
+			r.Catalog = decodeCatalog(m.Value)
+		default:
+			panic(unknownKey("CatalogDocument", m.Key))
+		}
+	}
+	return r
+}
+
+func (v CatalogDocument) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeCatalogDocument(e, &v) })
+}
+
+func (v *CatalogDocument) UnmarshalJSON(data []byte) error {
+	doc, err := parseDocument(data)
+	if err != nil {
+		return err
+	}
+	d, ok := doc.(*CatalogDocument)
+	if !ok {
+		return oscalerr.NewDocumentTypeMismatch("catalog")
+	}
+	*v = *d
+	return nil
 }
 
 type CatalogGroup interface{ isCatalogGroup() }
@@ -359,6 +2493,39 @@ type CatalogGroup interface{ isCatalogGroup() }
 func (*CatalogGroupWithControls) isCatalogGroup() {}
 
 func (*CatalogGroupWithGroups) isCatalogGroup() {}
+
+func decodeCatalogGroup(v jsontree.Value) CatalogGroup {
+	o := readObject(v)
+	if hasMember(o, "controls") {
+		x := decodeCatalogGroupWithControls(v)
+		return &x
+	}
+	if hasMember(o, "groups") {
+		x := decodeCatalogGroupWithGroups(v)
+		return &x
+	}
+	x := decodeCatalogGroupWithControls(v)
+	return &x
+}
+
+func encodeCatalogGroup(e *encoder, v CatalogGroup) {
+	switch x := v.(type) {
+	case *CatalogGroupWithControls:
+		if x == nil {
+			e.badUnion("CatalogGroup", nil)
+			return
+		}
+		encodeCatalogGroupWithControls(e, x)
+	case *CatalogGroupWithGroups:
+		if x == nil {
+			e.badUnion("CatalogGroup", nil)
+			return
+		}
+		encodeCatalogGroupWithGroups(e, x)
+	default:
+		e.badUnion("CatalogGroup", v)
+	}
+}
 
 type CatalogGroupWithControls struct {
 	Id       *string     `json:"id,omitempty"`
@@ -369,6 +2536,77 @@ type CatalogGroupWithControls struct {
 	Links    []Link      `json:"links,omitempty"`
 	Parts    []Part      `json:"parts,omitempty"`
 	Controls []Control   `json:"controls,omitempty"`
+}
+
+func encodeCatalogGroupWithControls(e *encoder, v *CatalogGroupWithControls) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Id != nil {
+		e.key("id")
+		e.str(*v.Id)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	e.key("title")
+	e.str(v.Title)
+	if len(v.Params) > 0 {
+		e.key("params")
+		encodeSlice(e, v.Params, func(e *encoder, x *Parameter) { encodeParameter(e, *x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Parts) > 0 {
+		e.key("parts")
+		encodeSlice(e, v.Parts, func(e *encoder, x *Part) { encodePart(e, x) })
+	}
+	if len(v.Controls) > 0 {
+		e.key("controls")
+		encodeSlice(e, v.Controls, func(e *encoder, x *Control) { encodeControl(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeCatalogGroupWithControls(v jsontree.Value) CatalogGroupWithControls {
+	var r CatalogGroupWithControls
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "id":
+			x := readString(m.Value)
+			r.Id = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "title":
+			r.Title = readString(m.Value)
+		case "params":
+			r.Params = readSlice(m.Value, func(v jsontree.Value) Parameter { return decodeParameter(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) Part { return decodePart(v) })
+		case "controls":
+			r.Controls = readSlice(m.Value, func(v jsontree.Value) Control { return decodeControl(v) })
+		default:
+			panic(unknownKey("CatalogGroupWithControls", m.Key))
+		}
+	}
+	return r
+}
+
+func (v CatalogGroupWithControls) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeCatalogGroupWithControls(e, &v) })
 }
 
 type CatalogGroupWithGroups struct {
@@ -382,11 +2620,125 @@ type CatalogGroupWithGroups struct {
 	Groups []CatalogGroup `json:"groups,omitempty"`
 }
 
+func encodeCatalogGroupWithGroups(e *encoder, v *CatalogGroupWithGroups) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Id != nil {
+		e.key("id")
+		e.str(*v.Id)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	e.key("title")
+	e.str(v.Title)
+	if len(v.Params) > 0 {
+		e.key("params")
+		encodeSlice(e, v.Params, func(e *encoder, x *Parameter) { encodeParameter(e, *x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Parts) > 0 {
+		e.key("parts")
+		encodeSlice(e, v.Parts, func(e *encoder, x *Part) { encodePart(e, x) })
+	}
+	if len(v.Groups) > 0 {
+		e.key("groups")
+		encodeSlice(e, v.Groups, func(e *encoder, x *CatalogGroup) { encodeCatalogGroup(e, *x) })
+	}
+	e.closeObject()
+}
+
+func decodeCatalogGroupWithGroups(v jsontree.Value) CatalogGroupWithGroups {
+	var r CatalogGroupWithGroups
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "id":
+			x := readString(m.Value)
+			r.Id = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "title":
+			r.Title = readString(m.Value)
+		case "params":
+			r.Params = readSlice(m.Value, func(v jsontree.Value) Parameter { return decodeParameter(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) Part { return decodePart(v) })
+		case "groups":
+			r.Groups = readSlice(m.Value, func(v jsontree.Value) CatalogGroup { return decodeCatalogGroup(v) })
+		default:
+			panic(unknownKey("CatalogGroupWithGroups", m.Key))
+		}
+	}
+	return r
+}
+
+func (v CatalogGroupWithGroups) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeCatalogGroupWithGroups(e, &v) })
+}
+
 type Characterization struct {
 	Props  []Property              `json:"props,omitempty"`
 	Links  []Link                  `json:"links,omitempty"`
 	Origin Origin                  `json:"origin"`
 	Facets []CharacterizationFacet `json:"facets"`
+}
+
+func encodeCharacterization(e *encoder, v *Characterization) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("origin")
+	encodeOrigin(e, &v.Origin)
+	e.key("facets")
+	encodeSlice(e, v.Facets, func(e *encoder, x *CharacterizationFacet) { encodeCharacterizationFacet(e, x) })
+	e.closeObject()
+}
+
+func decodeCharacterization(v jsontree.Value) Characterization {
+	var r Characterization
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "origin":
+			r.Origin = decodeOrigin(m.Value)
+		case "facets":
+			r.Facets = readSlice(m.Value, func(v jsontree.Value) CharacterizationFacet { return decodeCharacterizationFacet(v) })
+		default:
+			panic(unknownKey("Characterization", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Characterization) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeCharacterization(e, &v) })
 }
 
 type CharacterizationFacet struct {
@@ -396,6 +2748,60 @@ type CharacterizationFacet struct {
 	Props   []Property                  `json:"props,omitempty"`
 	Links   []Link                      `json:"links,omitempty"`
 	Remarks *string                     `json:"remarks,omitempty"`
+}
+
+func encodeCharacterizationFacet(e *encoder, v *CharacterizationFacet) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("name")
+	e.str(v.Name)
+	e.key("system")
+	e.str(string(v.System))
+	e.key("value")
+	e.str(v.Value)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeCharacterizationFacet(v jsontree.Value) CharacterizationFacet {
+	var r CharacterizationFacet
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "name":
+			r.Name = readString(m.Value)
+		case "system":
+			r.System = CharacterizationFacetSystem(readString(m.Value))
+		case "value":
+			r.Value = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("CharacterizationFacet", m.Key))
+		}
+	}
+	return r
+}
+
+func (v CharacterizationFacet) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeCharacterizationFacet(e, &v) })
 }
 
 type CharacterizationFacetSystem string
@@ -421,6 +2827,62 @@ type ComponentDefinition struct {
 	BackMatter                 *BackMatter                 `json:"back-matter,omitempty"`
 }
 
+func encodeComponentDefinition(e *encoder, v *ComponentDefinition) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("metadata")
+	encodeMetadata(e, &v.Metadata)
+	if len(v.ImportComponentDefinitions) > 0 {
+		e.key("import-component-definitions")
+		encodeSlice(e, v.ImportComponentDefinitions, func(e *encoder, x *ImportComponentDefinition) { encodeImportComponentDefinition(e, x) })
+	}
+	if len(v.Components) > 0 {
+		e.key("components")
+		encodeSlice(e, v.Components, func(e *encoder, x *DefinedComponent) { encodeDefinedComponent(e, x) })
+	}
+	if len(v.Capabilities) > 0 {
+		e.key("capabilities")
+		encodeSlice(e, v.Capabilities, func(e *encoder, x *Capability) { encodeCapability(e, x) })
+	}
+	if v.BackMatter != nil {
+		e.key("back-matter")
+		encodeBackMatter(e, v.BackMatter)
+	}
+	e.closeObject()
+}
+
+func decodeComponentDefinition(v jsontree.Value) ComponentDefinition {
+	var r ComponentDefinition
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "metadata":
+			r.Metadata = decodeMetadata(m.Value)
+		case "import-component-definitions":
+			r.ImportComponentDefinitions = readSlice(m.Value, func(v jsontree.Value) ImportComponentDefinition { return decodeImportComponentDefinition(v) })
+		case "components":
+			r.Components = readSlice(m.Value, func(v jsontree.Value) DefinedComponent { return decodeDefinedComponent(v) })
+		case "capabilities":
+			r.Capabilities = readSlice(m.Value, func(v jsontree.Value) Capability { return decodeCapability(v) })
+		case "back-matter":
+			x := decodeBackMatter(m.Value)
+			r.BackMatter = &x
+		default:
+			panic(unknownKey("ComponentDefinition", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ComponentDefinition) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeComponentDefinition(e, &v) })
+}
+
 type ComponentDefinitionControlImplementation struct {
 	Uuid                    string                                      `json:"uuid"`
 	Source                  string                                      `json:"source"`
@@ -431,9 +2893,117 @@ type ComponentDefinitionControlImplementation struct {
 	ImplementedRequirements []ComponentDefinitionImplementedRequirement `json:"implemented-requirements"`
 }
 
+func encodeComponentDefinitionControlImplementation(e *encoder, v *ComponentDefinitionControlImplementation) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("source")
+	e.str(v.Source)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.SetParameters) > 0 {
+		e.key("set-parameters")
+		encodeSlice(e, v.SetParameters, func(e *encoder, x *SetParameter) { encodeSetParameter(e, x) })
+	}
+	e.key("implemented-requirements")
+	encodeSlice(e, v.ImplementedRequirements, func(e *encoder, x *ComponentDefinitionImplementedRequirement) {
+		encodeComponentDefinitionImplementedRequirement(e, x)
+	})
+	e.closeObject()
+}
+
+func decodeComponentDefinitionControlImplementation(v jsontree.Value) ComponentDefinitionControlImplementation {
+	var r ComponentDefinitionControlImplementation
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "source":
+			r.Source = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "set-parameters":
+			r.SetParameters = readSlice(m.Value, func(v jsontree.Value) SetParameter { return decodeSetParameter(v) })
+		case "implemented-requirements":
+			r.ImplementedRequirements = readSlice(m.Value, func(v jsontree.Value) ComponentDefinitionImplementedRequirement {
+				return decodeComponentDefinitionImplementedRequirement(v)
+			})
+		default:
+			panic(unknownKey("ComponentDefinitionControlImplementation", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ComponentDefinitionControlImplementation) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeComponentDefinitionControlImplementation(e, &v) })
+}
+
 type ComponentDefinitionDocument struct {
 	Schema              *string             `json:"$schema,omitempty"`
 	ComponentDefinition ComponentDefinition `json:"component-definition"`
+}
+
+func encodeComponentDefinitionDocument(e *encoder, v *ComponentDefinitionDocument) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Schema != nil {
+		e.key("$schema")
+		e.str(*v.Schema)
+	}
+	e.key("component-definition")
+	encodeComponentDefinition(e, &v.ComponentDefinition)
+	e.closeObject()
+}
+
+func decodeComponentDefinitionDocument(v jsontree.Value) ComponentDefinitionDocument {
+	var r ComponentDefinitionDocument
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "$schema":
+			x := readString(m.Value)
+			r.Schema = &x
+		case "component-definition":
+			r.ComponentDefinition = decodeComponentDefinition(m.Value)
+		default:
+			panic(unknownKey("ComponentDefinitionDocument", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ComponentDefinitionDocument) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeComponentDefinitionDocument(e, &v) })
+}
+
+func (v *ComponentDefinitionDocument) UnmarshalJSON(data []byte) error {
+	doc, err := parseDocument(data)
+	if err != nil {
+		return err
+	}
+	d, ok := doc.(*ComponentDefinitionDocument)
+	if !ok {
+		return oscalerr.NewDocumentTypeMismatch("component-definition")
+	}
+	*v = *d
+	return nil
 }
 
 type ComponentDefinitionImplementedRequirement struct {
@@ -448,6 +3018,78 @@ type ComponentDefinitionImplementedRequirement struct {
 	Remarks          *string                        `json:"remarks,omitempty"`
 }
 
+func encodeComponentDefinitionImplementedRequirement(e *encoder, v *ComponentDefinitionImplementedRequirement) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("control-id")
+	e.str(v.ControlId)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.SetParameters) > 0 {
+		e.key("set-parameters")
+		encodeSlice(e, v.SetParameters, func(e *encoder, x *SetParameter) { encodeSetParameter(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if len(v.Statements) > 0 {
+		e.key("statements")
+		encodeSlice(e, v.Statements, func(e *encoder, x *ComponentDefinitionStatement) { encodeComponentDefinitionStatement(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeComponentDefinitionImplementedRequirement(v jsontree.Value) ComponentDefinitionImplementedRequirement {
+	var r ComponentDefinitionImplementedRequirement
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "control-id":
+			r.ControlId = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "set-parameters":
+			r.SetParameters = readSlice(m.Value, func(v jsontree.Value) SetParameter { return decodeSetParameter(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "statements":
+			r.Statements = readSlice(m.Value, func(v jsontree.Value) ComponentDefinitionStatement { return decodeComponentDefinitionStatement(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ComponentDefinitionImplementedRequirement", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ComponentDefinitionImplementedRequirement) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeComponentDefinitionImplementedRequirement(e, &v) })
+}
+
 type ComponentDefinitionStatement struct {
 	StatementId      string            `json:"statement-id"`
 	Uuid             string            `json:"uuid"`
@@ -458,18 +3100,170 @@ type ComponentDefinitionStatement struct {
 	Remarks          *string           `json:"remarks,omitempty"`
 }
 
+func encodeComponentDefinitionStatement(e *encoder, v *ComponentDefinitionStatement) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("statement-id")
+	e.str(v.StatementId)
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeComponentDefinitionStatement(v jsontree.Value) ComponentDefinitionStatement {
+	var r ComponentDefinitionStatement
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "statement-id":
+			r.StatementId = readString(m.Value)
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ComponentDefinitionStatement", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ComponentDefinitionStatement) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeComponentDefinitionStatement(e, &v) })
+}
+
 type ConfidenceScore interface{ isConfidenceScore() }
 
 func (*ConfidenceScoreWithCategory) isConfidenceScore() {}
 
 func (*ConfidenceScoreWithPercentage) isConfidenceScore() {}
 
+func decodeConfidenceScore(v jsontree.Value) ConfidenceScore {
+	o := readObject(v)
+	if hasMember(o, "category") {
+		x := decodeConfidenceScoreWithCategory(v)
+		return &x
+	}
+	if hasMember(o, "percentage") {
+		x := decodeConfidenceScoreWithPercentage(v)
+		return &x
+	}
+	x := decodeConfidenceScoreWithCategory(v)
+	return &x
+}
+
+func encodeConfidenceScore(e *encoder, v ConfidenceScore) {
+	switch x := v.(type) {
+	case *ConfidenceScoreWithCategory:
+		if x == nil {
+			e.badUnion("ConfidenceScore", nil)
+			return
+		}
+		encodeConfidenceScoreWithCategory(e, x)
+	case *ConfidenceScoreWithPercentage:
+		if x == nil {
+			e.badUnion("ConfidenceScore", nil)
+			return
+		}
+		encodeConfidenceScoreWithPercentage(e, x)
+	default:
+		e.badUnion("ConfidenceScore", v)
+	}
+}
+
 type ConfidenceScoreWithCategory struct {
 	Category *string `json:"category,omitempty"`
 }
 
+func encodeConfidenceScoreWithCategory(e *encoder, v *ConfidenceScoreWithCategory) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Category != nil {
+		e.key("category")
+		e.str(*v.Category)
+	}
+	e.closeObject()
+}
+
+func decodeConfidenceScoreWithCategory(v jsontree.Value) ConfidenceScoreWithCategory {
+	var r ConfidenceScoreWithCategory
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "category":
+			x := readString(m.Value)
+			r.Category = &x
+		default:
+			panic(unknownKey("ConfidenceScoreWithCategory", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ConfidenceScoreWithCategory) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeConfidenceScoreWithCategory(e, &v) })
+}
+
 type ConfidenceScoreWithPercentage struct {
 	Percentage json.Number `json:"percentage,omitempty"`
+}
+
+func encodeConfidenceScoreWithPercentage(e *encoder, v *ConfidenceScoreWithPercentage) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Percentage != "" {
+		e.key("percentage")
+		e.num(string(v.Percentage))
+	}
+	e.closeObject()
+}
+
+func decodeConfidenceScoreWithPercentage(v jsontree.Value) ConfidenceScoreWithPercentage {
+	var r ConfidenceScoreWithPercentage
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "percentage":
+			r.Percentage = readNumber(m.Value)
+		default:
+			panic(unknownKey("ConfidenceScoreWithPercentage", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ConfidenceScoreWithPercentage) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeConfidenceScoreWithPercentage(e, &v) })
 }
 
 type Control struct {
@@ -483,10 +3277,120 @@ type Control struct {
 	Controls []Control   `json:"controls,omitempty"`
 }
 
+func encodeControl(e *encoder, v *Control) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("id")
+	e.str(v.Id)
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	e.key("title")
+	e.str(v.Title)
+	if len(v.Params) > 0 {
+		e.key("params")
+		encodeSlice(e, v.Params, func(e *encoder, x *Parameter) { encodeParameter(e, *x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Parts) > 0 {
+		e.key("parts")
+		encodeSlice(e, v.Parts, func(e *encoder, x *Part) { encodePart(e, x) })
+	}
+	if len(v.Controls) > 0 {
+		e.key("controls")
+		encodeSlice(e, v.Controls, func(e *encoder, x *Control) { encodeControl(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeControl(v jsontree.Value) Control {
+	var r Control
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "id":
+			r.Id = readString(m.Value)
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "title":
+			r.Title = readString(m.Value)
+		case "params":
+			r.Params = readSlice(m.Value, func(v jsontree.Value) Parameter { return decodeParameter(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) Part { return decodePart(v) })
+		case "controls":
+			r.Controls = readSlice(m.Value, func(v jsontree.Value) Control { return decodeControl(v) })
+		default:
+			panic(unknownKey("Control", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Control) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeControl(e, &v) })
+}
+
 type ControlCommonSelectControlById struct {
 	WithChildControls *ControlCommonSelectControlByIdChildControls `json:"with-child-controls,omitempty"`
 	WithIds           []string                                     `json:"with-ids,omitempty"`
 	Matching          []Matching                                   `json:"matching,omitempty"`
+}
+
+func encodeControlCommonSelectControlById(e *encoder, v *ControlCommonSelectControlById) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.WithChildControls != nil {
+		e.key("with-child-controls")
+		e.str(string(*v.WithChildControls))
+	}
+	if len(v.WithIds) > 0 {
+		e.key("with-ids")
+		encodeSlice(e, v.WithIds, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if len(v.Matching) > 0 {
+		e.key("matching")
+		encodeSlice(e, v.Matching, func(e *encoder, x *Matching) { encodeMatching(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeControlCommonSelectControlById(v jsontree.Value) ControlCommonSelectControlById {
+	var r ControlCommonSelectControlById
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "with-child-controls":
+			x := ControlCommonSelectControlByIdChildControls(readString(m.Value))
+			r.WithChildControls = &x
+		case "with-ids":
+			r.WithIds = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "matching":
+			r.Matching = readSlice(m.Value, func(v jsontree.Value) Matching { return decodeMatching(v) })
+		default:
+			panic(unknownKey("ControlCommonSelectControlById", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ControlCommonSelectControlById) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeControlCommonSelectControlById(e, &v) })
 }
 
 type ControlCommonSelectControlByIdChildControls string
@@ -502,6 +3406,39 @@ func (*ControlObjectiveSelectionWithIncludeAll) isControlObjectiveSelection() {}
 
 func (*ControlObjectiveSelectionWithIncludeObjectives) isControlObjectiveSelection() {}
 
+func decodeControlObjectiveSelection(v jsontree.Value) ControlObjectiveSelection {
+	o := readObject(v)
+	if hasMember(o, "include-all") {
+		x := decodeControlObjectiveSelectionWithIncludeAll(v)
+		return &x
+	}
+	if hasMember(o, "include-objectives") {
+		x := decodeControlObjectiveSelectionWithIncludeObjectives(v)
+		return &x
+	}
+	x := decodeControlObjectiveSelectionWithIncludeAll(v)
+	return &x
+}
+
+func encodeControlObjectiveSelection(e *encoder, v ControlObjectiveSelection) {
+	switch x := v.(type) {
+	case *ControlObjectiveSelectionWithIncludeAll:
+		if x == nil {
+			e.badUnion("ControlObjectiveSelection", nil)
+			return
+		}
+		encodeControlObjectiveSelectionWithIncludeAll(e, x)
+	case *ControlObjectiveSelectionWithIncludeObjectives:
+		if x == nil {
+			e.badUnion("ControlObjectiveSelection", nil)
+			return
+		}
+		encodeControlObjectiveSelectionWithIncludeObjectives(e, x)
+	default:
+		e.badUnion("ControlObjectiveSelection", v)
+	}
+}
+
 type ControlObjectiveSelectionWithIncludeAll struct {
 	Description       *string               `json:"description,omitempty"`
 	Props             []Property            `json:"props,omitempty"`
@@ -509,6 +3446,65 @@ type ControlObjectiveSelectionWithIncludeAll struct {
 	IncludeAll        IncludeAll            `json:"include-all"`
 	ExcludeObjectives []SelectObjectiveById `json:"exclude-objectives,omitempty"`
 	Remarks           *string               `json:"remarks,omitempty"`
+}
+
+func encodeControlObjectiveSelectionWithIncludeAll(e *encoder, v *ControlObjectiveSelectionWithIncludeAll) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("include-all")
+	encodeIncludeAll(e, &v.IncludeAll)
+	if len(v.ExcludeObjectives) > 0 {
+		e.key("exclude-objectives")
+		encodeSlice(e, v.ExcludeObjectives, func(e *encoder, x *SelectObjectiveById) { encodeSelectObjectiveById(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeControlObjectiveSelectionWithIncludeAll(v jsontree.Value) ControlObjectiveSelectionWithIncludeAll {
+	var r ControlObjectiveSelectionWithIncludeAll
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "include-all":
+			r.IncludeAll = decodeIncludeAll(m.Value)
+		case "exclude-objectives":
+			r.ExcludeObjectives = readSlice(m.Value, func(v jsontree.Value) SelectObjectiveById { return decodeSelectObjectiveById(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ControlObjectiveSelectionWithIncludeAll", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ControlObjectiveSelectionWithIncludeAll) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeControlObjectiveSelectionWithIncludeAll(e, &v) })
 }
 
 type ControlObjectiveSelectionWithIncludeObjectives struct {
@@ -520,11 +3516,103 @@ type ControlObjectiveSelectionWithIncludeObjectives struct {
 	Remarks           *string               `json:"remarks,omitempty"`
 }
 
+func encodeControlObjectiveSelectionWithIncludeObjectives(e *encoder, v *ControlObjectiveSelectionWithIncludeObjectives) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("include-objectives")
+	encodeSlice(e, v.IncludeObjectives, func(e *encoder, x *SelectObjectiveById) { encodeSelectObjectiveById(e, x) })
+	if len(v.ExcludeObjectives) > 0 {
+		e.key("exclude-objectives")
+		encodeSlice(e, v.ExcludeObjectives, func(e *encoder, x *SelectObjectiveById) { encodeSelectObjectiveById(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeControlObjectiveSelectionWithIncludeObjectives(v jsontree.Value) ControlObjectiveSelectionWithIncludeObjectives {
+	var r ControlObjectiveSelectionWithIncludeObjectives
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "include-objectives":
+			r.IncludeObjectives = readSlice(m.Value, func(v jsontree.Value) SelectObjectiveById { return decodeSelectObjectiveById(v) })
+		case "exclude-objectives":
+			r.ExcludeObjectives = readSlice(m.Value, func(v jsontree.Value) SelectObjectiveById { return decodeSelectObjectiveById(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ControlObjectiveSelectionWithIncludeObjectives", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ControlObjectiveSelectionWithIncludeObjectives) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeControlObjectiveSelectionWithIncludeObjectives(e, &v) })
+}
+
 type ControlSelection interface{ isControlSelection() }
 
 func (*ControlSelectionWithIncludeAll) isControlSelection() {}
 
 func (*ControlSelectionWithIncludeControls) isControlSelection() {}
+
+func decodeControlSelection(v jsontree.Value) ControlSelection {
+	o := readObject(v)
+	if hasMember(o, "include-all") {
+		x := decodeControlSelectionWithIncludeAll(v)
+		return &x
+	}
+	if hasMember(o, "include-controls") {
+		x := decodeControlSelectionWithIncludeControls(v)
+		return &x
+	}
+	x := decodeControlSelectionWithIncludeAll(v)
+	return &x
+}
+
+func encodeControlSelection(e *encoder, v ControlSelection) {
+	switch x := v.(type) {
+	case *ControlSelectionWithIncludeAll:
+		if x == nil {
+			e.badUnion("ControlSelection", nil)
+			return
+		}
+		encodeControlSelectionWithIncludeAll(e, x)
+	case *ControlSelectionWithIncludeControls:
+		if x == nil {
+			e.badUnion("ControlSelection", nil)
+			return
+		}
+		encodeControlSelectionWithIncludeControls(e, x)
+	default:
+		e.badUnion("ControlSelection", v)
+	}
+}
 
 type ControlSelectionWithIncludeAll struct {
 	Description     *string                             `json:"description,omitempty"`
@@ -533,6 +3621,67 @@ type ControlSelectionWithIncludeAll struct {
 	IncludeAll      IncludeAll                          `json:"include-all"`
 	ExcludeControls []AssessmentCommonSelectControlById `json:"exclude-controls,omitempty"`
 	Remarks         *string                             `json:"remarks,omitempty"`
+}
+
+func encodeControlSelectionWithIncludeAll(e *encoder, v *ControlSelectionWithIncludeAll) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("include-all")
+	encodeIncludeAll(e, &v.IncludeAll)
+	if len(v.ExcludeControls) > 0 {
+		e.key("exclude-controls")
+		encodeSlice(e, v.ExcludeControls, func(e *encoder, x *AssessmentCommonSelectControlById) { encodeAssessmentCommonSelectControlById(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeControlSelectionWithIncludeAll(v jsontree.Value) ControlSelectionWithIncludeAll {
+	var r ControlSelectionWithIncludeAll
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "include-all":
+			r.IncludeAll = decodeIncludeAll(m.Value)
+		case "exclude-controls":
+			r.ExcludeControls = readSlice(m.Value, func(v jsontree.Value) AssessmentCommonSelectControlById {
+				return decodeAssessmentCommonSelectControlById(v)
+			})
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ControlSelectionWithIncludeAll", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ControlSelectionWithIncludeAll) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeControlSelectionWithIncludeAll(e, &v) })
 }
 
 type ControlSelectionWithIncludeControls struct {
@@ -544,9 +3693,106 @@ type ControlSelectionWithIncludeControls struct {
 	Remarks         *string                             `json:"remarks,omitempty"`
 }
 
+func encodeControlSelectionWithIncludeControls(e *encoder, v *ControlSelectionWithIncludeControls) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("include-controls")
+	encodeSlice(e, v.IncludeControls, func(e *encoder, x *AssessmentCommonSelectControlById) { encodeAssessmentCommonSelectControlById(e, x) })
+	if len(v.ExcludeControls) > 0 {
+		e.key("exclude-controls")
+		encodeSlice(e, v.ExcludeControls, func(e *encoder, x *AssessmentCommonSelectControlById) { encodeAssessmentCommonSelectControlById(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeControlSelectionWithIncludeControls(v jsontree.Value) ControlSelectionWithIncludeControls {
+	var r ControlSelectionWithIncludeControls
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "include-controls":
+			r.IncludeControls = readSlice(m.Value, func(v jsontree.Value) AssessmentCommonSelectControlById {
+				return decodeAssessmentCommonSelectControlById(v)
+			})
+		case "exclude-controls":
+			r.ExcludeControls = readSlice(m.Value, func(v jsontree.Value) AssessmentCommonSelectControlById {
+				return decodeAssessmentCommonSelectControlById(v)
+			})
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ControlSelectionWithIncludeControls", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ControlSelectionWithIncludeControls) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeControlSelectionWithIncludeControls(e, &v) })
+}
+
 type Coverage struct {
 	GenerationMethod *CoverageGenerationMethod `json:"generation-method,omitempty"`
 	TargetCoverage   json.Number               `json:"target-coverage"`
+}
+
+func encodeCoverage(e *encoder, v *Coverage) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.GenerationMethod != nil {
+		e.key("generation-method")
+		e.str(string(*v.GenerationMethod))
+	}
+	e.key("target-coverage")
+	e.num(string(v.TargetCoverage))
+	e.closeObject()
+}
+
+func decodeCoverage(v jsontree.Value) Coverage {
+	var r Coverage
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "generation-method":
+			x := CoverageGenerationMethod(readString(m.Value))
+			r.GenerationMethod = &x
+		case "target-coverage":
+			r.TargetCoverage = readNumber(m.Value)
+		default:
+			panic(unknownKey("Coverage", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Coverage) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeCoverage(e, &v) })
 }
 
 type CoverageGenerationMethod string
@@ -563,6 +3809,58 @@ type DataFlow struct {
 	Remarks     *string    `json:"remarks,omitempty"`
 }
 
+func encodeDataFlow(e *encoder, v *DataFlow) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Diagrams) > 0 {
+		e.key("diagrams")
+		encodeSlice(e, v.Diagrams, func(e *encoder, x *Diagram) { encodeDiagram(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeDataFlow(v jsontree.Value) DataFlow {
+	var r DataFlow
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "diagrams":
+			r.Diagrams = readSlice(m.Value, func(v jsontree.Value) Diagram { return decodeDiagram(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("DataFlow", m.Key))
+		}
+	}
+	return r
+}
+
+func (v DataFlow) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeDataFlow(e, &v) })
+}
+
 type DefinedComponent struct {
 	Uuid                   string                                     `json:"uuid"`
 	Type                   DefinedComponentType                       `json:"type"`
@@ -575,6 +3873,93 @@ type DefinedComponent struct {
 	Protocols              []Protocol                                 `json:"protocols,omitempty"`
 	ControlImplementations []ComponentDefinitionControlImplementation `json:"control-implementations,omitempty"`
 	Remarks                *string                                    `json:"remarks,omitempty"`
+}
+
+func encodeDefinedComponent(e *encoder, v *DefinedComponent) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("type")
+	e.str(string(v.Type))
+	e.key("title")
+	e.str(v.Title)
+	e.key("description")
+	e.str(v.Description)
+	if v.Purpose != nil {
+		e.key("purpose")
+		e.str(*v.Purpose)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if len(v.Protocols) > 0 {
+		e.key("protocols")
+		encodeSlice(e, v.Protocols, func(e *encoder, x *Protocol) { encodeProtocol(e, x) })
+	}
+	if len(v.ControlImplementations) > 0 {
+		e.key("control-implementations")
+		encodeSlice(e, v.ControlImplementations, func(e *encoder, x *ComponentDefinitionControlImplementation) {
+			encodeComponentDefinitionControlImplementation(e, x)
+		})
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeDefinedComponent(v jsontree.Value) DefinedComponent {
+	var r DefinedComponent
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "type":
+			r.Type = DefinedComponentType(readString(m.Value))
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "purpose":
+			x := readString(m.Value)
+			r.Purpose = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "protocols":
+			r.Protocols = readSlice(m.Value, func(v jsontree.Value) Protocol { return decodeProtocol(v) })
+		case "control-implementations":
+			r.ControlImplementations = readSlice(m.Value, func(v jsontree.Value) ComponentDefinitionControlImplementation {
+				return decodeComponentDefinitionControlImplementation(v)
+			})
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("DefinedComponent", m.Key))
+		}
+	}
+	return r
+}
+
+func (v DefinedComponent) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeDefinedComponent(e, &v) })
 }
 
 type DefinedComponentType string
@@ -606,9 +3991,103 @@ type Diagram struct {
 	Remarks     *string    `json:"remarks,omitempty"`
 }
 
+func encodeDiagram(e *encoder, v *Diagram) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Caption != nil {
+		e.key("caption")
+		e.str(*v.Caption)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeDiagram(v jsontree.Value) Diagram {
+	var r Diagram
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "caption":
+			x := readString(m.Value)
+			r.Caption = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Diagram", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Diagram) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeDiagram(e, &v) })
+}
+
 type DocumentId struct {
 	Scheme     *DocumentIdScheme `json:"scheme,omitempty"`
 	Identifier string            `json:"identifier"`
+}
+
+func encodeDocumentId(e *encoder, v *DocumentId) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Scheme != nil {
+		e.key("scheme")
+		e.str(string(*v.Scheme))
+	}
+	e.key("identifier")
+	e.str(v.Identifier)
+	e.closeObject()
+}
+
+func decodeDocumentId(v jsontree.Value) DocumentId {
+	var r DocumentId
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "scheme":
+			x := DocumentIdScheme(readString(m.Value))
+			r.Scheme = &x
+		case "identifier":
+			r.Identifier = readString(m.Value)
+		default:
+			panic(unknownKey("DocumentId", m.Key))
+		}
+	}
+	return r
+}
+
+func (v DocumentId) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeDocumentId(e, &v) })
 }
 
 type DocumentIdScheme string
@@ -631,6 +4110,89 @@ type Finding struct {
 	Remarks                     *string              `json:"remarks,omitempty"`
 }
 
+func encodeFinding(e *encoder, v *Finding) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("title")
+	e.str(v.Title)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Origins) > 0 {
+		e.key("origins")
+		encodeSlice(e, v.Origins, func(e *encoder, x *Origin) { encodeOrigin(e, x) })
+	}
+	e.key("target")
+	encodeFindingTarget(e, &v.Target)
+	if v.ImplementationStatementUuid != nil {
+		e.key("implementation-statement-uuid")
+		e.str(*v.ImplementationStatementUuid)
+	}
+	if len(v.RelatedObservations) > 0 {
+		e.key("related-observations")
+		encodeSlice(e, v.RelatedObservations, func(e *encoder, x *RelatedObservation) { encodeRelatedObservation(e, x) })
+	}
+	if len(v.RelatedRisks) > 0 {
+		e.key("related-risks")
+		encodeSlice(e, v.RelatedRisks, func(e *encoder, x *AssociatedRisk) { encodeAssociatedRisk(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeFinding(v jsontree.Value) Finding {
+	var r Finding
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "origins":
+			r.Origins = readSlice(m.Value, func(v jsontree.Value) Origin { return decodeOrigin(v) })
+		case "target":
+			r.Target = decodeFindingTarget(m.Value)
+		case "implementation-statement-uuid":
+			x := readString(m.Value)
+			r.ImplementationStatementUuid = &x
+		case "related-observations":
+			r.RelatedObservations = readSlice(m.Value, func(v jsontree.Value) RelatedObservation { return decodeRelatedObservation(v) })
+		case "related-risks":
+			r.RelatedRisks = readSlice(m.Value, func(v jsontree.Value) AssociatedRisk { return decodeAssociatedRisk(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Finding", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Finding) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeFinding(e, &v) })
+}
+
 type FindingTarget struct {
 	Type                 FindingTargetType     `json:"type"`
 	TargetId             string                `json:"target-id"`
@@ -643,10 +4205,126 @@ type FindingTarget struct {
 	Remarks              *string               `json:"remarks,omitempty"`
 }
 
+func encodeFindingTarget(e *encoder, v *FindingTarget) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("type")
+	e.str(string(v.Type))
+	e.key("target-id")
+	e.str(v.TargetId)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("status")
+	encodeFindingTargetStatus(e, &v.Status)
+	if v.ImplementationStatus != nil {
+		e.key("implementation-status")
+		encodeImplementationStatus(e, v.ImplementationStatus)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeFindingTarget(v jsontree.Value) FindingTarget {
+	var r FindingTarget
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "type":
+			r.Type = FindingTargetType(readString(m.Value))
+		case "target-id":
+			r.TargetId = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "status":
+			r.Status = decodeFindingTargetStatus(m.Value)
+		case "implementation-status":
+			x := decodeImplementationStatus(m.Value)
+			r.ImplementationStatus = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("FindingTarget", m.Key))
+		}
+	}
+	return r
+}
+
+func (v FindingTarget) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeFindingTarget(e, &v) })
+}
+
 type FindingTargetStatus struct {
 	State   FindingTargetStatusState   `json:"state"`
 	Reason  *FindingTargetStatusReason `json:"reason,omitempty"`
 	Remarks *string                    `json:"remarks,omitempty"`
+}
+
+func encodeFindingTargetStatus(e *encoder, v *FindingTargetStatus) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("state")
+	e.str(string(v.State))
+	if v.Reason != nil {
+		e.key("reason")
+		e.str(string(*v.Reason))
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeFindingTargetStatus(v jsontree.Value) FindingTargetStatus {
+	var r FindingTargetStatus
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "state":
+			r.State = FindingTargetStatusState(readString(m.Value))
+		case "reason":
+			x := FindingTargetStatusReason(readString(m.Value))
+			r.Reason = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("FindingTargetStatus", m.Key))
+		}
+	}
+	return r
+}
+
+func (v FindingTargetStatus) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeFindingTargetStatus(e, &v) })
 }
 
 type FindingTargetStatusReason string
@@ -676,9 +4354,71 @@ type GapSummary struct {
 	UnmappedControls []ControlCommonSelectControlById `json:"unmapped-controls"`
 }
 
+func encodeGapSummary(e *encoder, v *GapSummary) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("unmapped-controls")
+	encodeSlice(e, v.UnmappedControls, func(e *encoder, x *ControlCommonSelectControlById) { encodeControlCommonSelectControlById(e, x) })
+	e.closeObject()
+}
+
+func decodeGapSummary(v jsontree.Value) GapSummary {
+	var r GapSummary
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "unmapped-controls":
+			r.UnmappedControls = readSlice(m.Value, func(v jsontree.Value) ControlCommonSelectControlById { return decodeControlCommonSelectControlById(v) })
+		default:
+			panic(unknownKey("GapSummary", m.Key))
+		}
+	}
+	return r
+}
+
+func (v GapSummary) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeGapSummary(e, &v) })
+}
+
 type Hash struct {
 	Algorithm HashAlgorithm `json:"algorithm"`
 	Value     string        `json:"value"`
+}
+
+func encodeHash(e *encoder, v *Hash) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("algorithm")
+	e.str(string(v.Algorithm))
+	e.key("value")
+	e.str(v.Value)
+	e.closeObject()
+}
+
+func decodeHash(v jsontree.Value) Hash {
+	var r Hash
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "algorithm":
+			r.Algorithm = HashAlgorithm(readString(m.Value))
+		case "value":
+			r.Value = readString(m.Value)
+		default:
+			panic(unknownKey("Hash", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Hash) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeHash(e, &v) })
 }
 
 type HashAlgorithm string
@@ -702,9 +4442,96 @@ type Impact struct {
 	AdjustmentJustification *string    `json:"adjustment-justification,omitempty"`
 }
 
+func encodeImpact(e *encoder, v *Impact) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("base")
+	e.str(v.Base)
+	if v.Selected != nil {
+		e.key("selected")
+		e.str(*v.Selected)
+	}
+	if v.AdjustmentJustification != nil {
+		e.key("adjustment-justification")
+		e.str(*v.AdjustmentJustification)
+	}
+	e.closeObject()
+}
+
+func decodeImpact(v jsontree.Value) Impact {
+	var r Impact
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "base":
+			r.Base = readString(m.Value)
+		case "selected":
+			x := readString(m.Value)
+			r.Selected = &x
+		case "adjustment-justification":
+			x := readString(m.Value)
+			r.AdjustmentJustification = &x
+		default:
+			panic(unknownKey("Impact", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Impact) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeImpact(e, &v) })
+}
+
 type ImplementationStatus struct {
 	State   ImplementationStatusState `json:"state"`
 	Remarks *string                   `json:"remarks,omitempty"`
+}
+
+func encodeImplementationStatus(e *encoder, v *ImplementationStatus) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("state")
+	e.str(string(v.State))
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeImplementationStatus(v jsontree.Value) ImplementationStatus {
+	var r ImplementationStatus
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "state":
+			r.State = ImplementationStatusState(readString(m.Value))
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ImplementationStatus", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ImplementationStatus) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeImplementationStatus(e, &v) })
 }
 
 type ImplementationStatusState string
@@ -723,9 +4550,76 @@ func (*ImportWithIncludeAll) isImport() {}
 
 func (*ImportWithIncludeControls) isImport() {}
 
+func decodeImport(v jsontree.Value) Import {
+	o := readObject(v)
+	if hasMember(o, "include-all") {
+		x := decodeImportWithIncludeAll(v)
+		return &x
+	}
+	if hasMember(o, "include-controls") {
+		x := decodeImportWithIncludeControls(v)
+		return &x
+	}
+	x := decodeImportWithIncludeAll(v)
+	return &x
+}
+
+func encodeImport(e *encoder, v Import) {
+	switch x := v.(type) {
+	case *ImportWithIncludeAll:
+		if x == nil {
+			e.badUnion("Import", nil)
+			return
+		}
+		encodeImportWithIncludeAll(e, x)
+	case *ImportWithIncludeControls:
+		if x == nil {
+			e.badUnion("Import", nil)
+			return
+		}
+		encodeImportWithIncludeControls(e, x)
+	default:
+		e.badUnion("Import", v)
+	}
+}
+
 type ImportAp struct {
 	Href    string  `json:"href"`
 	Remarks *string `json:"remarks,omitempty"`
+}
+
+func encodeImportAp(e *encoder, v *ImportAp) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("href")
+	e.str(v.Href)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeImportAp(v jsontree.Value) ImportAp {
+	var r ImportAp
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "href":
+			r.Href = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ImportAp", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ImportAp) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeImportAp(e, &v) })
 }
 
 type ImportComponentDefinition struct {
@@ -733,14 +4627,116 @@ type ImportComponentDefinition struct {
 	Remarks *string `json:"remarks,omitempty"`
 }
 
+func encodeImportComponentDefinition(e *encoder, v *ImportComponentDefinition) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("href")
+	e.str(v.Href)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeImportComponentDefinition(v jsontree.Value) ImportComponentDefinition {
+	var r ImportComponentDefinition
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "href":
+			r.Href = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ImportComponentDefinition", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ImportComponentDefinition) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeImportComponentDefinition(e, &v) })
+}
+
 type ImportProfile struct {
 	Href    string  `json:"href"`
 	Remarks *string `json:"remarks,omitempty"`
 }
 
+func encodeImportProfile(e *encoder, v *ImportProfile) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("href")
+	e.str(v.Href)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeImportProfile(v jsontree.Value) ImportProfile {
+	var r ImportProfile
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "href":
+			r.Href = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ImportProfile", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ImportProfile) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeImportProfile(e, &v) })
+}
+
 type ImportSsp struct {
 	Href    string  `json:"href"`
 	Remarks *string `json:"remarks,omitempty"`
+}
+
+func encodeImportSsp(e *encoder, v *ImportSsp) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("href")
+	e.str(v.Href)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeImportSsp(v jsontree.Value) ImportSsp {
+	var r ImportSsp
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "href":
+			r.Href = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ImportSsp", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ImportSsp) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeImportSsp(e, &v) })
 }
 
 type ImportWithIncludeAll struct {
@@ -749,18 +4745,152 @@ type ImportWithIncludeAll struct {
 	ExcludeControls []ControlCommonSelectControlById `json:"exclude-controls,omitempty"`
 }
 
+func encodeImportWithIncludeAll(e *encoder, v *ImportWithIncludeAll) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Href != nil {
+		e.key("href")
+		e.str(*v.Href)
+	}
+	e.key("include-all")
+	encodeIncludeAll(e, &v.IncludeAll)
+	if len(v.ExcludeControls) > 0 {
+		e.key("exclude-controls")
+		encodeSlice(e, v.ExcludeControls, func(e *encoder, x *ControlCommonSelectControlById) { encodeControlCommonSelectControlById(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeImportWithIncludeAll(v jsontree.Value) ImportWithIncludeAll {
+	var r ImportWithIncludeAll
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "href":
+			x := readString(m.Value)
+			r.Href = &x
+		case "include-all":
+			r.IncludeAll = decodeIncludeAll(m.Value)
+		case "exclude-controls":
+			r.ExcludeControls = readSlice(m.Value, func(v jsontree.Value) ControlCommonSelectControlById { return decodeControlCommonSelectControlById(v) })
+		default:
+			panic(unknownKey("ImportWithIncludeAll", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ImportWithIncludeAll) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeImportWithIncludeAll(e, &v) })
+}
+
 type ImportWithIncludeControls struct {
 	Href            *string                          `json:"href,omitempty"`
 	IncludeControls []ControlCommonSelectControlById `json:"include-controls"`
 	ExcludeControls []ControlCommonSelectControlById `json:"exclude-controls,omitempty"`
 }
 
+func encodeImportWithIncludeControls(e *encoder, v *ImportWithIncludeControls) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Href != nil {
+		e.key("href")
+		e.str(*v.Href)
+	}
+	e.key("include-controls")
+	encodeSlice(e, v.IncludeControls, func(e *encoder, x *ControlCommonSelectControlById) { encodeControlCommonSelectControlById(e, x) })
+	if len(v.ExcludeControls) > 0 {
+		e.key("exclude-controls")
+		encodeSlice(e, v.ExcludeControls, func(e *encoder, x *ControlCommonSelectControlById) { encodeControlCommonSelectControlById(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeImportWithIncludeControls(v jsontree.Value) ImportWithIncludeControls {
+	var r ImportWithIncludeControls
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "href":
+			x := readString(m.Value)
+			r.Href = &x
+		case "include-controls":
+			r.IncludeControls = readSlice(m.Value, func(v jsontree.Value) ControlCommonSelectControlById { return decodeControlCommonSelectControlById(v) })
+		case "exclude-controls":
+			r.ExcludeControls = readSlice(m.Value, func(v jsontree.Value) ControlCommonSelectControlById { return decodeControlCommonSelectControlById(v) })
+		default:
+			panic(unknownKey("ImportWithIncludeControls", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ImportWithIncludeControls) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeImportWithIncludeControls(e, &v) })
+}
+
 type IncludeAll struct {
+}
+
+func encodeIncludeAll(e *encoder, v *IncludeAll) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.closeObject()
+}
+
+func decodeIncludeAll(v jsontree.Value) IncludeAll {
+	var r IncludeAll
+	for _, m := range readObject(v) {
+		switch m.Key {
+		default:
+			panic(unknownKey("IncludeAll", m.Key))
+		}
+	}
+	return r
+}
+
+func (v IncludeAll) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeIncludeAll(e, &v) })
 }
 
 type IncorporatesComponent struct {
 	ComponentUuid string `json:"component-uuid"`
 	Description   string `json:"description"`
+}
+
+func encodeIncorporatesComponent(e *encoder, v *IncorporatesComponent) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("component-uuid")
+	e.str(v.ComponentUuid)
+	e.key("description")
+	e.str(v.Description)
+	e.closeObject()
+}
+
+func decodeIncorporatesComponent(v jsontree.Value) IncorporatesComponent {
+	var r IncorporatesComponent
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "component-uuid":
+			r.ComponentUuid = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		default:
+			panic(unknownKey("IncorporatesComponent", m.Key))
+		}
+	}
+	return r
+}
+
+func (v IncorporatesComponent) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeIncorporatesComponent(e, &v) })
 }
 
 type InformationType struct {
@@ -775,9 +4905,119 @@ type InformationType struct {
 	AvailabilityImpact    *Impact                         `json:"availability-impact,omitempty"`
 }
 
+func encodeInformationType(e *encoder, v *InformationType) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Uuid != nil {
+		e.key("uuid")
+		e.str(*v.Uuid)
+	}
+	e.key("title")
+	e.str(v.Title)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Categorizations) > 0 {
+		e.key("categorizations")
+		encodeSlice(e, v.Categorizations, func(e *encoder, x *InformationTypeCategorization) { encodeInformationTypeCategorization(e, x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.ConfidentialityImpact != nil {
+		e.key("confidentiality-impact")
+		encodeImpact(e, v.ConfidentialityImpact)
+	}
+	if v.IntegrityImpact != nil {
+		e.key("integrity-impact")
+		encodeImpact(e, v.IntegrityImpact)
+	}
+	if v.AvailabilityImpact != nil {
+		e.key("availability-impact")
+		encodeImpact(e, v.AvailabilityImpact)
+	}
+	e.closeObject()
+}
+
+func decodeInformationType(v jsontree.Value) InformationType {
+	var r InformationType
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			x := readString(m.Value)
+			r.Uuid = &x
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "categorizations":
+			r.Categorizations = readSlice(m.Value, func(v jsontree.Value) InformationTypeCategorization { return decodeInformationTypeCategorization(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "confidentiality-impact":
+			x := decodeImpact(m.Value)
+			r.ConfidentialityImpact = &x
+		case "integrity-impact":
+			x := decodeImpact(m.Value)
+			r.IntegrityImpact = &x
+		case "availability-impact":
+			x := decodeImpact(m.Value)
+			r.AvailabilityImpact = &x
+		default:
+			panic(unknownKey("InformationType", m.Key))
+		}
+	}
+	return r
+}
+
+func (v InformationType) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeInformationType(e, &v) })
+}
+
 type InformationTypeCategorization struct {
 	System             InformationTypeCategorizationSystem `json:"system"`
 	InformationTypeIds []string                            `json:"information-type-ids,omitempty"`
+}
+
+func encodeInformationTypeCategorization(e *encoder, v *InformationTypeCategorization) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("system")
+	e.str(string(v.System))
+	if len(v.InformationTypeIds) > 0 {
+		e.key("information-type-ids")
+		encodeSlice(e, v.InformationTypeIds, func(e *encoder, x *string) { e.str(*x) })
+	}
+	e.closeObject()
+}
+
+func decodeInformationTypeCategorization(v jsontree.Value) InformationTypeCategorization {
+	var r InformationTypeCategorization
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "system":
+			r.System = InformationTypeCategorizationSystem(readString(m.Value))
+		case "information-type-ids":
+			r.InformationTypeIds = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		default:
+			panic(unknownKey("InformationTypeCategorization", m.Key))
+		}
+	}
+	return r
+}
+
+func (v InformationTypeCategorization) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeInformationTypeCategorization(e, &v) })
 }
 
 type InformationTypeCategorizationSystem string
@@ -791,6 +5031,39 @@ type InsertControls interface{ isInsertControls() }
 func (*InsertControlsWithIncludeAll) isInsertControls() {}
 
 func (*InsertControlsWithIncludeControls) isInsertControls() {}
+
+func decodeInsertControls(v jsontree.Value) InsertControls {
+	o := readObject(v)
+	if hasMember(o, "include-all") {
+		x := decodeInsertControlsWithIncludeAll(v)
+		return &x
+	}
+	if hasMember(o, "include-controls") {
+		x := decodeInsertControlsWithIncludeControls(v)
+		return &x
+	}
+	x := decodeInsertControlsWithIncludeAll(v)
+	return &x
+}
+
+func encodeInsertControls(e *encoder, v InsertControls) {
+	switch x := v.(type) {
+	case *InsertControlsWithIncludeAll:
+		if x == nil {
+			e.badUnion("InsertControls", nil)
+			return
+		}
+		encodeInsertControlsWithIncludeAll(e, x)
+	case *InsertControlsWithIncludeControls:
+		if x == nil {
+			e.badUnion("InsertControls", nil)
+			return
+		}
+		encodeInsertControlsWithIncludeControls(e, x)
+	default:
+		e.badUnion("InsertControls", v)
+	}
+}
 
 type InsertControlsOrder string
 
@@ -806,10 +5079,90 @@ type InsertControlsWithIncludeAll struct {
 	ExcludeControls []ControlCommonSelectControlById `json:"exclude-controls,omitempty"`
 }
 
+func encodeInsertControlsWithIncludeAll(e *encoder, v *InsertControlsWithIncludeAll) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Order != nil {
+		e.key("order")
+		e.str(string(*v.Order))
+	}
+	e.key("include-all")
+	encodeIncludeAll(e, &v.IncludeAll)
+	if len(v.ExcludeControls) > 0 {
+		e.key("exclude-controls")
+		encodeSlice(e, v.ExcludeControls, func(e *encoder, x *ControlCommonSelectControlById) { encodeControlCommonSelectControlById(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeInsertControlsWithIncludeAll(v jsontree.Value) InsertControlsWithIncludeAll {
+	var r InsertControlsWithIncludeAll
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "order":
+			x := InsertControlsOrder(readString(m.Value))
+			r.Order = &x
+		case "include-all":
+			r.IncludeAll = decodeIncludeAll(m.Value)
+		case "exclude-controls":
+			r.ExcludeControls = readSlice(m.Value, func(v jsontree.Value) ControlCommonSelectControlById { return decodeControlCommonSelectControlById(v) })
+		default:
+			panic(unknownKey("InsertControlsWithIncludeAll", m.Key))
+		}
+	}
+	return r
+}
+
+func (v InsertControlsWithIncludeAll) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeInsertControlsWithIncludeAll(e, &v) })
+}
+
 type InsertControlsWithIncludeControls struct {
 	Order           *InsertControlsOrder             `json:"order,omitempty"`
 	IncludeControls []ControlCommonSelectControlById `json:"include-controls"`
 	ExcludeControls []ControlCommonSelectControlById `json:"exclude-controls,omitempty"`
+}
+
+func encodeInsertControlsWithIncludeControls(e *encoder, v *InsertControlsWithIncludeControls) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Order != nil {
+		e.key("order")
+		e.str(string(*v.Order))
+	}
+	e.key("include-controls")
+	encodeSlice(e, v.IncludeControls, func(e *encoder, x *ControlCommonSelectControlById) { encodeControlCommonSelectControlById(e, x) })
+	if len(v.ExcludeControls) > 0 {
+		e.key("exclude-controls")
+		encodeSlice(e, v.ExcludeControls, func(e *encoder, x *ControlCommonSelectControlById) { encodeControlCommonSelectControlById(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeInsertControlsWithIncludeControls(v jsontree.Value) InsertControlsWithIncludeControls {
+	var r InsertControlsWithIncludeControls
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "order":
+			x := InsertControlsOrder(readString(m.Value))
+			r.Order = &x
+		case "include-controls":
+			r.IncludeControls = readSlice(m.Value, func(v jsontree.Value) ControlCommonSelectControlById { return decodeControlCommonSelectControlById(v) })
+		case "exclude-controls":
+			r.ExcludeControls = readSlice(m.Value, func(v jsontree.Value) ControlCommonSelectControlById { return decodeControlCommonSelectControlById(v) })
+		default:
+			panic(unknownKey("InsertControlsWithIncludeControls", m.Key))
+		}
+	}
+	return r
+}
+
+func (v InsertControlsWithIncludeControls) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeInsertControlsWithIncludeControls(e, &v) })
 }
 
 type InventoryItem struct {
@@ -822,6 +5175,70 @@ type InventoryItem struct {
 	Remarks               *string                             `json:"remarks,omitempty"`
 }
 
+func encodeInventoryItem(e *encoder, v *InventoryItem) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleParties) > 0 {
+		e.key("responsible-parties")
+		encodeSlice(e, v.ResponsibleParties, func(e *encoder, x *ResponsibleParty) { encodeResponsibleParty(e, x) })
+	}
+	if len(v.ImplementedComponents) > 0 {
+		e.key("implemented-components")
+		encodeSlice(e, v.ImplementedComponents, func(e *encoder, x *InventoryItemImplementedComponent) { encodeInventoryItemImplementedComponent(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeInventoryItem(v jsontree.Value) InventoryItem {
+	var r InventoryItem
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-parties":
+			r.ResponsibleParties = readSlice(m.Value, func(v jsontree.Value) ResponsibleParty { return decodeResponsibleParty(v) })
+		case "implemented-components":
+			r.ImplementedComponents = readSlice(m.Value, func(v jsontree.Value) InventoryItemImplementedComponent {
+				return decodeInventoryItemImplementedComponent(v)
+			})
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("InventoryItem", m.Key))
+		}
+	}
+	return r
+}
+
+func (v InventoryItem) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeInventoryItem(e, &v) })
+}
+
 type InventoryItemImplementedComponent struct {
 	ComponentUuid      string             `json:"component-uuid"`
 	Props              []Property         `json:"props,omitempty"`
@@ -830,12 +5247,119 @@ type InventoryItemImplementedComponent struct {
 	Remarks            *string            `json:"remarks,omitempty"`
 }
 
+func encodeInventoryItemImplementedComponent(e *encoder, v *InventoryItemImplementedComponent) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("component-uuid")
+	e.str(v.ComponentUuid)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleParties) > 0 {
+		e.key("responsible-parties")
+		encodeSlice(e, v.ResponsibleParties, func(e *encoder, x *ResponsibleParty) { encodeResponsibleParty(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeInventoryItemImplementedComponent(v jsontree.Value) InventoryItemImplementedComponent {
+	var r InventoryItemImplementedComponent
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "component-uuid":
+			r.ComponentUuid = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-parties":
+			r.ResponsibleParties = readSlice(m.Value, func(v jsontree.Value) ResponsibleParty { return decodeResponsibleParty(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("InventoryItemImplementedComponent", m.Key))
+		}
+	}
+	return r
+}
+
+func (v InventoryItemImplementedComponent) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeInventoryItemImplementedComponent(e, &v) })
+}
+
 type Link struct {
 	Href             string   `json:"href"`
 	Rel              *LinkRel `json:"rel,omitempty"`
 	MediaType        *string  `json:"media-type,omitempty"`
 	ResourceFragment *string  `json:"resource-fragment,omitempty"`
 	Text             *string  `json:"text,omitempty"`
+}
+
+func encodeLink(e *encoder, v *Link) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("href")
+	e.str(v.Href)
+	if v.Rel != nil {
+		e.key("rel")
+		e.str(string(*v.Rel))
+	}
+	if v.MediaType != nil {
+		e.key("media-type")
+		e.str(*v.MediaType)
+	}
+	if v.ResourceFragment != nil {
+		e.key("resource-fragment")
+		e.str(*v.ResourceFragment)
+	}
+	if v.Text != nil {
+		e.key("text")
+		e.str(*v.Text)
+	}
+	e.closeObject()
+}
+
+func decodeLink(v jsontree.Value) Link {
+	var r Link
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "href":
+			r.Href = readString(m.Value)
+		case "rel":
+			x := LinkRel(readString(m.Value))
+			r.Rel = &x
+		case "media-type":
+			x := readString(m.Value)
+			r.MediaType = &x
+		case "resource-fragment":
+			x := readString(m.Value)
+			r.ResourceFragment = &x
+		case "text":
+			x := readString(m.Value)
+			r.Text = &x
+		default:
+			panic(unknownKey("Link", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Link) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeLink(e, &v) })
 }
 
 type LinkRel string
@@ -851,6 +5375,55 @@ type LocalDefinitions struct {
 	Remarks          *string           `json:"remarks,omitempty"`
 }
 
+func encodeLocalDefinitions(e *encoder, v *LocalDefinitions) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Components) > 0 {
+		e.key("components")
+		encodeSlice(e, v.Components, func(e *encoder, x *SystemComponent) { encodeSystemComponent(e, x) })
+	}
+	if len(v.InventoryItems) > 0 {
+		e.key("inventory-items")
+		encodeSlice(e, v.InventoryItems, func(e *encoder, x *InventoryItem) { encodeInventoryItem(e, x) })
+	}
+	if v.AssessmentAssets != nil {
+		e.key("assessment-assets")
+		encodeAssessmentAssets(e, v.AssessmentAssets)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeLocalDefinitions(v jsontree.Value) LocalDefinitions {
+	var r LocalDefinitions
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "components":
+			r.Components = readSlice(m.Value, func(v jsontree.Value) SystemComponent { return decodeSystemComponent(v) })
+		case "inventory-items":
+			r.InventoryItems = readSlice(m.Value, func(v jsontree.Value) InventoryItem { return decodeInventoryItem(v) })
+		case "assessment-assets":
+			x := decodeAssessmentAssets(m.Value)
+			r.AssessmentAssets = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("LocalDefinitions", m.Key))
+		}
+	}
+	return r
+}
+
+func (v LocalDefinitions) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeLocalDefinitions(e, &v) })
+}
+
 type LocalObjective struct {
 	ControlId   string     `json:"control-id"`
 	Description *string    `json:"description,omitempty"`
@@ -860,10 +5433,108 @@ type LocalObjective struct {
 	Remarks     *string    `json:"remarks,omitempty"`
 }
 
+func encodeLocalObjective(e *encoder, v *LocalObjective) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("control-id")
+	e.str(v.ControlId)
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("parts")
+	encodeSlice(e, v.Parts, func(e *encoder, x *Part) { encodePart(e, x) })
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeLocalObjective(v jsontree.Value) LocalObjective {
+	var r LocalObjective
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "control-id":
+			r.ControlId = readString(m.Value)
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) Part { return decodePart(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("LocalObjective", m.Key))
+		}
+	}
+	return r
+}
+
+func (v LocalObjective) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeLocalObjective(e, &v) })
+}
+
 type LoggedBy struct {
 	PartyUuid string  `json:"party-uuid"`
 	RoleId    *string `json:"role-id,omitempty"`
 	Remarks   *string `json:"remarks,omitempty"`
+}
+
+func encodeLoggedBy(e *encoder, v *LoggedBy) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("party-uuid")
+	e.str(v.PartyUuid)
+	if v.RoleId != nil {
+		e.key("role-id")
+		e.str(*v.RoleId)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeLoggedBy(v jsontree.Value) LoggedBy {
+	var r LoggedBy
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "party-uuid":
+			r.PartyUuid = readString(m.Value)
+		case "role-id":
+			x := readString(m.Value)
+			r.RoleId = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("LoggedBy", m.Key))
+		}
+	}
+	return r
+}
+
+func (v LoggedBy) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeLoggedBy(e, &v) })
 }
 
 type Map struct {
@@ -879,6 +5550,97 @@ type Map struct {
 	Props             []Property                `json:"props,omitempty"`
 	Links             []Link                    `json:"links,omitempty"`
 	Remarks           *string                   `json:"remarks,omitempty"`
+}
+
+func encodeMap(e *encoder, v *Map) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Ns != nil {
+		e.key("ns")
+		e.str(*v.Ns)
+	}
+	if v.MatchingRationale != nil {
+		e.key("matching-rationale")
+		e.str(string(*v.MatchingRationale))
+	}
+	e.key("relationship")
+	e.str(v.Relationship)
+	e.key("sources")
+	encodeSlice(e, v.Sources, func(e *encoder, x *MappingItem) { encodeMappingItem(e, x) })
+	e.key("targets")
+	encodeSlice(e, v.Targets, func(e *encoder, x *MappingItem) { encodeMappingItem(e, x) })
+	if len(v.Qualifiers) > 0 {
+		e.key("qualifiers")
+		encodeSlice(e, v.Qualifiers, func(e *encoder, x *QualifierItem) { encodeQualifierItem(e, x) })
+	}
+	if v.ConfidenceScore != nil {
+		e.key("confidence-score")
+		encodeConfidenceScore(e, v.ConfidenceScore)
+	}
+	if v.Coverage != nil {
+		e.key("coverage")
+		encodeCoverage(e, v.Coverage)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMap(v jsontree.Value) Map {
+	var r Map
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "ns":
+			x := readString(m.Value)
+			r.Ns = &x
+		case "matching-rationale":
+			x := MappingMatchingRationale(readString(m.Value))
+			r.MatchingRationale = &x
+		case "relationship":
+			r.Relationship = readString(m.Value)
+		case "sources":
+			r.Sources = readSlice(m.Value, func(v jsontree.Value) MappingItem { return decodeMappingItem(v) })
+		case "targets":
+			r.Targets = readSlice(m.Value, func(v jsontree.Value) MappingItem { return decodeMappingItem(v) })
+		case "qualifiers":
+			r.Qualifiers = readSlice(m.Value, func(v jsontree.Value) QualifierItem { return decodeQualifierItem(v) })
+		case "confidence-score":
+			r.ConfidenceScore = decodeConfidenceScore(m.Value)
+		case "coverage":
+			x := decodeCoverage(m.Value)
+			r.Coverage = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Map", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Map) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMap(e, &v) })
 }
 
 type Mapping struct {
@@ -899,6 +5661,119 @@ type Mapping struct {
 	Coverage           *Coverage                 `json:"coverage,omitempty"`
 }
 
+func encodeMapping(e *encoder, v *Mapping) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Method != nil {
+		e.key("method")
+		e.str(string(*v.Method))
+	}
+	if v.MatchingRationale != nil {
+		e.key("matching-rationale")
+		e.str(string(*v.MatchingRationale))
+	}
+	if v.Status != nil {
+		e.key("status")
+		e.str(string(*v.Status))
+	}
+	e.key("source-resource")
+	encodeMappingResourceReference(e, &v.SourceResource)
+	e.key("target-resource")
+	encodeMappingResourceReference(e, &v.TargetResource)
+	e.key("maps")
+	encodeSlice(e, v.Maps, func(e *encoder, x *Map) { encodeMap(e, x) })
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	if v.MappingDescription != nil {
+		e.key("mapping-description")
+		e.str(*v.MappingDescription)
+	}
+	if v.SourceGapSummary != nil {
+		e.key("source-gap-summary")
+		encodeGapSummary(e, v.SourceGapSummary)
+	}
+	if v.TargetGapSummary != nil {
+		e.key("target-gap-summary")
+		encodeGapSummary(e, v.TargetGapSummary)
+	}
+	if v.ConfidenceScore != nil {
+		e.key("confidence-score")
+		encodeConfidenceScore(e, v.ConfidenceScore)
+	}
+	if v.Coverage != nil {
+		e.key("coverage")
+		encodeCoverage(e, v.Coverage)
+	}
+	e.closeObject()
+}
+
+func decodeMapping(v jsontree.Value) Mapping {
+	var r Mapping
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "method":
+			x := MappingMethod(readString(m.Value))
+			r.Method = &x
+		case "matching-rationale":
+			x := MappingMatchingRationale(readString(m.Value))
+			r.MatchingRationale = &x
+		case "status":
+			x := MappingStatus(readString(m.Value))
+			r.Status = &x
+		case "source-resource":
+			r.SourceResource = decodeMappingResourceReference(m.Value)
+		case "target-resource":
+			r.TargetResource = decodeMappingResourceReference(m.Value)
+		case "maps":
+			r.Maps = readSlice(m.Value, func(v jsontree.Value) Map { return decodeMap(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		case "mapping-description":
+			x := readString(m.Value)
+			r.MappingDescription = &x
+		case "source-gap-summary":
+			x := decodeGapSummary(m.Value)
+			r.SourceGapSummary = &x
+		case "target-gap-summary":
+			x := decodeGapSummary(m.Value)
+			r.TargetGapSummary = &x
+		case "confidence-score":
+			r.ConfidenceScore = decodeConfidenceScore(m.Value)
+		case "coverage":
+			x := decodeCoverage(m.Value)
+			r.Coverage = &x
+		default:
+			panic(unknownKey("Mapping", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Mapping) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMapping(e, &v) })
+}
+
 type MappingCollection struct {
 	Uuid       string                    `json:"uuid"`
 	Metadata   Metadata                  `json:"metadata"`
@@ -907,14 +5782,133 @@ type MappingCollection struct {
 	BackMatter *BackMatter               `json:"back-matter,omitempty"`
 }
 
+func encodeMappingCollection(e *encoder, v *MappingCollection) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("metadata")
+	encodeMetadata(e, &v.Metadata)
+	e.key("provenance")
+	encodeMappingProvenance(e, &v.Provenance)
+	e.key("mappings")
+	encodeMappingCollectionMappings(e, &v.Mappings)
+	if v.BackMatter != nil {
+		e.key("back-matter")
+		encodeBackMatter(e, v.BackMatter)
+	}
+	e.closeObject()
+}
+
+func decodeMappingCollection(v jsontree.Value) MappingCollection {
+	var r MappingCollection
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "metadata":
+			r.Metadata = decodeMetadata(m.Value)
+		case "provenance":
+			r.Provenance = decodeMappingProvenance(m.Value)
+		case "mappings":
+			r.Mappings = decodeMappingCollectionMappings(m.Value)
+		case "back-matter":
+			x := decodeBackMatter(m.Value)
+			r.BackMatter = &x
+		default:
+			panic(unknownKey("MappingCollection", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MappingCollection) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMappingCollection(e, &v) })
+}
+
 type MappingCollectionDocument struct {
 	Schema            *string           `json:"$schema,omitempty"`
 	MappingCollection MappingCollection `json:"mapping-collection"`
 }
 
+func encodeMappingCollectionDocument(e *encoder, v *MappingCollectionDocument) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Schema != nil {
+		e.key("$schema")
+		e.str(*v.Schema)
+	}
+	e.key("mapping-collection")
+	encodeMappingCollection(e, &v.MappingCollection)
+	e.closeObject()
+}
+
+func decodeMappingCollectionDocument(v jsontree.Value) MappingCollectionDocument {
+	var r MappingCollectionDocument
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "$schema":
+			x := readString(m.Value)
+			r.Schema = &x
+		case "mapping-collection":
+			r.MappingCollection = decodeMappingCollection(m.Value)
+		default:
+			panic(unknownKey("MappingCollectionDocument", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MappingCollectionDocument) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMappingCollectionDocument(e, &v) })
+}
+
+func (v *MappingCollectionDocument) UnmarshalJSON(data []byte) error {
+	doc, err := parseDocument(data)
+	if err != nil {
+		return err
+	}
+	d, ok := doc.(*MappingCollectionDocument)
+	if !ok {
+		return oscalerr.NewDocumentTypeMismatch("mapping-collection")
+	}
+	*v = *d
+	return nil
+}
+
 type MappingCollectionMappings struct {
 	Items  []Mapping
 	Single bool
+}
+
+func decodeMappingCollectionMappings(v jsontree.Value) MappingCollectionMappings {
+	if _, ok := v.(jsontree.Array); ok {
+		return MappingCollectionMappings{Items: readSlice(v, func(v jsontree.Value) Mapping { return decodeMapping(v) })}
+	}
+	return MappingCollectionMappings{Items: []Mapping{decodeMapping(v)}, Single: true}
+}
+
+func encodeMappingCollectionMappings(e *encoder, v *MappingCollectionMappings) {
+	if e.err != nil {
+		return
+	}
+	if v.Single {
+		if len(v.Items) != 1 {
+			e.failf("MappingCollectionMappings records one item and holds %d items", len(v.Items))
+			return
+		}
+		encodeMapping(e, &v.Items[0])
+		return
+	}
+	encodeSlice(e, v.Items, func(e *encoder, x *Mapping) { encodeMapping(e, x) })
+}
+
+func (v MappingCollectionMappings) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMappingCollectionMappings(e, &v) })
 }
 
 type MappingItem struct {
@@ -923,6 +5917,56 @@ type MappingItem struct {
 	Props   []Property      `json:"props,omitempty"`
 	Links   []Link          `json:"links,omitempty"`
 	Remarks *string         `json:"remarks,omitempty"`
+}
+
+func encodeMappingItem(e *encoder, v *MappingItem) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("type")
+	e.str(string(v.Type))
+	e.key("id-ref")
+	e.str(v.IdRef)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMappingItem(v jsontree.Value) MappingItem {
+	var r MappingItem
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "type":
+			r.Type = MappingItemType(readString(m.Value))
+		case "id-ref":
+			r.IdRef = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("MappingItem", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MappingItem) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMappingItem(e, &v) })
 }
 
 type MappingItemType string
@@ -961,6 +6005,83 @@ type MappingProvenance struct {
 	Remarks            *string                  `json:"remarks,omitempty"`
 }
 
+func encodeMappingProvenance(e *encoder, v *MappingProvenance) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("method")
+	e.str(string(v.Method))
+	e.key("matching-rationale")
+	e.str(string(v.MatchingRationale))
+	e.key("status")
+	e.str(string(v.Status))
+	if v.ConfidenceScore != nil {
+		e.key("confidence-score")
+		encodeConfidenceScore(e, v.ConfidenceScore)
+	}
+	if v.Coverage != nil {
+		e.key("coverage")
+		encodeCoverage(e, v.Coverage)
+	}
+	e.key("mapping-description")
+	e.str(v.MappingDescription)
+	if len(v.ResponsibleParties) > 0 {
+		e.key("responsible-parties")
+		encodeSlice(e, v.ResponsibleParties, func(e *encoder, x *ResponsibleParty) { encodeResponsibleParty(e, x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMappingProvenance(v jsontree.Value) MappingProvenance {
+	var r MappingProvenance
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "method":
+			r.Method = MappingMethod(readString(m.Value))
+		case "matching-rationale":
+			r.MatchingRationale = MappingMatchingRationale(readString(m.Value))
+		case "status":
+			r.Status = MappingStatus(readString(m.Value))
+		case "confidence-score":
+			r.ConfidenceScore = decodeConfidenceScore(m.Value)
+		case "coverage":
+			x := decodeCoverage(m.Value)
+			r.Coverage = &x
+		case "mapping-description":
+			r.MappingDescription = readString(m.Value)
+		case "responsible-parties":
+			r.ResponsibleParties = readSlice(m.Value, func(v jsontree.Value) ResponsibleParty { return decodeResponsibleParty(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("MappingProvenance", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MappingProvenance) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMappingProvenance(e, &v) })
+}
+
 type MappingResourceReference struct {
 	Ns      *string                      `json:"ns,omitempty"`
 	Type    MappingResourceReferenceType `json:"type"`
@@ -968,6 +6089,63 @@ type MappingResourceReference struct {
 	Props   []Property                   `json:"props,omitempty"`
 	Links   []Link                       `json:"links,omitempty"`
 	Remarks *string                      `json:"remarks,omitempty"`
+}
+
+func encodeMappingResourceReference(e *encoder, v *MappingResourceReference) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Ns != nil {
+		e.key("ns")
+		e.str(*v.Ns)
+	}
+	e.key("type")
+	e.str(string(v.Type))
+	e.key("href")
+	e.str(v.Href)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMappingResourceReference(v jsontree.Value) MappingResourceReference {
+	var r MappingResourceReference
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "ns":
+			x := readString(m.Value)
+			r.Ns = &x
+		case "type":
+			r.Type = MappingResourceReferenceType(readString(m.Value))
+		case "href":
+			r.Href = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("MappingResourceReference", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MappingResourceReference) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMappingResourceReference(e, &v) })
 }
 
 type MappingResourceReferenceType string
@@ -992,6 +6170,43 @@ type Matching struct {
 	Remarks *string `json:"remarks,omitempty"`
 }
 
+func encodeMatching(e *encoder, v *Matching) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Pattern != nil {
+		e.key("pattern")
+		e.str(*v.Pattern)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMatching(v jsontree.Value) Matching {
+	var r Matching
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "pattern":
+			x := readString(m.Value)
+			r.Pattern = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Matching", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Matching) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMatching(e, &v) })
+}
+
 type Merge interface{ isMerge() }
 
 func (*MergeWithAsIs) isMerge() {}
@@ -1000,7 +6215,73 @@ func (*MergeWithCustom) isMerge() {}
 
 func (*MergeWithFlat) isMerge() {}
 
+func decodeMerge(v jsontree.Value) Merge {
+	o := readObject(v)
+	if hasMember(o, "as-is") {
+		x := decodeMergeWithAsIs(v)
+		return &x
+	}
+	if hasMember(o, "custom") {
+		x := decodeMergeWithCustom(v)
+		return &x
+	}
+	if hasMember(o, "flat") {
+		x := decodeMergeWithFlat(v)
+		return &x
+	}
+	x := decodeMergeWithAsIs(v)
+	return &x
+}
+
+func encodeMerge(e *encoder, v Merge) {
+	switch x := v.(type) {
+	case *MergeWithAsIs:
+		if x == nil {
+			e.badUnion("Merge", nil)
+			return
+		}
+		encodeMergeWithAsIs(e, x)
+	case *MergeWithCustom:
+		if x == nil {
+			e.badUnion("Merge", nil)
+			return
+		}
+		encodeMergeWithCustom(e, x)
+	case *MergeWithFlat:
+		if x == nil {
+			e.badUnion("Merge", nil)
+			return
+		}
+		encodeMergeWithFlat(e, x)
+	default:
+		e.badUnion("Merge", v)
+	}
+}
+
 type MergeCombine struct {
+}
+
+func encodeMergeCombine(e *encoder, v *MergeCombine) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.closeObject()
+}
+
+func decodeMergeCombine(v jsontree.Value) MergeCombine {
+	var r MergeCombine
+	for _, m := range readObject(v) {
+		switch m.Key {
+		default:
+			panic(unknownKey("MergeCombine", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MergeCombine) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMergeCombine(e, &v) })
 }
 
 type MergeCustom struct {
@@ -1008,7 +6289,65 @@ type MergeCustom struct {
 	InsertControls []InsertControls `json:"insert-controls,omitempty"`
 }
 
+func encodeMergeCustom(e *encoder, v *MergeCustom) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Groups) > 0 {
+		e.key("groups")
+		encodeSlice(e, v.Groups, func(e *encoder, x *ProfileGroup) { encodeProfileGroup(e, *x) })
+	}
+	if len(v.InsertControls) > 0 {
+		e.key("insert-controls")
+		encodeSlice(e, v.InsertControls, func(e *encoder, x *InsertControls) { encodeInsertControls(e, *x) })
+	}
+	e.closeObject()
+}
+
+func decodeMergeCustom(v jsontree.Value) MergeCustom {
+	var r MergeCustom
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "groups":
+			r.Groups = readSlice(m.Value, func(v jsontree.Value) ProfileGroup { return decodeProfileGroup(v) })
+		case "insert-controls":
+			r.InsertControls = readSlice(m.Value, func(v jsontree.Value) InsertControls { return decodeInsertControls(v) })
+		default:
+			panic(unknownKey("MergeCustom", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MergeCustom) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMergeCustom(e, &v) })
+}
+
 type MergeFlat struct {
+}
+
+func encodeMergeFlat(e *encoder, v *MergeFlat) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.closeObject()
+}
+
+func decodeMergeFlat(v jsontree.Value) MergeFlat {
+	var r MergeFlat
+	for _, m := range readObject(v) {
+		switch m.Key {
+		default:
+			panic(unknownKey("MergeFlat", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MergeFlat) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMergeFlat(e, &v) })
 }
 
 type MergeWithAsIs struct {
@@ -1016,14 +6355,116 @@ type MergeWithAsIs struct {
 	AsIs    bool          `json:"as-is"`
 }
 
+func encodeMergeWithAsIs(e *encoder, v *MergeWithAsIs) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Combine != nil {
+		e.key("combine")
+		encodeMergeCombine(e, v.Combine)
+	}
+	e.key("as-is")
+	e.boolean(v.AsIs)
+	e.closeObject()
+}
+
+func decodeMergeWithAsIs(v jsontree.Value) MergeWithAsIs {
+	var r MergeWithAsIs
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "combine":
+			x := decodeMergeCombine(m.Value)
+			r.Combine = &x
+		case "as-is":
+			r.AsIs = readBool(m.Value)
+		default:
+			panic(unknownKey("MergeWithAsIs", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MergeWithAsIs) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMergeWithAsIs(e, &v) })
+}
+
 type MergeWithCustom struct {
 	Combine *MergeCombine `json:"combine,omitempty"`
 	Custom  MergeCustom   `json:"custom"`
 }
 
+func encodeMergeWithCustom(e *encoder, v *MergeWithCustom) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Combine != nil {
+		e.key("combine")
+		encodeMergeCombine(e, v.Combine)
+	}
+	e.key("custom")
+	encodeMergeCustom(e, &v.Custom)
+	e.closeObject()
+}
+
+func decodeMergeWithCustom(v jsontree.Value) MergeWithCustom {
+	var r MergeWithCustom
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "combine":
+			x := decodeMergeCombine(m.Value)
+			r.Combine = &x
+		case "custom":
+			r.Custom = decodeMergeCustom(m.Value)
+		default:
+			panic(unknownKey("MergeWithCustom", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MergeWithCustom) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMergeWithCustom(e, &v) })
+}
+
 type MergeWithFlat struct {
 	Combine *MergeCombine `json:"combine,omitempty"`
 	Flat    MergeFlat     `json:"flat"`
+}
+
+func encodeMergeWithFlat(e *encoder, v *MergeWithFlat) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Combine != nil {
+		e.key("combine")
+		encodeMergeCombine(e, v.Combine)
+	}
+	e.key("flat")
+	encodeMergeFlat(e, &v.Flat)
+	e.closeObject()
+}
+
+func decodeMergeWithFlat(v jsontree.Value) MergeWithFlat {
+	var r MergeWithFlat
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "combine":
+			x := decodeMergeCombine(m.Value)
+			r.Combine = &x
+		case "flat":
+			r.Flat = decodeMergeFlat(m.Value)
+		default:
+			panic(unknownKey("MergeWithFlat", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MergeWithFlat) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMergeWithFlat(e, &v) })
 }
 
 type Metadata struct {
@@ -1044,6 +6485,113 @@ type Metadata struct {
 	Remarks            *string            `json:"remarks,omitempty"`
 }
 
+func encodeMetadata(e *encoder, v *Metadata) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("title")
+	e.str(v.Title)
+	if v.Published != nil {
+		e.key("published")
+		e.str(*v.Published)
+	}
+	e.key("last-modified")
+	e.str(v.LastModified)
+	e.key("version")
+	e.str(v.Version)
+	e.key("oscal-version")
+	e.str(v.OscalVersion)
+	if len(v.Revisions) > 0 {
+		e.key("revisions")
+		encodeSlice(e, v.Revisions, func(e *encoder, x *MetadataRevision) { encodeMetadataRevision(e, x) })
+	}
+	if len(v.DocumentIds) > 0 {
+		e.key("document-ids")
+		encodeSlice(e, v.DocumentIds, func(e *encoder, x *DocumentId) { encodeDocumentId(e, x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Roles) > 0 {
+		e.key("roles")
+		encodeSlice(e, v.Roles, func(e *encoder, x *MetadataRole) { encodeMetadataRole(e, x) })
+	}
+	if len(v.Locations) > 0 {
+		e.key("locations")
+		encodeSlice(e, v.Locations, func(e *encoder, x *MetadataLocation) { encodeMetadataLocation(e, x) })
+	}
+	if len(v.Parties) > 0 {
+		e.key("parties")
+		encodeSlice(e, v.Parties, func(e *encoder, x *MetadataParty) { encodeMetadataParty(e, *x) })
+	}
+	if len(v.ResponsibleParties) > 0 {
+		e.key("responsible-parties")
+		encodeSlice(e, v.ResponsibleParties, func(e *encoder, x *ResponsibleParty) { encodeResponsibleParty(e, x) })
+	}
+	if len(v.Actions) > 0 {
+		e.key("actions")
+		encodeSlice(e, v.Actions, func(e *encoder, x *Action) { encodeAction(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMetadata(v jsontree.Value) Metadata {
+	var r Metadata
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "title":
+			r.Title = readString(m.Value)
+		case "published":
+			x := readString(m.Value)
+			r.Published = &x
+		case "last-modified":
+			r.LastModified = readString(m.Value)
+		case "version":
+			r.Version = readString(m.Value)
+		case "oscal-version":
+			r.OscalVersion = readString(m.Value)
+		case "revisions":
+			r.Revisions = readSlice(m.Value, func(v jsontree.Value) MetadataRevision { return decodeMetadataRevision(v) })
+		case "document-ids":
+			r.DocumentIds = readSlice(m.Value, func(v jsontree.Value) DocumentId { return decodeDocumentId(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "roles":
+			r.Roles = readSlice(m.Value, func(v jsontree.Value) MetadataRole { return decodeMetadataRole(v) })
+		case "locations":
+			r.Locations = readSlice(m.Value, func(v jsontree.Value) MetadataLocation { return decodeMetadataLocation(v) })
+		case "parties":
+			r.Parties = readSlice(m.Value, func(v jsontree.Value) MetadataParty { return decodeMetadataParty(v) })
+		case "responsible-parties":
+			r.ResponsibleParties = readSlice(m.Value, func(v jsontree.Value) ResponsibleParty { return decodeResponsibleParty(v) })
+		case "actions":
+			r.Actions = readSlice(m.Value, func(v jsontree.Value) Action { return decodeAction(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Metadata", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Metadata) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMetadata(e, &v) })
+}
+
 type MetadataLocation struct {
 	Uuid             string            `json:"uuid"`
 	Title            *string           `json:"title,omitempty"`
@@ -1056,15 +6604,157 @@ type MetadataLocation struct {
 	Remarks          *string           `json:"remarks,omitempty"`
 }
 
+func encodeMetadataLocation(e *encoder, v *MetadataLocation) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if v.Address != nil {
+		e.key("address")
+		encodeAddress(e, v.Address)
+	}
+	if len(v.EmailAddresses) > 0 {
+		e.key("email-addresses")
+		encodeSlice(e, v.EmailAddresses, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if len(v.TelephoneNumbers) > 0 {
+		e.key("telephone-numbers")
+		encodeSlice(e, v.TelephoneNumbers, func(e *encoder, x *TelephoneNumber) { encodeTelephoneNumber(e, x) })
+	}
+	if len(v.Urls) > 0 {
+		e.key("urls")
+		encodeSlice(e, v.Urls, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMetadataLocation(v jsontree.Value) MetadataLocation {
+	var r MetadataLocation
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "address":
+			x := decodeAddress(m.Value)
+			r.Address = &x
+		case "email-addresses":
+			r.EmailAddresses = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "telephone-numbers":
+			r.TelephoneNumbers = readSlice(m.Value, func(v jsontree.Value) TelephoneNumber { return decodeTelephoneNumber(v) })
+		case "urls":
+			r.Urls = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("MetadataLocation", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MetadataLocation) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMetadataLocation(e, &v) })
+}
+
 type MetadataParty interface{ isMetadataParty() }
 
 func (*MetadataPartyWithAddresses) isMetadataParty() {}
 
 func (*MetadataPartyWithLocationUuids) isMetadataParty() {}
 
+func decodeMetadataParty(v jsontree.Value) MetadataParty {
+	o := readObject(v)
+	if hasMember(o, "addresses") {
+		x := decodeMetadataPartyWithAddresses(v)
+		return &x
+	}
+	if hasMember(o, "location-uuids") {
+		x := decodeMetadataPartyWithLocationUuids(v)
+		return &x
+	}
+	x := decodeMetadataPartyWithAddresses(v)
+	return &x
+}
+
+func encodeMetadataParty(e *encoder, v MetadataParty) {
+	switch x := v.(type) {
+	case *MetadataPartyWithAddresses:
+		if x == nil {
+			e.badUnion("MetadataParty", nil)
+			return
+		}
+		encodeMetadataPartyWithAddresses(e, x)
+	case *MetadataPartyWithLocationUuids:
+		if x == nil {
+			e.badUnion("MetadataParty", nil)
+			return
+		}
+		encodeMetadataPartyWithLocationUuids(e, x)
+	default:
+		e.badUnion("MetadataParty", v)
+	}
+}
+
 type MetadataPartyExternalId struct {
 	Scheme MetadataPartyExternalIdScheme `json:"scheme"`
 	Id     string                        `json:"id"`
+}
+
+func encodeMetadataPartyExternalId(e *encoder, v *MetadataPartyExternalId) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("scheme")
+	e.str(string(v.Scheme))
+	e.key("id")
+	e.str(v.Id)
+	e.closeObject()
+}
+
+func decodeMetadataPartyExternalId(v jsontree.Value) MetadataPartyExternalId {
+	var r MetadataPartyExternalId
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "scheme":
+			r.Scheme = MetadataPartyExternalIdScheme(readString(m.Value))
+		case "id":
+			r.Id = readString(m.Value)
+		default:
+			panic(unknownKey("MetadataPartyExternalId", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MetadataPartyExternalId) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMetadataPartyExternalId(e, &v) })
 }
 
 type MetadataPartyExternalIdScheme string
@@ -1095,6 +6785,106 @@ type MetadataPartyWithAddresses struct {
 	Remarks               *string                   `json:"remarks,omitempty"`
 }
 
+func encodeMetadataPartyWithAddresses(e *encoder, v *MetadataPartyWithAddresses) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Uuid != nil {
+		e.key("uuid")
+		e.str(*v.Uuid)
+	}
+	if v.Type != nil {
+		e.key("type")
+		e.str(string(*v.Type))
+	}
+	if v.Name != nil {
+		e.key("name")
+		e.str(*v.Name)
+	}
+	if v.ShortName != nil {
+		e.key("short-name")
+		e.str(*v.ShortName)
+	}
+	if len(v.ExternalIds) > 0 {
+		e.key("external-ids")
+		encodeSlice(e, v.ExternalIds, func(e *encoder, x *MetadataPartyExternalId) { encodeMetadataPartyExternalId(e, x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.EmailAddresses) > 0 {
+		e.key("email-addresses")
+		encodeSlice(e, v.EmailAddresses, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if len(v.TelephoneNumbers) > 0 {
+		e.key("telephone-numbers")
+		encodeSlice(e, v.TelephoneNumbers, func(e *encoder, x *TelephoneNumber) { encodeTelephoneNumber(e, x) })
+	}
+	if len(v.Addresses) > 0 {
+		e.key("addresses")
+		encodeSlice(e, v.Addresses, func(e *encoder, x *Address) { encodeAddress(e, x) })
+	}
+	if len(v.MemberOfOrganizations) > 0 {
+		e.key("member-of-organizations")
+		encodeSlice(e, v.MemberOfOrganizations, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMetadataPartyWithAddresses(v jsontree.Value) MetadataPartyWithAddresses {
+	var r MetadataPartyWithAddresses
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			x := readString(m.Value)
+			r.Uuid = &x
+		case "type":
+			x := MetadataPartyType(readString(m.Value))
+			r.Type = &x
+		case "name":
+			x := readString(m.Value)
+			r.Name = &x
+		case "short-name":
+			x := readString(m.Value)
+			r.ShortName = &x
+		case "external-ids":
+			r.ExternalIds = readSlice(m.Value, func(v jsontree.Value) MetadataPartyExternalId { return decodeMetadataPartyExternalId(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "email-addresses":
+			r.EmailAddresses = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "telephone-numbers":
+			r.TelephoneNumbers = readSlice(m.Value, func(v jsontree.Value) TelephoneNumber { return decodeTelephoneNumber(v) })
+		case "addresses":
+			r.Addresses = readSlice(m.Value, func(v jsontree.Value) Address { return decodeAddress(v) })
+		case "member-of-organizations":
+			r.MemberOfOrganizations = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("MetadataPartyWithAddresses", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MetadataPartyWithAddresses) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMetadataPartyWithAddresses(e, &v) })
+}
+
 type MetadataPartyWithLocationUuids struct {
 	Uuid                  *string                   `json:"uuid,omitempty"`
 	Type                  *MetadataPartyType        `json:"type,omitempty"`
@@ -1110,6 +6900,106 @@ type MetadataPartyWithLocationUuids struct {
 	Remarks               *string                   `json:"remarks,omitempty"`
 }
 
+func encodeMetadataPartyWithLocationUuids(e *encoder, v *MetadataPartyWithLocationUuids) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Uuid != nil {
+		e.key("uuid")
+		e.str(*v.Uuid)
+	}
+	if v.Type != nil {
+		e.key("type")
+		e.str(string(*v.Type))
+	}
+	if v.Name != nil {
+		e.key("name")
+		e.str(*v.Name)
+	}
+	if v.ShortName != nil {
+		e.key("short-name")
+		e.str(*v.ShortName)
+	}
+	if len(v.ExternalIds) > 0 {
+		e.key("external-ids")
+		encodeSlice(e, v.ExternalIds, func(e *encoder, x *MetadataPartyExternalId) { encodeMetadataPartyExternalId(e, x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.EmailAddresses) > 0 {
+		e.key("email-addresses")
+		encodeSlice(e, v.EmailAddresses, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if len(v.TelephoneNumbers) > 0 {
+		e.key("telephone-numbers")
+		encodeSlice(e, v.TelephoneNumbers, func(e *encoder, x *TelephoneNumber) { encodeTelephoneNumber(e, x) })
+	}
+	if len(v.LocationUuids) > 0 {
+		e.key("location-uuids")
+		encodeSlice(e, v.LocationUuids, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if len(v.MemberOfOrganizations) > 0 {
+		e.key("member-of-organizations")
+		encodeSlice(e, v.MemberOfOrganizations, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMetadataPartyWithLocationUuids(v jsontree.Value) MetadataPartyWithLocationUuids {
+	var r MetadataPartyWithLocationUuids
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			x := readString(m.Value)
+			r.Uuid = &x
+		case "type":
+			x := MetadataPartyType(readString(m.Value))
+			r.Type = &x
+		case "name":
+			x := readString(m.Value)
+			r.Name = &x
+		case "short-name":
+			x := readString(m.Value)
+			r.ShortName = &x
+		case "external-ids":
+			r.ExternalIds = readSlice(m.Value, func(v jsontree.Value) MetadataPartyExternalId { return decodeMetadataPartyExternalId(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "email-addresses":
+			r.EmailAddresses = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "telephone-numbers":
+			r.TelephoneNumbers = readSlice(m.Value, func(v jsontree.Value) TelephoneNumber { return decodeTelephoneNumber(v) })
+		case "location-uuids":
+			r.LocationUuids = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "member-of-organizations":
+			r.MemberOfOrganizations = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("MetadataPartyWithLocationUuids", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MetadataPartyWithLocationUuids) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMetadataPartyWithLocationUuids(e, &v) })
+}
+
 type MetadataRevision struct {
 	Title        *string    `json:"title,omitempty"`
 	Published    *string    `json:"published,omitempty"`
@@ -1119,6 +7009,80 @@ type MetadataRevision struct {
 	Props        []Property `json:"props,omitempty"`
 	Links        []Link     `json:"links,omitempty"`
 	Remarks      *string    `json:"remarks,omitempty"`
+}
+
+func encodeMetadataRevision(e *encoder, v *MetadataRevision) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if v.Published != nil {
+		e.key("published")
+		e.str(*v.Published)
+	}
+	if v.LastModified != nil {
+		e.key("last-modified")
+		e.str(*v.LastModified)
+	}
+	e.key("version")
+	e.str(v.Version)
+	if v.OscalVersion != nil {
+		e.key("oscal-version")
+		e.str(*v.OscalVersion)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMetadataRevision(v jsontree.Value) MetadataRevision {
+	var r MetadataRevision
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "published":
+			x := readString(m.Value)
+			r.Published = &x
+		case "last-modified":
+			x := readString(m.Value)
+			r.LastModified = &x
+		case "version":
+			r.Version = readString(m.Value)
+		case "oscal-version":
+			x := readString(m.Value)
+			r.OscalVersion = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("MetadataRevision", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MetadataRevision) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMetadataRevision(e, &v) })
 }
 
 type MetadataRole struct {
@@ -1131,15 +7095,153 @@ type MetadataRole struct {
 	Remarks     *string    `json:"remarks,omitempty"`
 }
 
+func encodeMetadataRole(e *encoder, v *MetadataRole) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("id")
+	e.str(v.Id)
+	e.key("title")
+	e.str(v.Title)
+	if v.ShortName != nil {
+		e.key("short-name")
+		e.str(*v.ShortName)
+	}
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeMetadataRole(v jsontree.Value) MetadataRole {
+	var r MetadataRole
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "id":
+			r.Id = readString(m.Value)
+		case "title":
+			r.Title = readString(m.Value)
+		case "short-name":
+			x := readString(m.Value)
+			r.ShortName = &x
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("MetadataRole", m.Key))
+		}
+	}
+	return r
+}
+
+func (v MetadataRole) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeMetadataRole(e, &v) })
+}
+
 type Modify struct {
 	SetParameters []ModifySetParameter `json:"set-parameters,omitempty"`
 	Alters        []ModifyAlter        `json:"alters,omitempty"`
+}
+
+func encodeModify(e *encoder, v *Modify) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.SetParameters) > 0 {
+		e.key("set-parameters")
+		encodeSlice(e, v.SetParameters, func(e *encoder, x *ModifySetParameter) { encodeModifySetParameter(e, *x) })
+	}
+	if len(v.Alters) > 0 {
+		e.key("alters")
+		encodeSlice(e, v.Alters, func(e *encoder, x *ModifyAlter) { encodeModifyAlter(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeModify(v jsontree.Value) Modify {
+	var r Modify
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "set-parameters":
+			r.SetParameters = readSlice(m.Value, func(v jsontree.Value) ModifySetParameter { return decodeModifySetParameter(v) })
+		case "alters":
+			r.Alters = readSlice(m.Value, func(v jsontree.Value) ModifyAlter { return decodeModifyAlter(v) })
+		default:
+			panic(unknownKey("Modify", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Modify) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeModify(e, &v) })
 }
 
 type ModifyAlter struct {
 	ControlId string              `json:"control-id"`
 	Removes   []ModifyAlterRemove `json:"removes,omitempty"`
 	Adds      []ModifyAlterAdd    `json:"adds,omitempty"`
+}
+
+func encodeModifyAlter(e *encoder, v *ModifyAlter) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("control-id")
+	e.str(v.ControlId)
+	if len(v.Removes) > 0 {
+		e.key("removes")
+		encodeSlice(e, v.Removes, func(e *encoder, x *ModifyAlterRemove) { encodeModifyAlterRemove(e, x) })
+	}
+	if len(v.Adds) > 0 {
+		e.key("adds")
+		encodeSlice(e, v.Adds, func(e *encoder, x *ModifyAlterAdd) { encodeModifyAlterAdd(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeModifyAlter(v jsontree.Value) ModifyAlter {
+	var r ModifyAlter
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "control-id":
+			r.ControlId = readString(m.Value)
+		case "removes":
+			r.Removes = readSlice(m.Value, func(v jsontree.Value) ModifyAlterRemove { return decodeModifyAlterRemove(v) })
+		case "adds":
+			r.Adds = readSlice(m.Value, func(v jsontree.Value) ModifyAlterAdd { return decodeModifyAlterAdd(v) })
+		default:
+			panic(unknownKey("ModifyAlter", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ModifyAlter) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeModifyAlter(e, &v) })
 }
 
 type ModifyAlterAdd struct {
@@ -1150,6 +7252,74 @@ type ModifyAlterAdd struct {
 	Props    []Property              `json:"props,omitempty"`
 	Links    []Link                  `json:"links,omitempty"`
 	Parts    []Part                  `json:"parts,omitempty"`
+}
+
+func encodeModifyAlterAdd(e *encoder, v *ModifyAlterAdd) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Position != nil {
+		e.key("position")
+		e.str(string(*v.Position))
+	}
+	if v.ById != nil {
+		e.key("by-id")
+		e.str(*v.ById)
+	}
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if len(v.Params) > 0 {
+		e.key("params")
+		encodeSlice(e, v.Params, func(e *encoder, x *Parameter) { encodeParameter(e, *x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Parts) > 0 {
+		e.key("parts")
+		encodeSlice(e, v.Parts, func(e *encoder, x *Part) { encodePart(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeModifyAlterAdd(v jsontree.Value) ModifyAlterAdd {
+	var r ModifyAlterAdd
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "position":
+			x := ModifyAlterAddPosition(readString(m.Value))
+			r.Position = &x
+		case "by-id":
+			x := readString(m.Value)
+			r.ById = &x
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "params":
+			r.Params = readSlice(m.Value, func(v jsontree.Value) Parameter { return decodeParameter(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) Part { return decodePart(v) })
+		default:
+			panic(unknownKey("ModifyAlterAdd", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ModifyAlterAdd) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeModifyAlterAdd(e, &v) })
 }
 
 type ModifyAlterAddPosition string
@@ -1170,6 +7340,71 @@ type ModifyAlterRemove struct {
 	Remarks    *string                      `json:"remarks,omitempty"`
 }
 
+func encodeModifyAlterRemove(e *encoder, v *ModifyAlterRemove) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.ByName != nil {
+		e.key("by-name")
+		e.str(*v.ByName)
+	}
+	if v.ByClass != nil {
+		e.key("by-class")
+		e.str(*v.ByClass)
+	}
+	if v.ById != nil {
+		e.key("by-id")
+		e.str(*v.ById)
+	}
+	if v.ByItemName != nil {
+		e.key("by-item-name")
+		e.str(string(*v.ByItemName))
+	}
+	if v.ByNs != nil {
+		e.key("by-ns")
+		e.str(*v.ByNs)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeModifyAlterRemove(v jsontree.Value) ModifyAlterRemove {
+	var r ModifyAlterRemove
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "by-name":
+			x := readString(m.Value)
+			r.ByName = &x
+		case "by-class":
+			x := readString(m.Value)
+			r.ByClass = &x
+		case "by-id":
+			x := readString(m.Value)
+			r.ById = &x
+		case "by-item-name":
+			x := ModifyAlterRemoveByItemName(readString(m.Value))
+			r.ByItemName = &x
+		case "by-ns":
+			x := readString(m.Value)
+			r.ByNs = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ModifyAlterRemove", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ModifyAlterRemove) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeModifyAlterRemove(e, &v) })
+}
+
 type ModifyAlterRemoveByItemName string
 
 const (
@@ -1187,6 +7422,39 @@ func (*ModifySetParameterWithSelect) isModifySetParameter() {}
 
 func (*ModifySetParameterWithValues) isModifySetParameter() {}
 
+func decodeModifySetParameter(v jsontree.Value) ModifySetParameter {
+	o := readObject(v)
+	if hasMember(o, "select") {
+		x := decodeModifySetParameterWithSelect(v)
+		return &x
+	}
+	if hasMember(o, "values") {
+		x := decodeModifySetParameterWithValues(v)
+		return &x
+	}
+	x := decodeModifySetParameterWithSelect(v)
+	return &x
+}
+
+func encodeModifySetParameter(e *encoder, v ModifySetParameter) {
+	switch x := v.(type) {
+	case *ModifySetParameterWithSelect:
+		if x == nil {
+			e.badUnion("ModifySetParameter", nil)
+			return
+		}
+		encodeModifySetParameterWithSelect(e, x)
+	case *ModifySetParameterWithValues:
+		if x == nil {
+			e.badUnion("ModifySetParameter", nil)
+			return
+		}
+		encodeModifySetParameterWithValues(e, x)
+	default:
+		e.badUnion("ModifySetParameter", v)
+	}
+}
+
 type ModifySetParameterWithSelect struct {
 	ParamId     *string               `json:"param-id,omitempty"`
 	Class       *string               `json:"class,omitempty"`
@@ -1198,6 +7466,95 @@ type ModifySetParameterWithSelect struct {
 	Constraints []ParameterConstraint `json:"constraints,omitempty"`
 	Guidelines  []ParameterGuideline  `json:"guidelines,omitempty"`
 	Select      *ParameterSelection   `json:"select,omitempty"`
+}
+
+func encodeModifySetParameterWithSelect(e *encoder, v *ModifySetParameterWithSelect) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.ParamId != nil {
+		e.key("param-id")
+		e.str(*v.ParamId)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	if v.DependsOn != nil {
+		e.key("depends-on")
+		e.str(*v.DependsOn)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Label != nil {
+		e.key("label")
+		e.str(*v.Label)
+	}
+	if v.Usage != nil {
+		e.key("usage")
+		e.str(*v.Usage)
+	}
+	if len(v.Constraints) > 0 {
+		e.key("constraints")
+		encodeSlice(e, v.Constraints, func(e *encoder, x *ParameterConstraint) { encodeParameterConstraint(e, x) })
+	}
+	if len(v.Guidelines) > 0 {
+		e.key("guidelines")
+		encodeSlice(e, v.Guidelines, func(e *encoder, x *ParameterGuideline) { encodeParameterGuideline(e, x) })
+	}
+	if v.Select != nil {
+		e.key("select")
+		encodeParameterSelection(e, v.Select)
+	}
+	e.closeObject()
+}
+
+func decodeModifySetParameterWithSelect(v jsontree.Value) ModifySetParameterWithSelect {
+	var r ModifySetParameterWithSelect
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "param-id":
+			x := readString(m.Value)
+			r.ParamId = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "depends-on":
+			x := readString(m.Value)
+			r.DependsOn = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "label":
+			x := readString(m.Value)
+			r.Label = &x
+		case "usage":
+			x := readString(m.Value)
+			r.Usage = &x
+		case "constraints":
+			r.Constraints = readSlice(m.Value, func(v jsontree.Value) ParameterConstraint { return decodeParameterConstraint(v) })
+		case "guidelines":
+			r.Guidelines = readSlice(m.Value, func(v jsontree.Value) ParameterGuideline { return decodeParameterGuideline(v) })
+		case "select":
+			x := decodeParameterSelection(m.Value)
+			r.Select = &x
+		default:
+			panic(unknownKey("ModifySetParameterWithSelect", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ModifySetParameterWithSelect) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeModifySetParameterWithSelect(e, &v) })
 }
 
 type ModifySetParameterWithValues struct {
@@ -1213,12 +7570,152 @@ type ModifySetParameterWithValues struct {
 	Values      []string              `json:"values,omitempty"`
 }
 
+func encodeModifySetParameterWithValues(e *encoder, v *ModifySetParameterWithValues) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.ParamId != nil {
+		e.key("param-id")
+		e.str(*v.ParamId)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	if v.DependsOn != nil {
+		e.key("depends-on")
+		e.str(*v.DependsOn)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Label != nil {
+		e.key("label")
+		e.str(*v.Label)
+	}
+	if v.Usage != nil {
+		e.key("usage")
+		e.str(*v.Usage)
+	}
+	if len(v.Constraints) > 0 {
+		e.key("constraints")
+		encodeSlice(e, v.Constraints, func(e *encoder, x *ParameterConstraint) { encodeParameterConstraint(e, x) })
+	}
+	if len(v.Guidelines) > 0 {
+		e.key("guidelines")
+		encodeSlice(e, v.Guidelines, func(e *encoder, x *ParameterGuideline) { encodeParameterGuideline(e, x) })
+	}
+	if len(v.Values) > 0 {
+		e.key("values")
+		encodeSlice(e, v.Values, func(e *encoder, x *string) { e.str(*x) })
+	}
+	e.closeObject()
+}
+
+func decodeModifySetParameterWithValues(v jsontree.Value) ModifySetParameterWithValues {
+	var r ModifySetParameterWithValues
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "param-id":
+			x := readString(m.Value)
+			r.ParamId = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "depends-on":
+			x := readString(m.Value)
+			r.DependsOn = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "label":
+			x := readString(m.Value)
+			r.Label = &x
+		case "usage":
+			x := readString(m.Value)
+			r.Usage = &x
+		case "constraints":
+			r.Constraints = readSlice(m.Value, func(v jsontree.Value) ParameterConstraint { return decodeParameterConstraint(v) })
+		case "guidelines":
+			r.Guidelines = readSlice(m.Value, func(v jsontree.Value) ParameterGuideline { return decodeParameterGuideline(v) })
+		case "values":
+			r.Values = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		default:
+			panic(unknownKey("ModifySetParameterWithValues", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ModifySetParameterWithValues) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeModifySetParameterWithValues(e, &v) })
+}
+
 type NetworkArchitecture struct {
 	Description string     `json:"description"`
 	Props       []Property `json:"props,omitempty"`
 	Links       []Link     `json:"links,omitempty"`
 	Diagrams    []Diagram  `json:"diagrams,omitempty"`
 	Remarks     *string    `json:"remarks,omitempty"`
+}
+
+func encodeNetworkArchitecture(e *encoder, v *NetworkArchitecture) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Diagrams) > 0 {
+		e.key("diagrams")
+		encodeSlice(e, v.Diagrams, func(e *encoder, x *Diagram) { encodeDiagram(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeNetworkArchitecture(v jsontree.Value) NetworkArchitecture {
+	var r NetworkArchitecture
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "diagrams":
+			r.Diagrams = readSlice(m.Value, func(v jsontree.Value) Diagram { return decodeDiagram(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("NetworkArchitecture", m.Key))
+		}
+	}
+	return r
+}
+
+func (v NetworkArchitecture) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeNetworkArchitecture(e, &v) })
 }
 
 type Observation struct {
@@ -1235,6 +7732,102 @@ type Observation struct {
 	Collected        string                        `json:"collected"`
 	Expires          *string                       `json:"expires,omitempty"`
 	Remarks          *string                       `json:"remarks,omitempty"`
+}
+
+func encodeObservation(e *encoder, v *Observation) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("methods")
+	encodeSlice(e, v.Methods, func(e *encoder, x *ObservationMethod) { e.str(string(*x)) })
+	if len(v.Types) > 0 {
+		e.key("types")
+		encodeSlice(e, v.Types, func(e *encoder, x *ObservationType) { e.str(string(*x)) })
+	}
+	if len(v.Origins) > 0 {
+		e.key("origins")
+		encodeSlice(e, v.Origins, func(e *encoder, x *Origin) { encodeOrigin(e, x) })
+	}
+	if len(v.Subjects) > 0 {
+		e.key("subjects")
+		encodeSlice(e, v.Subjects, func(e *encoder, x *SubjectReference) { encodeSubjectReference(e, x) })
+	}
+	if len(v.RelevantEvidence) > 0 {
+		e.key("relevant-evidence")
+		encodeSlice(e, v.RelevantEvidence, func(e *encoder, x *ObservationRelevantEvidence) { encodeObservationRelevantEvidence(e, x) })
+	}
+	e.key("collected")
+	e.str(v.Collected)
+	if v.Expires != nil {
+		e.key("expires")
+		e.str(*v.Expires)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeObservation(v jsontree.Value) Observation {
+	var r Observation
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "methods":
+			r.Methods = readSlice(m.Value, func(v jsontree.Value) ObservationMethod { return ObservationMethod(readString(v)) })
+		case "types":
+			r.Types = readSlice(m.Value, func(v jsontree.Value) ObservationType { return ObservationType(readString(v)) })
+		case "origins":
+			r.Origins = readSlice(m.Value, func(v jsontree.Value) Origin { return decodeOrigin(v) })
+		case "subjects":
+			r.Subjects = readSlice(m.Value, func(v jsontree.Value) SubjectReference { return decodeSubjectReference(v) })
+		case "relevant-evidence":
+			r.RelevantEvidence = readSlice(m.Value, func(v jsontree.Value) ObservationRelevantEvidence { return decodeObservationRelevantEvidence(v) })
+		case "collected":
+			r.Collected = readString(m.Value)
+		case "expires":
+			x := readString(m.Value)
+			r.Expires = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Observation", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Observation) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeObservation(e, &v) })
 }
 
 type ObservationMethod string
@@ -1254,6 +7847,59 @@ type ObservationRelevantEvidence struct {
 	Remarks     *string    `json:"remarks,omitempty"`
 }
 
+func encodeObservationRelevantEvidence(e *encoder, v *ObservationRelevantEvidence) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Href != nil {
+		e.key("href")
+		e.str(*v.Href)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeObservationRelevantEvidence(v jsontree.Value) ObservationRelevantEvidence {
+	var r ObservationRelevantEvidence
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "href":
+			x := readString(m.Value)
+			r.Href = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ObservationRelevantEvidence", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ObservationRelevantEvidence) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeObservationRelevantEvidence(e, &v) })
+}
+
 type ObservationType string
 
 const (
@@ -1270,12 +7916,95 @@ type Origin struct {
 	RelatedTasks []RelatedTask `json:"related-tasks,omitempty"`
 }
 
+func encodeOrigin(e *encoder, v *Origin) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("actors")
+	encodeSlice(e, v.Actors, func(e *encoder, x *OriginActor) { encodeOriginActor(e, x) })
+	if len(v.RelatedTasks) > 0 {
+		e.key("related-tasks")
+		encodeSlice(e, v.RelatedTasks, func(e *encoder, x *RelatedTask) { encodeRelatedTask(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeOrigin(v jsontree.Value) Origin {
+	var r Origin
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "actors":
+			r.Actors = readSlice(m.Value, func(v jsontree.Value) OriginActor { return decodeOriginActor(v) })
+		case "related-tasks":
+			r.RelatedTasks = readSlice(m.Value, func(v jsontree.Value) RelatedTask { return decodeRelatedTask(v) })
+		default:
+			panic(unknownKey("Origin", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Origin) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeOrigin(e, &v) })
+}
+
 type OriginActor struct {
 	Type      OriginActorType `json:"type"`
 	ActorUuid string          `json:"actor-uuid"`
 	RoleId    *string         `json:"role-id,omitempty"`
 	Props     []Property      `json:"props,omitempty"`
 	Links     []Link          `json:"links,omitempty"`
+}
+
+func encodeOriginActor(e *encoder, v *OriginActor) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("type")
+	e.str(string(v.Type))
+	e.key("actor-uuid")
+	e.str(v.ActorUuid)
+	if v.RoleId != nil {
+		e.key("role-id")
+		e.str(*v.RoleId)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeOriginActor(v jsontree.Value) OriginActor {
+	var r OriginActor
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "type":
+			r.Type = OriginActorType(readString(m.Value))
+		case "actor-uuid":
+			r.ActorUuid = readString(m.Value)
+		case "role-id":
+			x := readString(m.Value)
+			r.RoleId = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		default:
+			panic(unknownKey("OriginActor", m.Key))
+		}
+	}
+	return r
+}
+
+func (v OriginActor) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeOriginActor(e, &v) })
 }
 
 type OriginActorType string
@@ -1304,15 +8033,176 @@ func (*ProfileDocument) isOscalDocument() {}
 
 func (*SystemSecurityPlanDocument) isOscalDocument() {}
 
+func decodeOscalDocument(v jsontree.Value) OscalDocument {
+	o := readObject(v)
+	if hasMember(o, "assessment-plan") {
+		x := decodeAssessmentPlanDocument(v)
+		return &x
+	}
+	if hasMember(o, "assessment-results") {
+		x := decodeAssessmentResultsDocument(v)
+		return &x
+	}
+	if hasMember(o, "catalog") {
+		x := decodeCatalogDocument(v)
+		return &x
+	}
+	if hasMember(o, "component-definition") {
+		x := decodeComponentDefinitionDocument(v)
+		return &x
+	}
+	if hasMember(o, "mapping-collection") {
+		x := decodeMappingCollectionDocument(v)
+		return &x
+	}
+	if hasMember(o, "plan-of-action-and-milestones") {
+		x := decodePlanOfActionAndMilestonesDocument(v)
+		return &x
+	}
+	if hasMember(o, "profile") {
+		x := decodeProfileDocument(v)
+		return &x
+	}
+	if hasMember(o, "system-security-plan") {
+		x := decodeSystemSecurityPlanDocument(v)
+		return &x
+	}
+	panic("oscal: the decoder of OscalDocument found no document type")
+}
+
+func encodeOscalDocument(e *encoder, v OscalDocument) {
+	switch x := v.(type) {
+	case *AssessmentPlanDocument:
+		if x == nil {
+			e.badUnion("OscalDocument", nil)
+			return
+		}
+		encodeAssessmentPlanDocument(e, x)
+	case *AssessmentResultsDocument:
+		if x == nil {
+			e.badUnion("OscalDocument", nil)
+			return
+		}
+		encodeAssessmentResultsDocument(e, x)
+	case *CatalogDocument:
+		if x == nil {
+			e.badUnion("OscalDocument", nil)
+			return
+		}
+		encodeCatalogDocument(e, x)
+	case *ComponentDefinitionDocument:
+		if x == nil {
+			e.badUnion("OscalDocument", nil)
+			return
+		}
+		encodeComponentDefinitionDocument(e, x)
+	case *MappingCollectionDocument:
+		if x == nil {
+			e.badUnion("OscalDocument", nil)
+			return
+		}
+		encodeMappingCollectionDocument(e, x)
+	case *PlanOfActionAndMilestonesDocument:
+		if x == nil {
+			e.badUnion("OscalDocument", nil)
+			return
+		}
+		encodePlanOfActionAndMilestonesDocument(e, x)
+	case *ProfileDocument:
+		if x == nil {
+			e.badUnion("OscalDocument", nil)
+			return
+		}
+		encodeProfileDocument(e, x)
+	case *SystemSecurityPlanDocument:
+		if x == nil {
+			e.badUnion("OscalDocument", nil)
+			return
+		}
+		encodeSystemSecurityPlanDocument(e, x)
+	default:
+		e.badUnion("OscalDocument", v)
+	}
+}
+
 type Parameter interface{ isParameter() }
 
 func (*ParameterWithSelect) isParameter() {}
 
 func (*ParameterWithValues) isParameter() {}
 
+func decodeParameter(v jsontree.Value) Parameter {
+	o := readObject(v)
+	if hasMember(o, "select") {
+		x := decodeParameterWithSelect(v)
+		return &x
+	}
+	if hasMember(o, "values") {
+		x := decodeParameterWithValues(v)
+		return &x
+	}
+	x := decodeParameterWithSelect(v)
+	return &x
+}
+
+func encodeParameter(e *encoder, v Parameter) {
+	switch x := v.(type) {
+	case *ParameterWithSelect:
+		if x == nil {
+			e.badUnion("Parameter", nil)
+			return
+		}
+		encodeParameterWithSelect(e, x)
+	case *ParameterWithValues:
+		if x == nil {
+			e.badUnion("Parameter", nil)
+			return
+		}
+		encodeParameterWithValues(e, x)
+	default:
+		e.badUnion("Parameter", v)
+	}
+}
+
 type ParameterConstraint struct {
 	Description *string                   `json:"description,omitempty"`
 	Tests       []ParameterConstraintTest `json:"tests,omitempty"`
+}
+
+func encodeParameterConstraint(e *encoder, v *ParameterConstraint) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Tests) > 0 {
+		e.key("tests")
+		encodeSlice(e, v.Tests, func(e *encoder, x *ParameterConstraintTest) { encodeParameterConstraintTest(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeParameterConstraint(v jsontree.Value) ParameterConstraint {
+	var r ParameterConstraint
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "tests":
+			r.Tests = readSlice(m.Value, func(v jsontree.Value) ParameterConstraintTest { return decodeParameterConstraintTest(v) })
+		default:
+			panic(unknownKey("ParameterConstraint", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ParameterConstraint) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeParameterConstraint(e, &v) })
 }
 
 type ParameterConstraintTest struct {
@@ -1320,13 +8210,110 @@ type ParameterConstraintTest struct {
 	Remarks    *string `json:"remarks,omitempty"`
 }
 
+func encodeParameterConstraintTest(e *encoder, v *ParameterConstraintTest) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("expression")
+	e.str(v.Expression)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeParameterConstraintTest(v jsontree.Value) ParameterConstraintTest {
+	var r ParameterConstraintTest
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "expression":
+			r.Expression = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ParameterConstraintTest", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ParameterConstraintTest) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeParameterConstraintTest(e, &v) })
+}
+
 type ParameterGuideline struct {
 	Prose string `json:"prose"`
+}
+
+func encodeParameterGuideline(e *encoder, v *ParameterGuideline) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("prose")
+	e.str(v.Prose)
+	e.closeObject()
+}
+
+func decodeParameterGuideline(v jsontree.Value) ParameterGuideline {
+	var r ParameterGuideline
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "prose":
+			r.Prose = readString(m.Value)
+		default:
+			panic(unknownKey("ParameterGuideline", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ParameterGuideline) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeParameterGuideline(e, &v) })
 }
 
 type ParameterSelection struct {
 	HowMany *ParameterSelectionHowMany `json:"how-many,omitempty"`
 	Choice  []string                   `json:"choice,omitempty"`
+}
+
+func encodeParameterSelection(e *encoder, v *ParameterSelection) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.HowMany != nil {
+		e.key("how-many")
+		e.str(string(*v.HowMany))
+	}
+	if len(v.Choice) > 0 {
+		e.key("choice")
+		encodeSlice(e, v.Choice, func(e *encoder, x *string) { e.str(*x) })
+	}
+	e.closeObject()
+}
+
+func decodeParameterSelection(v jsontree.Value) ParameterSelection {
+	var r ParameterSelection
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "how-many":
+			x := ParameterSelectionHowMany(readString(m.Value))
+			r.HowMany = &x
+		case "choice":
+			r.Choice = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		default:
+			panic(unknownKey("ParameterSelection", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ParameterSelection) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeParameterSelection(e, &v) })
 }
 
 type ParameterSelectionHowMany string
@@ -1350,6 +8337,102 @@ type ParameterWithSelect struct {
 	Remarks     *string               `json:"remarks,omitempty"`
 }
 
+func encodeParameterWithSelect(e *encoder, v *ParameterWithSelect) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Id != nil {
+		e.key("id")
+		e.str(*v.Id)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	if v.DependsOn != nil {
+		e.key("depends-on")
+		e.str(*v.DependsOn)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Label != nil {
+		e.key("label")
+		e.str(*v.Label)
+	}
+	if v.Usage != nil {
+		e.key("usage")
+		e.str(*v.Usage)
+	}
+	if len(v.Constraints) > 0 {
+		e.key("constraints")
+		encodeSlice(e, v.Constraints, func(e *encoder, x *ParameterConstraint) { encodeParameterConstraint(e, x) })
+	}
+	if len(v.Guidelines) > 0 {
+		e.key("guidelines")
+		encodeSlice(e, v.Guidelines, func(e *encoder, x *ParameterGuideline) { encodeParameterGuideline(e, x) })
+	}
+	if v.Select != nil {
+		e.key("select")
+		encodeParameterSelection(e, v.Select)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeParameterWithSelect(v jsontree.Value) ParameterWithSelect {
+	var r ParameterWithSelect
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "id":
+			x := readString(m.Value)
+			r.Id = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "depends-on":
+			x := readString(m.Value)
+			r.DependsOn = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "label":
+			x := readString(m.Value)
+			r.Label = &x
+		case "usage":
+			x := readString(m.Value)
+			r.Usage = &x
+		case "constraints":
+			r.Constraints = readSlice(m.Value, func(v jsontree.Value) ParameterConstraint { return decodeParameterConstraint(v) })
+		case "guidelines":
+			r.Guidelines = readSlice(m.Value, func(v jsontree.Value) ParameterGuideline { return decodeParameterGuideline(v) })
+		case "select":
+			x := decodeParameterSelection(m.Value)
+			r.Select = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ParameterWithSelect", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ParameterWithSelect) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeParameterWithSelect(e, &v) })
+}
+
 type ParameterWithValues struct {
 	Id          *string               `json:"id,omitempty"`
 	Class       *string               `json:"class,omitempty"`
@@ -1364,6 +8447,101 @@ type ParameterWithValues struct {
 	Remarks     *string               `json:"remarks,omitempty"`
 }
 
+func encodeParameterWithValues(e *encoder, v *ParameterWithValues) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Id != nil {
+		e.key("id")
+		e.str(*v.Id)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	if v.DependsOn != nil {
+		e.key("depends-on")
+		e.str(*v.DependsOn)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Label != nil {
+		e.key("label")
+		e.str(*v.Label)
+	}
+	if v.Usage != nil {
+		e.key("usage")
+		e.str(*v.Usage)
+	}
+	if len(v.Constraints) > 0 {
+		e.key("constraints")
+		encodeSlice(e, v.Constraints, func(e *encoder, x *ParameterConstraint) { encodeParameterConstraint(e, x) })
+	}
+	if len(v.Guidelines) > 0 {
+		e.key("guidelines")
+		encodeSlice(e, v.Guidelines, func(e *encoder, x *ParameterGuideline) { encodeParameterGuideline(e, x) })
+	}
+	if len(v.Values) > 0 {
+		e.key("values")
+		encodeSlice(e, v.Values, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeParameterWithValues(v jsontree.Value) ParameterWithValues {
+	var r ParameterWithValues
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "id":
+			x := readString(m.Value)
+			r.Id = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "depends-on":
+			x := readString(m.Value)
+			r.DependsOn = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "label":
+			x := readString(m.Value)
+			r.Label = &x
+		case "usage":
+			x := readString(m.Value)
+			r.Usage = &x
+		case "constraints":
+			r.Constraints = readSlice(m.Value, func(v jsontree.Value) ParameterConstraint { return decodeParameterConstraint(v) })
+		case "guidelines":
+			r.Guidelines = readSlice(m.Value, func(v jsontree.Value) ParameterGuideline { return decodeParameterGuideline(v) })
+		case "values":
+			r.Values = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ParameterWithValues", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ParameterWithValues) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeParameterWithValues(e, &v) })
+}
+
 type Part struct {
 	Id    *string    `json:"id,omitempty"`
 	Name  string     `json:"name"`
@@ -1374,6 +8552,86 @@ type Part struct {
 	Prose *string    `json:"prose,omitempty"`
 	Parts []Part     `json:"parts,omitempty"`
 	Links []Link     `json:"links,omitempty"`
+}
+
+func encodePart(e *encoder, v *Part) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Id != nil {
+		e.key("id")
+		e.str(*v.Id)
+	}
+	e.key("name")
+	e.str(v.Name)
+	if v.Ns != nil {
+		e.key("ns")
+		e.str(*v.Ns)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if v.Prose != nil {
+		e.key("prose")
+		e.str(*v.Prose)
+	}
+	if len(v.Parts) > 0 {
+		e.key("parts")
+		encodeSlice(e, v.Parts, func(e *encoder, x *Part) { encodePart(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodePart(v jsontree.Value) Part {
+	var r Part
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "id":
+			x := readString(m.Value)
+			r.Id = &x
+		case "name":
+			r.Name = readString(m.Value)
+		case "ns":
+			x := readString(m.Value)
+			r.Ns = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "prose":
+			x := readString(m.Value)
+			r.Prose = &x
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) Part { return decodePart(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		default:
+			panic(unknownKey("Part", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Part) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodePart(e, &v) })
 }
 
 type PlanOfActionAndMilestones struct {
@@ -1389,9 +8647,137 @@ type PlanOfActionAndMilestones struct {
 	BackMatter       *BackMatter       `json:"back-matter,omitempty"`
 }
 
+func encodePlanOfActionAndMilestones(e *encoder, v *PlanOfActionAndMilestones) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("metadata")
+	encodeMetadata(e, &v.Metadata)
+	if v.ImportSsp != nil {
+		e.key("import-ssp")
+		encodeImportSsp(e, v.ImportSsp)
+	}
+	if v.SystemId != nil {
+		e.key("system-id")
+		encodeSystemId(e, v.SystemId)
+	}
+	if v.LocalDefinitions != nil {
+		e.key("local-definitions")
+		encodeLocalDefinitions(e, v.LocalDefinitions)
+	}
+	if len(v.Observations) > 0 {
+		e.key("observations")
+		encodeSlice(e, v.Observations, func(e *encoder, x *Observation) { encodeObservation(e, x) })
+	}
+	if len(v.Risks) > 0 {
+		e.key("risks")
+		encodeSlice(e, v.Risks, func(e *encoder, x *Risk) { encodeRisk(e, x) })
+	}
+	if len(v.Findings) > 0 {
+		e.key("findings")
+		encodeSlice(e, v.Findings, func(e *encoder, x *Finding) { encodeFinding(e, x) })
+	}
+	e.key("poam-items")
+	encodeSlice(e, v.PoamItems, func(e *encoder, x *PoamItem) { encodePoamItem(e, x) })
+	if v.BackMatter != nil {
+		e.key("back-matter")
+		encodeBackMatter(e, v.BackMatter)
+	}
+	e.closeObject()
+}
+
+func decodePlanOfActionAndMilestones(v jsontree.Value) PlanOfActionAndMilestones {
+	var r PlanOfActionAndMilestones
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "metadata":
+			r.Metadata = decodeMetadata(m.Value)
+		case "import-ssp":
+			x := decodeImportSsp(m.Value)
+			r.ImportSsp = &x
+		case "system-id":
+			x := decodeSystemId(m.Value)
+			r.SystemId = &x
+		case "local-definitions":
+			x := decodeLocalDefinitions(m.Value)
+			r.LocalDefinitions = &x
+		case "observations":
+			r.Observations = readSlice(m.Value, func(v jsontree.Value) Observation { return decodeObservation(v) })
+		case "risks":
+			r.Risks = readSlice(m.Value, func(v jsontree.Value) Risk { return decodeRisk(v) })
+		case "findings":
+			r.Findings = readSlice(m.Value, func(v jsontree.Value) Finding { return decodeFinding(v) })
+		case "poam-items":
+			r.PoamItems = readSlice(m.Value, func(v jsontree.Value) PoamItem { return decodePoamItem(v) })
+		case "back-matter":
+			x := decodeBackMatter(m.Value)
+			r.BackMatter = &x
+		default:
+			panic(unknownKey("PlanOfActionAndMilestones", m.Key))
+		}
+	}
+	return r
+}
+
+func (v PlanOfActionAndMilestones) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodePlanOfActionAndMilestones(e, &v) })
+}
+
 type PlanOfActionAndMilestonesDocument struct {
 	Schema                    *string                   `json:"$schema,omitempty"`
 	PlanOfActionAndMilestones PlanOfActionAndMilestones `json:"plan-of-action-and-milestones"`
+}
+
+func encodePlanOfActionAndMilestonesDocument(e *encoder, v *PlanOfActionAndMilestonesDocument) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Schema != nil {
+		e.key("$schema")
+		e.str(*v.Schema)
+	}
+	e.key("plan-of-action-and-milestones")
+	encodePlanOfActionAndMilestones(e, &v.PlanOfActionAndMilestones)
+	e.closeObject()
+}
+
+func decodePlanOfActionAndMilestonesDocument(v jsontree.Value) PlanOfActionAndMilestonesDocument {
+	var r PlanOfActionAndMilestonesDocument
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "$schema":
+			x := readString(m.Value)
+			r.Schema = &x
+		case "plan-of-action-and-milestones":
+			r.PlanOfActionAndMilestones = decodePlanOfActionAndMilestones(m.Value)
+		default:
+			panic(unknownKey("PlanOfActionAndMilestonesDocument", m.Key))
+		}
+	}
+	return r
+}
+
+func (v PlanOfActionAndMilestonesDocument) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodePlanOfActionAndMilestonesDocument(e, &v) })
+}
+
+func (v *PlanOfActionAndMilestonesDocument) UnmarshalJSON(data []byte) error {
+	doc, err := parseDocument(data)
+	if err != nil {
+		return err
+	}
+	d, ok := doc.(*PlanOfActionAndMilestonesDocument)
+	if !ok {
+		return oscalerr.NewDocumentTypeMismatch("plan-of-action-and-milestones")
+	}
+	*v = *d
+	return nil
 }
 
 type PoamItem struct {
@@ -1407,8 +8793,116 @@ type PoamItem struct {
 	Remarks             *string                  `json:"remarks,omitempty"`
 }
 
+func encodePoamItem(e *encoder, v *PoamItem) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Uuid != nil {
+		e.key("uuid")
+		e.str(*v.Uuid)
+	}
+	e.key("title")
+	e.str(v.Title)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Origins) > 0 {
+		e.key("origins")
+		encodeSlice(e, v.Origins, func(e *encoder, x *PoamItemOrigin) { encodePoamItemOrigin(e, x) })
+	}
+	if len(v.RelatedFindings) > 0 {
+		e.key("related-findings")
+		encodeSlice(e, v.RelatedFindings, func(e *encoder, x *PoamItemRelatedFinding) { encodePoamItemRelatedFinding(e, x) })
+	}
+	if len(v.RelatedObservations) > 0 {
+		e.key("related-observations")
+		encodeSlice(e, v.RelatedObservations, func(e *encoder, x *RelatedObservation) { encodeRelatedObservation(e, x) })
+	}
+	if len(v.RelatedRisks) > 0 {
+		e.key("related-risks")
+		encodeSlice(e, v.RelatedRisks, func(e *encoder, x *AssociatedRisk) { encodeAssociatedRisk(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodePoamItem(v jsontree.Value) PoamItem {
+	var r PoamItem
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			x := readString(m.Value)
+			r.Uuid = &x
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "origins":
+			r.Origins = readSlice(m.Value, func(v jsontree.Value) PoamItemOrigin { return decodePoamItemOrigin(v) })
+		case "related-findings":
+			r.RelatedFindings = readSlice(m.Value, func(v jsontree.Value) PoamItemRelatedFinding { return decodePoamItemRelatedFinding(v) })
+		case "related-observations":
+			r.RelatedObservations = readSlice(m.Value, func(v jsontree.Value) RelatedObservation { return decodeRelatedObservation(v) })
+		case "related-risks":
+			r.RelatedRisks = readSlice(m.Value, func(v jsontree.Value) AssociatedRisk { return decodeAssociatedRisk(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("PoamItem", m.Key))
+		}
+	}
+	return r
+}
+
+func (v PoamItem) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodePoamItem(e, &v) })
+}
+
 type PoamItemOrigin struct {
 	Actors []OriginActor `json:"actors"`
+}
+
+func encodePoamItemOrigin(e *encoder, v *PoamItemOrigin) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("actors")
+	encodeSlice(e, v.Actors, func(e *encoder, x *OriginActor) { encodeOriginActor(e, x) })
+	e.closeObject()
+}
+
+func decodePoamItemOrigin(v jsontree.Value) PoamItemOrigin {
+	var r PoamItemOrigin
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "actors":
+			r.Actors = readSlice(m.Value, func(v jsontree.Value) OriginActor { return decodeOriginActor(v) })
+		default:
+			panic(unknownKey("PoamItemOrigin", m.Key))
+		}
+	}
+	return r
+}
+
+func (v PoamItemOrigin) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodePoamItemOrigin(e, &v) })
 }
 
 type PoamItemRelatedFinding struct {
@@ -1416,11 +8910,94 @@ type PoamItemRelatedFinding struct {
 	Remarks     *string `json:"remarks,omitempty"`
 }
 
+func encodePoamItemRelatedFinding(e *encoder, v *PoamItemRelatedFinding) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("finding-uuid")
+	e.str(v.FindingUuid)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodePoamItemRelatedFinding(v jsontree.Value) PoamItemRelatedFinding {
+	var r PoamItemRelatedFinding
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "finding-uuid":
+			r.FindingUuid = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("PoamItemRelatedFinding", m.Key))
+		}
+	}
+	return r
+}
+
+func (v PoamItemRelatedFinding) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodePoamItemRelatedFinding(e, &v) })
+}
+
 type PortRange struct {
 	Start     json.Number         `json:"start,omitempty"`
 	End       json.Number         `json:"end,omitempty"`
 	Transport *PortRangeTransport `json:"transport,omitempty"`
 	Remarks   *string             `json:"remarks,omitempty"`
+}
+
+func encodePortRange(e *encoder, v *PortRange) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Start != "" {
+		e.key("start")
+		e.num(string(v.Start))
+	}
+	if v.End != "" {
+		e.key("end")
+		e.num(string(v.End))
+	}
+	if v.Transport != nil {
+		e.key("transport")
+		e.str(string(*v.Transport))
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodePortRange(v jsontree.Value) PortRange {
+	var r PortRange
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "start":
+			r.Start = readNumber(m.Value)
+		case "end":
+			r.End = readNumber(m.Value)
+		case "transport":
+			x := PortRangeTransport(readString(m.Value))
+			r.Transport = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("PortRange", m.Key))
+		}
+	}
+	return r
+}
+
+func (v PortRange) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodePortRange(e, &v) })
 }
 
 type PortRangeTransport string
@@ -1439,9 +9016,111 @@ type Profile struct {
 	BackMatter *BackMatter `json:"back-matter,omitempty"`
 }
 
+func encodeProfile(e *encoder, v *Profile) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("metadata")
+	encodeMetadata(e, &v.Metadata)
+	e.key("imports")
+	encodeSlice(e, v.Imports, func(e *encoder, x *Import) { encodeImport(e, *x) })
+	if v.Merge != nil {
+		e.key("merge")
+		encodeMerge(e, v.Merge)
+	}
+	if v.Modify != nil {
+		e.key("modify")
+		encodeModify(e, v.Modify)
+	}
+	if v.BackMatter != nil {
+		e.key("back-matter")
+		encodeBackMatter(e, v.BackMatter)
+	}
+	e.closeObject()
+}
+
+func decodeProfile(v jsontree.Value) Profile {
+	var r Profile
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "metadata":
+			r.Metadata = decodeMetadata(m.Value)
+		case "imports":
+			r.Imports = readSlice(m.Value, func(v jsontree.Value) Import { return decodeImport(v) })
+		case "merge":
+			r.Merge = decodeMerge(m.Value)
+		case "modify":
+			x := decodeModify(m.Value)
+			r.Modify = &x
+		case "back-matter":
+			x := decodeBackMatter(m.Value)
+			r.BackMatter = &x
+		default:
+			panic(unknownKey("Profile", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Profile) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeProfile(e, &v) })
+}
+
 type ProfileDocument struct {
 	Schema  *string `json:"$schema,omitempty"`
 	Profile Profile `json:"profile"`
+}
+
+func encodeProfileDocument(e *encoder, v *ProfileDocument) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Schema != nil {
+		e.key("$schema")
+		e.str(*v.Schema)
+	}
+	e.key("profile")
+	encodeProfile(e, &v.Profile)
+	e.closeObject()
+}
+
+func decodeProfileDocument(v jsontree.Value) ProfileDocument {
+	var r ProfileDocument
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "$schema":
+			x := readString(m.Value)
+			r.Schema = &x
+		case "profile":
+			r.Profile = decodeProfile(m.Value)
+		default:
+			panic(unknownKey("ProfileDocument", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ProfileDocument) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeProfileDocument(e, &v) })
+}
+
+func (v *ProfileDocument) UnmarshalJSON(data []byte) error {
+	doc, err := parseDocument(data)
+	if err != nil {
+		return err
+	}
+	d, ok := doc.(*ProfileDocument)
+	if !ok {
+		return oscalerr.NewDocumentTypeMismatch("profile")
+	}
+	*v = *d
+	return nil
 }
 
 type ProfileGroup interface{ isProfileGroup() }
@@ -1449,6 +9128,39 @@ type ProfileGroup interface{ isProfileGroup() }
 func (*ProfileGroupWithGroups) isProfileGroup() {}
 
 func (*ProfileGroupWithInsertControls) isProfileGroup() {}
+
+func decodeProfileGroup(v jsontree.Value) ProfileGroup {
+	o := readObject(v)
+	if hasMember(o, "groups") {
+		x := decodeProfileGroupWithGroups(v)
+		return &x
+	}
+	if hasMember(o, "insert-controls") {
+		x := decodeProfileGroupWithInsertControls(v)
+		return &x
+	}
+	x := decodeProfileGroupWithGroups(v)
+	return &x
+}
+
+func encodeProfileGroup(e *encoder, v ProfileGroup) {
+	switch x := v.(type) {
+	case *ProfileGroupWithGroups:
+		if x == nil {
+			e.badUnion("ProfileGroup", nil)
+			return
+		}
+		encodeProfileGroupWithGroups(e, x)
+	case *ProfileGroupWithInsertControls:
+		if x == nil {
+			e.badUnion("ProfileGroup", nil)
+			return
+		}
+		encodeProfileGroupWithInsertControls(e, x)
+	default:
+		e.badUnion("ProfileGroup", v)
+	}
+}
 
 type ProfileGroupWithGroups struct {
 	Id     *string        `json:"id,omitempty"`
@@ -1459,6 +9171,77 @@ type ProfileGroupWithGroups struct {
 	Links  []Link         `json:"links,omitempty"`
 	Parts  []Part         `json:"parts,omitempty"`
 	Groups []ProfileGroup `json:"groups,omitempty"`
+}
+
+func encodeProfileGroupWithGroups(e *encoder, v *ProfileGroupWithGroups) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Id != nil {
+		e.key("id")
+		e.str(*v.Id)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	e.key("title")
+	e.str(v.Title)
+	if len(v.Params) > 0 {
+		e.key("params")
+		encodeSlice(e, v.Params, func(e *encoder, x *Parameter) { encodeParameter(e, *x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Parts) > 0 {
+		e.key("parts")
+		encodeSlice(e, v.Parts, func(e *encoder, x *Part) { encodePart(e, x) })
+	}
+	if len(v.Groups) > 0 {
+		e.key("groups")
+		encodeSlice(e, v.Groups, func(e *encoder, x *ProfileGroup) { encodeProfileGroup(e, *x) })
+	}
+	e.closeObject()
+}
+
+func decodeProfileGroupWithGroups(v jsontree.Value) ProfileGroupWithGroups {
+	var r ProfileGroupWithGroups
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "id":
+			x := readString(m.Value)
+			r.Id = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "title":
+			r.Title = readString(m.Value)
+		case "params":
+			r.Params = readSlice(m.Value, func(v jsontree.Value) Parameter { return decodeParameter(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) Part { return decodePart(v) })
+		case "groups":
+			r.Groups = readSlice(m.Value, func(v jsontree.Value) ProfileGroup { return decodeProfileGroup(v) })
+		default:
+			panic(unknownKey("ProfileGroupWithGroups", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ProfileGroupWithGroups) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeProfileGroupWithGroups(e, &v) })
 }
 
 type ProfileGroupWithInsertControls struct {
@@ -1472,6 +9255,77 @@ type ProfileGroupWithInsertControls struct {
 	InsertControls []InsertControls `json:"insert-controls,omitempty"`
 }
 
+func encodeProfileGroupWithInsertControls(e *encoder, v *ProfileGroupWithInsertControls) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Id != nil {
+		e.key("id")
+		e.str(*v.Id)
+	}
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	e.key("title")
+	e.str(v.Title)
+	if len(v.Params) > 0 {
+		e.key("params")
+		encodeSlice(e, v.Params, func(e *encoder, x *Parameter) { encodeParameter(e, *x) })
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Parts) > 0 {
+		e.key("parts")
+		encodeSlice(e, v.Parts, func(e *encoder, x *Part) { encodePart(e, x) })
+	}
+	if len(v.InsertControls) > 0 {
+		e.key("insert-controls")
+		encodeSlice(e, v.InsertControls, func(e *encoder, x *InsertControls) { encodeInsertControls(e, *x) })
+	}
+	e.closeObject()
+}
+
+func decodeProfileGroupWithInsertControls(v jsontree.Value) ProfileGroupWithInsertControls {
+	var r ProfileGroupWithInsertControls
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "id":
+			x := readString(m.Value)
+			r.Id = &x
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "title":
+			r.Title = readString(m.Value)
+		case "params":
+			r.Params = readSlice(m.Value, func(v jsontree.Value) Parameter { return decodeParameter(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) Part { return decodePart(v) })
+		case "insert-controls":
+			r.InsertControls = readSlice(m.Value, func(v jsontree.Value) InsertControls { return decodeInsertControls(v) })
+		default:
+			panic(unknownKey("ProfileGroupWithInsertControls", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ProfileGroupWithInsertControls) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeProfileGroupWithInsertControls(e, &v) })
+}
+
 type Property struct {
 	Name    string  `json:"name"`
 	Uuid    *string `json:"uuid,omitempty"`
@@ -1482,11 +9336,127 @@ type Property struct {
 	Remarks *string `json:"remarks,omitempty"`
 }
 
+func encodeProperty(e *encoder, v *Property) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("name")
+	e.str(v.Name)
+	if v.Uuid != nil {
+		e.key("uuid")
+		e.str(*v.Uuid)
+	}
+	if v.Ns != nil {
+		e.key("ns")
+		e.str(*v.Ns)
+	}
+	e.key("value")
+	e.str(v.Value)
+	if v.Class != nil {
+		e.key("class")
+		e.str(*v.Class)
+	}
+	if v.Group != nil {
+		e.key("group")
+		e.str(*v.Group)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeProperty(v jsontree.Value) Property {
+	var r Property
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "name":
+			r.Name = readString(m.Value)
+		case "uuid":
+			x := readString(m.Value)
+			r.Uuid = &x
+		case "ns":
+			x := readString(m.Value)
+			r.Ns = &x
+		case "value":
+			r.Value = readString(m.Value)
+		case "class":
+			x := readString(m.Value)
+			r.Class = &x
+		case "group":
+			x := readString(m.Value)
+			r.Group = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Property", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Property) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeProperty(e, &v) })
+}
+
 type Protocol struct {
 	Uuid       *string     `json:"uuid,omitempty"`
 	Name       *string     `json:"name,omitempty"`
 	Title      *string     `json:"title,omitempty"`
 	PortRanges []PortRange `json:"port-ranges,omitempty"`
+}
+
+func encodeProtocol(e *encoder, v *Protocol) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Uuid != nil {
+		e.key("uuid")
+		e.str(*v.Uuid)
+	}
+	if v.Name != nil {
+		e.key("name")
+		e.str(*v.Name)
+	}
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if len(v.PortRanges) > 0 {
+		e.key("port-ranges")
+		encodeSlice(e, v.PortRanges, func(e *encoder, x *PortRange) { encodePortRange(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeProtocol(v jsontree.Value) Protocol {
+	var r Protocol
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			x := readString(m.Value)
+			r.Uuid = &x
+		case "name":
+			x := readString(m.Value)
+			r.Name = &x
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "port-ranges":
+			r.PortRanges = readSlice(m.Value, func(v jsontree.Value) PortRange { return decodePortRange(v) })
+		default:
+			panic(unknownKey("Protocol", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Protocol) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeProtocol(e, &v) })
 }
 
 type QualifierItem struct {
@@ -1495,6 +9465,52 @@ type QualifierItem struct {
 	Category    QualifierItemCategory  `json:"category"`
 	Description string                 `json:"description"`
 	Remarks     *string                `json:"remarks,omitempty"`
+}
+
+func encodeQualifierItem(e *encoder, v *QualifierItem) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("subject")
+	e.str(string(v.Subject))
+	e.key("predicate")
+	e.str(string(v.Predicate))
+	e.key("category")
+	e.str(string(v.Category))
+	e.key("description")
+	e.str(v.Description)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeQualifierItem(v jsontree.Value) QualifierItem {
+	var r QualifierItem
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "subject":
+			r.Subject = QualifierItemSubject(readString(m.Value))
+		case "predicate":
+			r.Predicate = QualifierItemPredicate(readString(m.Value))
+		case "category":
+			r.Category = QualifierItemCategory(readString(m.Value))
+		case "description":
+			r.Description = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("QualifierItem", m.Key))
+		}
+	}
+	return r
+}
+
+func (v QualifierItem) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeQualifierItem(e, &v) })
 }
 
 type QualifierItemCategory string
@@ -1525,6 +9541,40 @@ type RelatedObservation struct {
 	Remarks         *string `json:"remarks,omitempty"`
 }
 
+func encodeRelatedObservation(e *encoder, v *RelatedObservation) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("observation-uuid")
+	e.str(v.ObservationUuid)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeRelatedObservation(v jsontree.Value) RelatedObservation {
+	var r RelatedObservation
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "observation-uuid":
+			r.ObservationUuid = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("RelatedObservation", m.Key))
+		}
+	}
+	return r
+}
+
+func (v RelatedObservation) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeRelatedObservation(e, &v) })
+}
+
 type RelatedTask struct {
 	TaskUuid           string                        `json:"task-uuid"`
 	Props              []Property                    `json:"props,omitempty"`
@@ -1535,9 +9585,105 @@ type RelatedTask struct {
 	Remarks            *string                       `json:"remarks,omitempty"`
 }
 
+func encodeRelatedTask(e *encoder, v *RelatedTask) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("task-uuid")
+	e.str(v.TaskUuid)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleParties) > 0 {
+		e.key("responsible-parties")
+		encodeSlice(e, v.ResponsibleParties, func(e *encoder, x *ResponsibleParty) { encodeResponsibleParty(e, x) })
+	}
+	if len(v.Subjects) > 0 {
+		e.key("subjects")
+		encodeSlice(e, v.Subjects, func(e *encoder, x *AssessmentSubject) { encodeAssessmentSubject(e, *x) })
+	}
+	if v.IdentifiedSubject != nil {
+		e.key("identified-subject")
+		encodeRelatedTaskIdentifiedSubject(e, v.IdentifiedSubject)
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeRelatedTask(v jsontree.Value) RelatedTask {
+	var r RelatedTask
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "task-uuid":
+			r.TaskUuid = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-parties":
+			r.ResponsibleParties = readSlice(m.Value, func(v jsontree.Value) ResponsibleParty { return decodeResponsibleParty(v) })
+		case "subjects":
+			r.Subjects = readSlice(m.Value, func(v jsontree.Value) AssessmentSubject { return decodeAssessmentSubject(v) })
+		case "identified-subject":
+			x := decodeRelatedTaskIdentifiedSubject(m.Value)
+			r.IdentifiedSubject = &x
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("RelatedTask", m.Key))
+		}
+	}
+	return r
+}
+
+func (v RelatedTask) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeRelatedTask(e, &v) })
+}
+
 type RelatedTaskIdentifiedSubject struct {
 	SubjectPlaceholderUuid string              `json:"subject-placeholder-uuid"`
 	Subjects               []AssessmentSubject `json:"subjects"`
+}
+
+func encodeRelatedTaskIdentifiedSubject(e *encoder, v *RelatedTaskIdentifiedSubject) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("subject-placeholder-uuid")
+	e.str(v.SubjectPlaceholderUuid)
+	e.key("subjects")
+	encodeSlice(e, v.Subjects, func(e *encoder, x *AssessmentSubject) { encodeAssessmentSubject(e, *x) })
+	e.closeObject()
+}
+
+func decodeRelatedTaskIdentifiedSubject(v jsontree.Value) RelatedTaskIdentifiedSubject {
+	var r RelatedTaskIdentifiedSubject
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "subject-placeholder-uuid":
+			r.SubjectPlaceholderUuid = readString(m.Value)
+		case "subjects":
+			r.Subjects = readSlice(m.Value, func(v jsontree.Value) AssessmentSubject { return decodeAssessmentSubject(v) })
+		default:
+			panic(unknownKey("RelatedTaskIdentifiedSubject", m.Key))
+		}
+	}
+	return r
+}
+
+func (v RelatedTaskIdentifiedSubject) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeRelatedTaskIdentifiedSubject(e, &v) })
 }
 
 type Response struct {
@@ -1551,6 +9697,82 @@ type Response struct {
 	RequiredAssets []ResponseRequiredAsset `json:"required-assets,omitempty"`
 	Tasks          []Task                  `json:"tasks,omitempty"`
 	Remarks        *string                 `json:"remarks,omitempty"`
+}
+
+func encodeResponse(e *encoder, v *Response) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("lifecycle")
+	e.str(string(v.Lifecycle))
+	e.key("title")
+	e.str(v.Title)
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Origins) > 0 {
+		e.key("origins")
+		encodeSlice(e, v.Origins, func(e *encoder, x *Origin) { encodeOrigin(e, x) })
+	}
+	if len(v.RequiredAssets) > 0 {
+		e.key("required-assets")
+		encodeSlice(e, v.RequiredAssets, func(e *encoder, x *ResponseRequiredAsset) { encodeResponseRequiredAsset(e, x) })
+	}
+	if len(v.Tasks) > 0 {
+		e.key("tasks")
+		encodeSlice(e, v.Tasks, func(e *encoder, x *Task) { encodeTask(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeResponse(v jsontree.Value) Response {
+	var r Response
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "lifecycle":
+			r.Lifecycle = ResponseLifecycle(readString(m.Value))
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "origins":
+			r.Origins = readSlice(m.Value, func(v jsontree.Value) Origin { return decodeOrigin(v) })
+		case "required-assets":
+			r.RequiredAssets = readSlice(m.Value, func(v jsontree.Value) ResponseRequiredAsset { return decodeResponseRequiredAsset(v) })
+		case "tasks":
+			r.Tasks = readSlice(m.Value, func(v jsontree.Value) Task { return decodeTask(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Response", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Response) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeResponse(e, &v) })
 }
 
 type ResponseLifecycle string
@@ -1571,6 +9793,69 @@ type ResponseRequiredAsset struct {
 	Remarks     *string            `json:"remarks,omitempty"`
 }
 
+func encodeResponseRequiredAsset(e *encoder, v *ResponseRequiredAsset) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if len(v.Subjects) > 0 {
+		e.key("subjects")
+		encodeSlice(e, v.Subjects, func(e *encoder, x *SubjectReference) { encodeSubjectReference(e, x) })
+	}
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeResponseRequiredAsset(v jsontree.Value) ResponseRequiredAsset {
+	var r ResponseRequiredAsset
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "subjects":
+			r.Subjects = readSlice(m.Value, func(v jsontree.Value) SubjectReference { return decodeSubjectReference(v) })
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ResponseRequiredAsset", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ResponseRequiredAsset) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeResponseRequiredAsset(e, &v) })
+}
+
 type ResponsibleParty struct {
 	RoleId     string     `json:"role-id"`
 	PartyUuids []string   `json:"party-uuids"`
@@ -1579,12 +9864,114 @@ type ResponsibleParty struct {
 	Remarks    *string    `json:"remarks,omitempty"`
 }
 
+func encodeResponsibleParty(e *encoder, v *ResponsibleParty) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("role-id")
+	e.str(v.RoleId)
+	e.key("party-uuids")
+	encodeSlice(e, v.PartyUuids, func(e *encoder, x *string) { e.str(*x) })
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeResponsibleParty(v jsontree.Value) ResponsibleParty {
+	var r ResponsibleParty
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "role-id":
+			r.RoleId = readString(m.Value)
+		case "party-uuids":
+			r.PartyUuids = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ResponsibleParty", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ResponsibleParty) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeResponsibleParty(e, &v) })
+}
+
 type ResponsibleRole struct {
 	RoleId     string     `json:"role-id"`
 	Props      []Property `json:"props,omitempty"`
 	Links      []Link     `json:"links,omitempty"`
 	PartyUuids []string   `json:"party-uuids,omitempty"`
 	Remarks    *string    `json:"remarks,omitempty"`
+}
+
+func encodeResponsibleRole(e *encoder, v *ResponsibleRole) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("role-id")
+	e.str(v.RoleId)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.PartyUuids) > 0 {
+		e.key("party-uuids")
+		encodeSlice(e, v.PartyUuids, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeResponsibleRole(v jsontree.Value) ResponsibleRole {
+	var r ResponsibleRole
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "role-id":
+			r.RoleId = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "party-uuids":
+			r.PartyUuids = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ResponsibleRole", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ResponsibleRole) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeResponsibleRole(e, &v) })
 }
 
 type Result struct {
@@ -1605,8 +9992,142 @@ type Result struct {
 	Remarks          *string                 `json:"remarks,omitempty"`
 }
 
+func encodeResult(e *encoder, v *Result) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("title")
+	e.str(v.Title)
+	e.key("description")
+	e.str(v.Description)
+	e.key("start")
+	e.str(v.Start)
+	if v.End != nil {
+		e.key("end")
+		e.str(*v.End)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.LocalDefinitions != nil {
+		e.key("local-definitions")
+		encodeResultLocalDefinitions(e, v.LocalDefinitions)
+	}
+	e.key("reviewed-controls")
+	encodeReviewedControls(e, &v.ReviewedControls)
+	if len(v.Attestations) > 0 {
+		e.key("attestations")
+		encodeSlice(e, v.Attestations, func(e *encoder, x *ResultAttestation) { encodeResultAttestation(e, x) })
+	}
+	if v.AssessmentLog != nil {
+		e.key("assessment-log")
+		encodeResultAssessmentLog(e, v.AssessmentLog)
+	}
+	if len(v.Observations) > 0 {
+		e.key("observations")
+		encodeSlice(e, v.Observations, func(e *encoder, x *Observation) { encodeObservation(e, x) })
+	}
+	if len(v.Risks) > 0 {
+		e.key("risks")
+		encodeSlice(e, v.Risks, func(e *encoder, x *Risk) { encodeRisk(e, x) })
+	}
+	if len(v.Findings) > 0 {
+		e.key("findings")
+		encodeSlice(e, v.Findings, func(e *encoder, x *Finding) { encodeFinding(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeResult(v jsontree.Value) Result {
+	var r Result
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "start":
+			r.Start = readString(m.Value)
+		case "end":
+			x := readString(m.Value)
+			r.End = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "local-definitions":
+			x := decodeResultLocalDefinitions(m.Value)
+			r.LocalDefinitions = &x
+		case "reviewed-controls":
+			r.ReviewedControls = decodeReviewedControls(m.Value)
+		case "attestations":
+			r.Attestations = readSlice(m.Value, func(v jsontree.Value) ResultAttestation { return decodeResultAttestation(v) })
+		case "assessment-log":
+			x := decodeResultAssessmentLog(m.Value)
+			r.AssessmentLog = &x
+		case "observations":
+			r.Observations = readSlice(m.Value, func(v jsontree.Value) Observation { return decodeObservation(v) })
+		case "risks":
+			r.Risks = readSlice(m.Value, func(v jsontree.Value) Risk { return decodeRisk(v) })
+		case "findings":
+			r.Findings = readSlice(m.Value, func(v jsontree.Value) Finding { return decodeFinding(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Result", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Result) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeResult(e, &v) })
+}
+
 type ResultAssessmentLog struct {
 	Entries []ResultAssessmentLogEntry `json:"entries"`
+}
+
+func encodeResultAssessmentLog(e *encoder, v *ResultAssessmentLog) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("entries")
+	encodeSlice(e, v.Entries, func(e *encoder, x *ResultAssessmentLogEntry) { encodeResultAssessmentLogEntry(e, x) })
+	e.closeObject()
+}
+
+func decodeResultAssessmentLog(v jsontree.Value) ResultAssessmentLog {
+	var r ResultAssessmentLog
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "entries":
+			r.Entries = readSlice(m.Value, func(v jsontree.Value) ResultAssessmentLogEntry { return decodeResultAssessmentLogEntry(v) })
+		default:
+			panic(unknownKey("ResultAssessmentLog", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ResultAssessmentLog) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeResultAssessmentLog(e, &v) })
 }
 
 type ResultAssessmentLogEntry struct {
@@ -1622,9 +10143,125 @@ type ResultAssessmentLogEntry struct {
 	Remarks      *string       `json:"remarks,omitempty"`
 }
 
+func encodeResultAssessmentLogEntry(e *encoder, v *ResultAssessmentLogEntry) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	e.key("start")
+	e.str(v.Start)
+	if v.End != nil {
+		e.key("end")
+		e.str(*v.End)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.LoggedBy) > 0 {
+		e.key("logged-by")
+		encodeSlice(e, v.LoggedBy, func(e *encoder, x *LoggedBy) { encodeLoggedBy(e, x) })
+	}
+	if len(v.RelatedTasks) > 0 {
+		e.key("related-tasks")
+		encodeSlice(e, v.RelatedTasks, func(e *encoder, x *RelatedTask) { encodeRelatedTask(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeResultAssessmentLogEntry(v jsontree.Value) ResultAssessmentLogEntry {
+	var r ResultAssessmentLogEntry
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "start":
+			r.Start = readString(m.Value)
+		case "end":
+			x := readString(m.Value)
+			r.End = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "logged-by":
+			r.LoggedBy = readSlice(m.Value, func(v jsontree.Value) LoggedBy { return decodeLoggedBy(v) })
+		case "related-tasks":
+			r.RelatedTasks = readSlice(m.Value, func(v jsontree.Value) RelatedTask { return decodeRelatedTask(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ResultAssessmentLogEntry", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ResultAssessmentLogEntry) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeResultAssessmentLogEntry(e, &v) })
+}
+
 type ResultAttestation struct {
 	ResponsibleParties []ResponsibleParty `json:"responsible-parties,omitempty"`
 	Parts              []AssessmentPart   `json:"parts"`
+}
+
+func encodeResultAttestation(e *encoder, v *ResultAttestation) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.ResponsibleParties) > 0 {
+		e.key("responsible-parties")
+		encodeSlice(e, v.ResponsibleParties, func(e *encoder, x *ResponsibleParty) { encodeResponsibleParty(e, x) })
+	}
+	e.key("parts")
+	encodeSlice(e, v.Parts, func(e *encoder, x *AssessmentPart) { encodeAssessmentPart(e, x) })
+	e.closeObject()
+}
+
+func decodeResultAttestation(v jsontree.Value) ResultAttestation {
+	var r ResultAttestation
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "responsible-parties":
+			r.ResponsibleParties = readSlice(m.Value, func(v jsontree.Value) ResponsibleParty { return decodeResponsibleParty(v) })
+		case "parts":
+			r.Parts = readSlice(m.Value, func(v jsontree.Value) AssessmentPart { return decodeAssessmentPart(v) })
+		default:
+			panic(unknownKey("ResultAttestation", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ResultAttestation) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeResultAttestation(e, &v) })
 }
 
 type ResultLocalDefinitions struct {
@@ -1635,6 +10272,60 @@ type ResultLocalDefinitions struct {
 	Tasks            []Task            `json:"tasks,omitempty"`
 }
 
+func encodeResultLocalDefinitions(e *encoder, v *ResultLocalDefinitions) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Components) > 0 {
+		e.key("components")
+		encodeSlice(e, v.Components, func(e *encoder, x *SystemComponent) { encodeSystemComponent(e, x) })
+	}
+	if len(v.InventoryItems) > 0 {
+		e.key("inventory-items")
+		encodeSlice(e, v.InventoryItems, func(e *encoder, x *InventoryItem) { encodeInventoryItem(e, x) })
+	}
+	if len(v.Users) > 0 {
+		e.key("users")
+		encodeSlice(e, v.Users, func(e *encoder, x *SystemUser) { encodeSystemUser(e, x) })
+	}
+	if v.AssessmentAssets != nil {
+		e.key("assessment-assets")
+		encodeAssessmentAssets(e, v.AssessmentAssets)
+	}
+	if len(v.Tasks) > 0 {
+		e.key("tasks")
+		encodeSlice(e, v.Tasks, func(e *encoder, x *Task) { encodeTask(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeResultLocalDefinitions(v jsontree.Value) ResultLocalDefinitions {
+	var r ResultLocalDefinitions
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "components":
+			r.Components = readSlice(m.Value, func(v jsontree.Value) SystemComponent { return decodeSystemComponent(v) })
+		case "inventory-items":
+			r.InventoryItems = readSlice(m.Value, func(v jsontree.Value) InventoryItem { return decodeInventoryItem(v) })
+		case "users":
+			r.Users = readSlice(m.Value, func(v jsontree.Value) SystemUser { return decodeSystemUser(v) })
+		case "assessment-assets":
+			x := decodeAssessmentAssets(m.Value)
+			r.AssessmentAssets = &x
+		case "tasks":
+			r.Tasks = readSlice(m.Value, func(v jsontree.Value) Task { return decodeTask(v) })
+		default:
+			panic(unknownKey("ResultLocalDefinitions", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ResultLocalDefinitions) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeResultLocalDefinitions(e, &v) })
+}
+
 type ReviewedControls struct {
 	Description                *string                     `json:"description,omitempty"`
 	Props                      []Property                  `json:"props,omitempty"`
@@ -1642,6 +10333,65 @@ type ReviewedControls struct {
 	ControlSelections          []ControlSelection          `json:"control-selections"`
 	ControlObjectiveSelections []ControlObjectiveSelection `json:"control-objective-selections,omitempty"`
 	Remarks                    *string                     `json:"remarks,omitempty"`
+}
+
+func encodeReviewedControls(e *encoder, v *ReviewedControls) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("control-selections")
+	encodeSlice(e, v.ControlSelections, func(e *encoder, x *ControlSelection) { encodeControlSelection(e, *x) })
+	if len(v.ControlObjectiveSelections) > 0 {
+		e.key("control-objective-selections")
+		encodeSlice(e, v.ControlObjectiveSelections, func(e *encoder, x *ControlObjectiveSelection) { encodeControlObjectiveSelection(e, *x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeReviewedControls(v jsontree.Value) ReviewedControls {
+	var r ReviewedControls
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "control-selections":
+			r.ControlSelections = readSlice(m.Value, func(v jsontree.Value) ControlSelection { return decodeControlSelection(v) })
+		case "control-objective-selections":
+			r.ControlObjectiveSelections = readSlice(m.Value, func(v jsontree.Value) ControlObjectiveSelection { return decodeControlObjectiveSelection(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("ReviewedControls", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ReviewedControls) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeReviewedControls(e, &v) })
 }
 
 type Risk struct {
@@ -1662,8 +10412,140 @@ type Risk struct {
 	RelatedObservations []RelatedObservation   `json:"related-observations,omitempty"`
 }
 
+func encodeRisk(e *encoder, v *Risk) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("title")
+	e.str(v.Title)
+	e.key("description")
+	e.str(v.Description)
+	e.key("statement")
+	e.str(v.Statement)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("status")
+	e.str(string(v.Status))
+	if len(v.Origins) > 0 {
+		e.key("origins")
+		encodeSlice(e, v.Origins, func(e *encoder, x *Origin) { encodeOrigin(e, x) })
+	}
+	if len(v.ThreatIds) > 0 {
+		e.key("threat-ids")
+		encodeSlice(e, v.ThreatIds, func(e *encoder, x *ThreatId) { encodeThreatId(e, x) })
+	}
+	if len(v.Characterizations) > 0 {
+		e.key("characterizations")
+		encodeSlice(e, v.Characterizations, func(e *encoder, x *Characterization) { encodeCharacterization(e, x) })
+	}
+	if len(v.MitigatingFactors) > 0 {
+		e.key("mitigating-factors")
+		encodeSlice(e, v.MitigatingFactors, func(e *encoder, x *RiskMitigatingFactor) { encodeRiskMitigatingFactor(e, x) })
+	}
+	if v.Deadline != nil {
+		e.key("deadline")
+		e.str(*v.Deadline)
+	}
+	if len(v.Remediations) > 0 {
+		e.key("remediations")
+		encodeSlice(e, v.Remediations, func(e *encoder, x *Response) { encodeResponse(e, x) })
+	}
+	if v.RiskLog != nil {
+		e.key("risk-log")
+		encodeRiskLog(e, v.RiskLog)
+	}
+	if len(v.RelatedObservations) > 0 {
+		e.key("related-observations")
+		encodeSlice(e, v.RelatedObservations, func(e *encoder, x *RelatedObservation) { encodeRelatedObservation(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeRisk(v jsontree.Value) Risk {
+	var r Risk
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "statement":
+			r.Statement = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "status":
+			r.Status = RiskStatus(readString(m.Value))
+		case "origins":
+			r.Origins = readSlice(m.Value, func(v jsontree.Value) Origin { return decodeOrigin(v) })
+		case "threat-ids":
+			r.ThreatIds = readSlice(m.Value, func(v jsontree.Value) ThreatId { return decodeThreatId(v) })
+		case "characterizations":
+			r.Characterizations = readSlice(m.Value, func(v jsontree.Value) Characterization { return decodeCharacterization(v) })
+		case "mitigating-factors":
+			r.MitigatingFactors = readSlice(m.Value, func(v jsontree.Value) RiskMitigatingFactor { return decodeRiskMitigatingFactor(v) })
+		case "deadline":
+			x := readString(m.Value)
+			r.Deadline = &x
+		case "remediations":
+			r.Remediations = readSlice(m.Value, func(v jsontree.Value) Response { return decodeResponse(v) })
+		case "risk-log":
+			x := decodeRiskLog(m.Value)
+			r.RiskLog = &x
+		case "related-observations":
+			r.RelatedObservations = readSlice(m.Value, func(v jsontree.Value) RelatedObservation { return decodeRelatedObservation(v) })
+		default:
+			panic(unknownKey("Risk", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Risk) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeRisk(e, &v) })
+}
+
 type RiskLog struct {
 	Entries []RiskLogEntry `json:"entries"`
+}
+
+func encodeRiskLog(e *encoder, v *RiskLog) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("entries")
+	encodeSlice(e, v.Entries, func(e *encoder, x *RiskLogEntry) { encodeRiskLogEntry(e, x) })
+	e.closeObject()
+}
+
+func decodeRiskLog(v jsontree.Value) RiskLog {
+	var r RiskLog
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "entries":
+			r.Entries = readSlice(m.Value, func(v jsontree.Value) RiskLogEntry { return decodeRiskLogEntry(v) })
+		default:
+			panic(unknownKey("RiskLog", m.Key))
+		}
+	}
+	return r
+}
+
+func (v RiskLog) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeRiskLog(e, &v) })
 }
 
 type RiskLogEntry struct {
@@ -1680,12 +10562,154 @@ type RiskLogEntry struct {
 	Remarks          *string                       `json:"remarks,omitempty"`
 }
 
+func encodeRiskLogEntry(e *encoder, v *RiskLogEntry) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	e.key("start")
+	e.str(v.Start)
+	if v.End != nil {
+		e.key("end")
+		e.str(*v.End)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.LoggedBy) > 0 {
+		e.key("logged-by")
+		encodeSlice(e, v.LoggedBy, func(e *encoder, x *LoggedBy) { encodeLoggedBy(e, x) })
+	}
+	if v.StatusChange != nil {
+		e.key("status-change")
+		e.str(string(*v.StatusChange))
+	}
+	if len(v.RelatedResponses) > 0 {
+		e.key("related-responses")
+		encodeSlice(e, v.RelatedResponses, func(e *encoder, x *RiskLogEntryRelatedResponse) { encodeRiskLogEntryRelatedResponse(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeRiskLogEntry(v jsontree.Value) RiskLogEntry {
+	var r RiskLogEntry
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "start":
+			r.Start = readString(m.Value)
+		case "end":
+			x := readString(m.Value)
+			r.End = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "logged-by":
+			r.LoggedBy = readSlice(m.Value, func(v jsontree.Value) LoggedBy { return decodeLoggedBy(v) })
+		case "status-change":
+			x := RiskStatus(readString(m.Value))
+			r.StatusChange = &x
+		case "related-responses":
+			r.RelatedResponses = readSlice(m.Value, func(v jsontree.Value) RiskLogEntryRelatedResponse { return decodeRiskLogEntryRelatedResponse(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("RiskLogEntry", m.Key))
+		}
+	}
+	return r
+}
+
+func (v RiskLogEntry) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeRiskLogEntry(e, &v) })
+}
+
 type RiskLogEntryRelatedResponse struct {
 	ResponseUuid string        `json:"response-uuid"`
 	Props        []Property    `json:"props,omitempty"`
 	Links        []Link        `json:"links,omitempty"`
 	RelatedTasks []RelatedTask `json:"related-tasks,omitempty"`
 	Remarks      *string       `json:"remarks,omitempty"`
+}
+
+func encodeRiskLogEntryRelatedResponse(e *encoder, v *RiskLogEntryRelatedResponse) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("response-uuid")
+	e.str(v.ResponseUuid)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.RelatedTasks) > 0 {
+		e.key("related-tasks")
+		encodeSlice(e, v.RelatedTasks, func(e *encoder, x *RelatedTask) { encodeRelatedTask(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeRiskLogEntryRelatedResponse(v jsontree.Value) RiskLogEntryRelatedResponse {
+	var r RiskLogEntryRelatedResponse
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "response-uuid":
+			r.ResponseUuid = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "related-tasks":
+			r.RelatedTasks = readSlice(m.Value, func(v jsontree.Value) RelatedTask { return decodeRelatedTask(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("RiskLogEntryRelatedResponse", m.Key))
+		}
+	}
+	return r
+}
+
+func (v RiskLogEntryRelatedResponse) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeRiskLogEntryRelatedResponse(e, &v) })
 }
 
 type RiskMitigatingFactor struct {
@@ -1695,6 +10719,62 @@ type RiskMitigatingFactor struct {
 	Props              []Property         `json:"props,omitempty"`
 	Links              []Link             `json:"links,omitempty"`
 	Subjects           []SubjectReference `json:"subjects,omitempty"`
+}
+
+func encodeRiskMitigatingFactor(e *encoder, v *RiskMitigatingFactor) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.ImplementationUuid != nil {
+		e.key("implementation-uuid")
+		e.str(*v.ImplementationUuid)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.Subjects) > 0 {
+		e.key("subjects")
+		encodeSlice(e, v.Subjects, func(e *encoder, x *SubjectReference) { encodeSubjectReference(e, x) })
+	}
+	e.closeObject()
+}
+
+func decodeRiskMitigatingFactor(v jsontree.Value) RiskMitigatingFactor {
+	var r RiskMitigatingFactor
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "implementation-uuid":
+			x := readString(m.Value)
+			r.ImplementationUuid = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "subjects":
+			r.Subjects = readSlice(m.Value, func(v jsontree.Value) SubjectReference { return decodeSubjectReference(v) })
+		default:
+			panic(unknownKey("RiskMitigatingFactor", m.Key))
+		}
+	}
+	return r
+}
+
+func (v RiskMitigatingFactor) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeRiskMitigatingFactor(e, &v) })
 }
 
 type RiskStatus string
@@ -1714,9 +10794,78 @@ type SecurityImpactLevel struct {
 	SecurityObjectiveAvailability    string `json:"security-objective-availability"`
 }
 
+func encodeSecurityImpactLevel(e *encoder, v *SecurityImpactLevel) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("security-objective-confidentiality")
+	e.str(v.SecurityObjectiveConfidentiality)
+	e.key("security-objective-integrity")
+	e.str(v.SecurityObjectiveIntegrity)
+	e.key("security-objective-availability")
+	e.str(v.SecurityObjectiveAvailability)
+	e.closeObject()
+}
+
+func decodeSecurityImpactLevel(v jsontree.Value) SecurityImpactLevel {
+	var r SecurityImpactLevel
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "security-objective-confidentiality":
+			r.SecurityObjectiveConfidentiality = readString(m.Value)
+		case "security-objective-integrity":
+			r.SecurityObjectiveIntegrity = readString(m.Value)
+		case "security-objective-availability":
+			r.SecurityObjectiveAvailability = readString(m.Value)
+		default:
+			panic(unknownKey("SecurityImpactLevel", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SecurityImpactLevel) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSecurityImpactLevel(e, &v) })
+}
+
 type SelectObjectiveById struct {
 	ObjectiveId string  `json:"objective-id"`
 	Remarks     *string `json:"remarks,omitempty"`
+}
+
+func encodeSelectObjectiveById(e *encoder, v *SelectObjectiveById) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("objective-id")
+	e.str(v.ObjectiveId)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSelectObjectiveById(v jsontree.Value) SelectObjectiveById {
+	var r SelectObjectiveById
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "objective-id":
+			r.ObjectiveId = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SelectObjectiveById", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SelectObjectiveById) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSelectObjectiveById(e, &v) })
 }
 
 type SelectSubjectById struct {
@@ -1727,16 +10876,141 @@ type SelectSubjectById struct {
 	Remarks     *string     `json:"remarks,omitempty"`
 }
 
+func encodeSelectSubjectById(e *encoder, v *SelectSubjectById) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("subject-uuid")
+	e.str(v.SubjectUuid)
+	e.key("type")
+	e.str(string(v.Type))
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSelectSubjectById(v jsontree.Value) SelectSubjectById {
+	var r SelectSubjectById
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "subject-uuid":
+			r.SubjectUuid = readString(m.Value)
+		case "type":
+			r.Type = SubjectType(readString(m.Value))
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SelectSubjectById", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SelectSubjectById) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSelectSubjectById(e, &v) })
+}
+
 type SetParameter struct {
 	ParamId string   `json:"param-id"`
 	Values  []string `json:"values"`
 	Remarks *string  `json:"remarks,omitempty"`
 }
 
+func encodeSetParameter(e *encoder, v *SetParameter) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("param-id")
+	e.str(v.ParamId)
+	e.key("values")
+	encodeSlice(e, v.Values, func(e *encoder, x *string) { e.str(*x) })
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSetParameter(v jsontree.Value) SetParameter {
+	var r SetParameter
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "param-id":
+			r.ParamId = readString(m.Value)
+		case "values":
+			r.Values = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SetParameter", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SetParameter) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSetParameter(e, &v) })
+}
+
 type SspControlImplementation struct {
 	Description             string                      `json:"description"`
 	SetParameters           []SetParameter              `json:"set-parameters,omitempty"`
 	ImplementedRequirements []SspImplementedRequirement `json:"implemented-requirements"`
+}
+
+func encodeSspControlImplementation(e *encoder, v *SspControlImplementation) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("description")
+	e.str(v.Description)
+	if len(v.SetParameters) > 0 {
+		e.key("set-parameters")
+		encodeSlice(e, v.SetParameters, func(e *encoder, x *SetParameter) { encodeSetParameter(e, x) })
+	}
+	e.key("implemented-requirements")
+	encodeSlice(e, v.ImplementedRequirements, func(e *encoder, x *SspImplementedRequirement) { encodeSspImplementedRequirement(e, x) })
+	e.closeObject()
+}
+
+func decodeSspControlImplementation(v jsontree.Value) SspControlImplementation {
+	var r SspControlImplementation
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "description":
+			r.Description = readString(m.Value)
+		case "set-parameters":
+			r.SetParameters = readSlice(m.Value, func(v jsontree.Value) SetParameter { return decodeSetParameter(v) })
+		case "implemented-requirements":
+			r.ImplementedRequirements = readSlice(m.Value, func(v jsontree.Value) SspImplementedRequirement { return decodeSspImplementedRequirement(v) })
+		default:
+			panic(unknownKey("SspControlImplementation", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SspControlImplementation) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSspControlImplementation(e, &v) })
 }
 
 type SspImplementedRequirement struct {
@@ -1751,6 +11025,80 @@ type SspImplementedRequirement struct {
 	Remarks          *string           `json:"remarks,omitempty"`
 }
 
+func encodeSspImplementedRequirement(e *encoder, v *SspImplementedRequirement) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("control-id")
+	e.str(v.ControlId)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.SetParameters) > 0 {
+		e.key("set-parameters")
+		encodeSlice(e, v.SetParameters, func(e *encoder, x *SetParameter) { encodeSetParameter(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if len(v.Statements) > 0 {
+		e.key("statements")
+		encodeSlice(e, v.Statements, func(e *encoder, x *SspStatement) { encodeSspStatement(e, x) })
+	}
+	if len(v.ByComponents) > 0 {
+		e.key("by-components")
+		encodeSlice(e, v.ByComponents, func(e *encoder, x *ByComponent) { encodeByComponent(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSspImplementedRequirement(v jsontree.Value) SspImplementedRequirement {
+	var r SspImplementedRequirement
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "control-id":
+			r.ControlId = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "set-parameters":
+			r.SetParameters = readSlice(m.Value, func(v jsontree.Value) SetParameter { return decodeSetParameter(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "statements":
+			r.Statements = readSlice(m.Value, func(v jsontree.Value) SspStatement { return decodeSspStatement(v) })
+		case "by-components":
+			r.ByComponents = readSlice(m.Value, func(v jsontree.Value) ByComponent { return decodeByComponent(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SspImplementedRequirement", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SspImplementedRequirement) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSspImplementedRequirement(e, &v) })
+}
+
 type SspStatement struct {
 	StatementId      string            `json:"statement-id"`
 	Uuid             string            `json:"uuid"`
@@ -1761,9 +11109,105 @@ type SspStatement struct {
 	Remarks          *string           `json:"remarks,omitempty"`
 }
 
+func encodeSspStatement(e *encoder, v *SspStatement) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("statement-id")
+	e.str(v.StatementId)
+	e.key("uuid")
+	e.str(v.Uuid)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if len(v.ByComponents) > 0 {
+		e.key("by-components")
+		encodeSlice(e, v.ByComponents, func(e *encoder, x *ByComponent) { encodeByComponent(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSspStatement(v jsontree.Value) SspStatement {
+	var r SspStatement
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "statement-id":
+			r.StatementId = readString(m.Value)
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "by-components":
+			r.ByComponents = readSlice(m.Value, func(v jsontree.Value) ByComponent { return decodeByComponent(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SspStatement", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SspStatement) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSspStatement(e, &v) })
+}
+
 type Status struct {
 	State   StatusState `json:"state"`
 	Remarks *string     `json:"remarks,omitempty"`
+}
+
+func encodeStatus(e *encoder, v *Status) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("state")
+	e.str(string(v.State))
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeStatus(v jsontree.Value) Status {
+	var r Status
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "state":
+			r.State = StatusState(readString(m.Value))
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Status", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Status) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeStatus(e, &v) })
 }
 
 type StatusState string
@@ -1783,6 +11227,63 @@ type SubjectReference struct {
 	Props       []Property  `json:"props,omitempty"`
 	Links       []Link      `json:"links,omitempty"`
 	Remarks     *string     `json:"remarks,omitempty"`
+}
+
+func encodeSubjectReference(e *encoder, v *SubjectReference) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("subject-uuid")
+	e.str(v.SubjectUuid)
+	e.key("type")
+	e.str(string(v.Type))
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSubjectReference(v jsontree.Value) SubjectReference {
+	var r SubjectReference
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "subject-uuid":
+			r.SubjectUuid = readString(m.Value)
+		case "type":
+			r.Type = SubjectType(readString(m.Value))
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SubjectReference", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SubjectReference) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSubjectReference(e, &v) })
 }
 
 type SubjectType string
@@ -1815,6 +11316,120 @@ type SystemCharacteristics struct {
 	Remarks                  *string               `json:"remarks,omitempty"`
 }
 
+func encodeSystemCharacteristics(e *encoder, v *SystemCharacteristics) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("system-ids")
+	encodeSlice(e, v.SystemIds, func(e *encoder, x *SystemId) { encodeSystemId(e, x) })
+	e.key("system-name")
+	e.str(v.SystemName)
+	if v.SystemNameShort != nil {
+		e.key("system-name-short")
+		e.str(*v.SystemNameShort)
+	}
+	e.key("description")
+	e.str(v.Description)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.DateAuthorized != nil {
+		e.key("date-authorized")
+		e.str(*v.DateAuthorized)
+	}
+	if v.SecuritySensitivityLevel != nil {
+		e.key("security-sensitivity-level")
+		e.str(*v.SecuritySensitivityLevel)
+	}
+	e.key("system-information")
+	encodeSystemInformation(e, &v.SystemInformation)
+	if v.SecurityImpactLevel != nil {
+		e.key("security-impact-level")
+		encodeSecurityImpactLevel(e, v.SecurityImpactLevel)
+	}
+	e.key("status")
+	encodeStatus(e, &v.Status)
+	e.key("authorization-boundary")
+	encodeAuthorizationBoundary(e, &v.AuthorizationBoundary)
+	if v.NetworkArchitecture != nil {
+		e.key("network-architecture")
+		encodeNetworkArchitecture(e, v.NetworkArchitecture)
+	}
+	if v.DataFlow != nil {
+		e.key("data-flow")
+		encodeDataFlow(e, v.DataFlow)
+	}
+	if len(v.ResponsibleParties) > 0 {
+		e.key("responsible-parties")
+		encodeSlice(e, v.ResponsibleParties, func(e *encoder, x *ResponsibleParty) { encodeResponsibleParty(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSystemCharacteristics(v jsontree.Value) SystemCharacteristics {
+	var r SystemCharacteristics
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "system-ids":
+			r.SystemIds = readSlice(m.Value, func(v jsontree.Value) SystemId { return decodeSystemId(v) })
+		case "system-name":
+			r.SystemName = readString(m.Value)
+		case "system-name-short":
+			x := readString(m.Value)
+			r.SystemNameShort = &x
+		case "description":
+			r.Description = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "date-authorized":
+			x := readString(m.Value)
+			r.DateAuthorized = &x
+		case "security-sensitivity-level":
+			x := readString(m.Value)
+			r.SecuritySensitivityLevel = &x
+		case "system-information":
+			r.SystemInformation = decodeSystemInformation(m.Value)
+		case "security-impact-level":
+			x := decodeSecurityImpactLevel(m.Value)
+			r.SecurityImpactLevel = &x
+		case "status":
+			r.Status = decodeStatus(m.Value)
+		case "authorization-boundary":
+			r.AuthorizationBoundary = decodeAuthorizationBoundary(m.Value)
+		case "network-architecture":
+			x := decodeNetworkArchitecture(m.Value)
+			r.NetworkArchitecture = &x
+		case "data-flow":
+			x := decodeDataFlow(m.Value)
+			r.DataFlow = &x
+		case "responsible-parties":
+			r.ResponsibleParties = readSlice(m.Value, func(v jsontree.Value) ResponsibleParty { return decodeResponsibleParty(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SystemCharacteristics", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemCharacteristics) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemCharacteristics(e, &v) })
+}
+
 type SystemComponent struct {
 	Uuid             string                `json:"uuid"`
 	Type             SystemComponentType   `json:"type"`
@@ -1829,9 +11444,124 @@ type SystemComponent struct {
 	Remarks          *string               `json:"remarks,omitempty"`
 }
 
+func encodeSystemComponent(e *encoder, v *SystemComponent) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("type")
+	e.str(string(v.Type))
+	e.key("title")
+	e.str(v.Title)
+	e.key("description")
+	e.str(v.Description)
+	if v.Purpose != nil {
+		e.key("purpose")
+		e.str(*v.Purpose)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("status")
+	encodeSystemComponentStatus(e, &v.Status)
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if len(v.Protocols) > 0 {
+		e.key("protocols")
+		encodeSlice(e, v.Protocols, func(e *encoder, x *Protocol) { encodeProtocol(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSystemComponent(v jsontree.Value) SystemComponent {
+	var r SystemComponent
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "type":
+			r.Type = SystemComponentType(readString(m.Value))
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			r.Description = readString(m.Value)
+		case "purpose":
+			x := readString(m.Value)
+			r.Purpose = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "status":
+			r.Status = decodeSystemComponentStatus(m.Value)
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "protocols":
+			r.Protocols = readSlice(m.Value, func(v jsontree.Value) Protocol { return decodeProtocol(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SystemComponent", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemComponent) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemComponent(e, &v) })
+}
+
 type SystemComponentStatus struct {
 	State   SystemComponentStatusState `json:"state"`
 	Remarks *string                    `json:"remarks,omitempty"`
+}
+
+func encodeSystemComponentStatus(e *encoder, v *SystemComponentStatus) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("state")
+	e.str(string(v.State))
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSystemComponentStatus(v jsontree.Value) SystemComponentStatus {
+	var r SystemComponentStatus
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "state":
+			r.State = SystemComponentStatusState(readString(m.Value))
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SystemComponentStatus", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemComponentStatus) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemComponentStatus(e, &v) })
 }
 
 type SystemComponentStatusState string
@@ -1870,6 +11600,40 @@ type SystemId struct {
 	Id             string                  `json:"id"`
 }
 
+func encodeSystemId(e *encoder, v *SystemId) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.IdentifierType != nil {
+		e.key("identifier-type")
+		e.str(string(*v.IdentifierType))
+	}
+	e.key("id")
+	e.str(v.Id)
+	e.closeObject()
+}
+
+func decodeSystemId(v jsontree.Value) SystemId {
+	var r SystemId
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "identifier-type":
+			x := SystemIdIdentifierType(readString(m.Value))
+			r.IdentifierType = &x
+		case "id":
+			r.Id = readString(m.Value)
+		default:
+			panic(unknownKey("SystemId", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemId) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemId(e, &v) })
+}
+
 type SystemIdIdentifierType string
 
 const (
@@ -1890,6 +11654,74 @@ type SystemImplementation struct {
 	Remarks                 *string                                      `json:"remarks,omitempty"`
 }
 
+func encodeSystemImplementation(e *encoder, v *SystemImplementation) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.LeveragedAuthorizations) > 0 {
+		e.key("leveraged-authorizations")
+		encodeSlice(e, v.LeveragedAuthorizations, func(e *encoder, x *SystemImplementationLeveragedAuthorization) {
+			encodeSystemImplementationLeveragedAuthorization(e, x)
+		})
+	}
+	if len(v.Users) > 0 {
+		e.key("users")
+		encodeSlice(e, v.Users, func(e *encoder, x *SystemUser) { encodeSystemUser(e, x) })
+	}
+	e.key("components")
+	encodeSlice(e, v.Components, func(e *encoder, x *SystemComponent) { encodeSystemComponent(e, x) })
+	if len(v.InventoryItems) > 0 {
+		e.key("inventory-items")
+		encodeSlice(e, v.InventoryItems, func(e *encoder, x *InventoryItem) { encodeInventoryItem(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSystemImplementation(v jsontree.Value) SystemImplementation {
+	var r SystemImplementation
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "leveraged-authorizations":
+			r.LeveragedAuthorizations = readSlice(m.Value, func(v jsontree.Value) SystemImplementationLeveragedAuthorization {
+				return decodeSystemImplementationLeveragedAuthorization(v)
+			})
+		case "users":
+			r.Users = readSlice(m.Value, func(v jsontree.Value) SystemUser { return decodeSystemUser(v) })
+		case "components":
+			r.Components = readSlice(m.Value, func(v jsontree.Value) SystemComponent { return decodeSystemComponent(v) })
+		case "inventory-items":
+			r.InventoryItems = readSlice(m.Value, func(v jsontree.Value) InventoryItem { return decodeInventoryItem(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SystemImplementation", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemImplementation) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemImplementation(e, &v) })
+}
+
 type SystemImplementationLeveragedAuthorization struct {
 	Uuid           string     `json:"uuid"`
 	Title          string     `json:"title"`
@@ -1900,10 +11732,107 @@ type SystemImplementationLeveragedAuthorization struct {
 	Remarks        *string    `json:"remarks,omitempty"`
 }
 
+func encodeSystemImplementationLeveragedAuthorization(e *encoder, v *SystemImplementationLeveragedAuthorization) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("title")
+	e.str(v.Title)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("party-uuid")
+	e.str(v.PartyUuid)
+	e.key("date-authorized")
+	e.str(v.DateAuthorized)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSystemImplementationLeveragedAuthorization(v jsontree.Value) SystemImplementationLeveragedAuthorization {
+	var r SystemImplementationLeveragedAuthorization
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			r.Title = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "party-uuid":
+			r.PartyUuid = readString(m.Value)
+		case "date-authorized":
+			r.DateAuthorized = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SystemImplementationLeveragedAuthorization", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemImplementationLeveragedAuthorization) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemImplementationLeveragedAuthorization(e, &v) })
+}
+
 type SystemInformation struct {
 	Props            []Property        `json:"props,omitempty"`
 	Links            []Link            `json:"links,omitempty"`
 	InformationTypes []InformationType `json:"information-types"`
+}
+
+func encodeSystemInformation(e *encoder, v *SystemInformation) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	e.key("information-types")
+	encodeSlice(e, v.InformationTypes, func(e *encoder, x *InformationType) { encodeInformationType(e, x) })
+	e.closeObject()
+}
+
+func decodeSystemInformation(v jsontree.Value) SystemInformation {
+	var r SystemInformation
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "information-types":
+			r.InformationTypes = readSlice(m.Value, func(v jsontree.Value) InformationType { return decodeInformationType(v) })
+		default:
+			panic(unknownKey("SystemInformation", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemInformation) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemInformation(e, &v) })
 }
 
 type SystemSecurityPlan struct {
@@ -1916,9 +11845,110 @@ type SystemSecurityPlan struct {
 	BackMatter            *BackMatter              `json:"back-matter,omitempty"`
 }
 
+func encodeSystemSecurityPlan(e *encoder, v *SystemSecurityPlan) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("metadata")
+	encodeMetadata(e, &v.Metadata)
+	e.key("import-profile")
+	encodeImportProfile(e, &v.ImportProfile)
+	e.key("system-characteristics")
+	encodeSystemCharacteristics(e, &v.SystemCharacteristics)
+	e.key("system-implementation")
+	encodeSystemImplementation(e, &v.SystemImplementation)
+	e.key("control-implementation")
+	encodeSspControlImplementation(e, &v.ControlImplementation)
+	if v.BackMatter != nil {
+		e.key("back-matter")
+		encodeBackMatter(e, v.BackMatter)
+	}
+	e.closeObject()
+}
+
+func decodeSystemSecurityPlan(v jsontree.Value) SystemSecurityPlan {
+	var r SystemSecurityPlan
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "metadata":
+			r.Metadata = decodeMetadata(m.Value)
+		case "import-profile":
+			r.ImportProfile = decodeImportProfile(m.Value)
+		case "system-characteristics":
+			r.SystemCharacteristics = decodeSystemCharacteristics(m.Value)
+		case "system-implementation":
+			r.SystemImplementation = decodeSystemImplementation(m.Value)
+		case "control-implementation":
+			r.ControlImplementation = decodeSspControlImplementation(m.Value)
+		case "back-matter":
+			x := decodeBackMatter(m.Value)
+			r.BackMatter = &x
+		default:
+			panic(unknownKey("SystemSecurityPlan", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemSecurityPlan) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemSecurityPlan(e, &v) })
+}
+
 type SystemSecurityPlanDocument struct {
 	Schema             *string            `json:"$schema,omitempty"`
 	SystemSecurityPlan SystemSecurityPlan `json:"system-security-plan"`
+}
+
+func encodeSystemSecurityPlanDocument(e *encoder, v *SystemSecurityPlanDocument) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Schema != nil {
+		e.key("$schema")
+		e.str(*v.Schema)
+	}
+	e.key("system-security-plan")
+	encodeSystemSecurityPlan(e, &v.SystemSecurityPlan)
+	e.closeObject()
+}
+
+func decodeSystemSecurityPlanDocument(v jsontree.Value) SystemSecurityPlanDocument {
+	var r SystemSecurityPlanDocument
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "$schema":
+			x := readString(m.Value)
+			r.Schema = &x
+		case "system-security-plan":
+			r.SystemSecurityPlan = decodeSystemSecurityPlan(m.Value)
+		default:
+			panic(unknownKey("SystemSecurityPlanDocument", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemSecurityPlanDocument) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemSecurityPlanDocument(e, &v) })
+}
+
+func (v *SystemSecurityPlanDocument) UnmarshalJSON(data []byte) error {
+	doc, err := parseDocument(data)
+	if err != nil {
+		return err
+	}
+	d, ok := doc.(*SystemSecurityPlanDocument)
+	if !ok {
+		return oscalerr.NewDocumentTypeMismatch("system-security-plan")
+	}
+	*v = *d
+	return nil
 }
 
 type SystemUser struct {
@@ -1931,6 +11961,85 @@ type SystemUser struct {
 	RoleIds              []string              `json:"role-ids,omitempty"`
 	AuthorizedPrivileges []AuthorizedPrivilege `json:"authorized-privileges,omitempty"`
 	Remarks              *string               `json:"remarks,omitempty"`
+}
+
+func encodeSystemUser(e *encoder, v *SystemUser) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	if v.Title != nil {
+		e.key("title")
+		e.str(*v.Title)
+	}
+	if v.ShortName != nil {
+		e.key("short-name")
+		e.str(*v.ShortName)
+	}
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.RoleIds) > 0 {
+		e.key("role-ids")
+		encodeSlice(e, v.RoleIds, func(e *encoder, x *string) { e.str(*x) })
+	}
+	if len(v.AuthorizedPrivileges) > 0 {
+		e.key("authorized-privileges")
+		encodeSlice(e, v.AuthorizedPrivileges, func(e *encoder, x *AuthorizedPrivilege) { encodeAuthorizedPrivilege(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeSystemUser(v jsontree.Value) SystemUser {
+	var r SystemUser
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "title":
+			x := readString(m.Value)
+			r.Title = &x
+		case "short-name":
+			x := readString(m.Value)
+			r.ShortName = &x
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "role-ids":
+			r.RoleIds = readSlice(m.Value, func(v jsontree.Value) string { return readString(v) })
+		case "authorized-privileges":
+			r.AuthorizedPrivileges = readSlice(m.Value, func(v jsontree.Value) AuthorizedPrivilege { return decodeAuthorizedPrivilege(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("SystemUser", m.Key))
+		}
+	}
+	return r
+}
+
+func (v SystemUser) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeSystemUser(e, &v) })
 }
 
 type Task struct {
@@ -1949,6 +12058,103 @@ type Task struct {
 	Remarks              *string                  `json:"remarks,omitempty"`
 }
 
+func encodeTask(e *encoder, v *Task) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("uuid")
+	e.str(v.Uuid)
+	e.key("type")
+	e.str(string(v.Type))
+	e.key("title")
+	e.str(v.Title)
+	if v.Description != nil {
+		e.key("description")
+		e.str(*v.Description)
+	}
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if v.Timing != nil {
+		e.key("timing")
+		encodeTaskTiming(e, v.Timing)
+	}
+	if len(v.Dependencies) > 0 {
+		e.key("dependencies")
+		encodeSlice(e, v.Dependencies, func(e *encoder, x *TaskDependency) { encodeTaskDependency(e, x) })
+	}
+	if len(v.Tasks) > 0 {
+		e.key("tasks")
+		encodeSlice(e, v.Tasks, func(e *encoder, x *Task) { encodeTask(e, x) })
+	}
+	if len(v.AssociatedActivities) > 0 {
+		e.key("associated-activities")
+		encodeSlice(e, v.AssociatedActivities, func(e *encoder, x *TaskAssociatedActivity) { encodeTaskAssociatedActivity(e, x) })
+	}
+	if len(v.Subjects) > 0 {
+		e.key("subjects")
+		encodeSlice(e, v.Subjects, func(e *encoder, x *AssessmentSubject) { encodeAssessmentSubject(e, *x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeTask(v jsontree.Value) Task {
+	var r Task
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "uuid":
+			r.Uuid = readString(m.Value)
+		case "type":
+			r.Type = TaskType(readString(m.Value))
+		case "title":
+			r.Title = readString(m.Value)
+		case "description":
+			x := readString(m.Value)
+			r.Description = &x
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "timing":
+			r.Timing = decodeTaskTiming(m.Value)
+		case "dependencies":
+			r.Dependencies = readSlice(m.Value, func(v jsontree.Value) TaskDependency { return decodeTaskDependency(v) })
+		case "tasks":
+			r.Tasks = readSlice(m.Value, func(v jsontree.Value) Task { return decodeTask(v) })
+		case "associated-activities":
+			r.AssociatedActivities = readSlice(m.Value, func(v jsontree.Value) TaskAssociatedActivity { return decodeTaskAssociatedActivity(v) })
+		case "subjects":
+			r.Subjects = readSlice(m.Value, func(v jsontree.Value) AssessmentSubject { return decodeAssessmentSubject(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("Task", m.Key))
+		}
+	}
+	return r
+}
+
+func (v Task) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTask(e, &v) })
+}
+
 type TaskAssociatedActivity struct {
 	ActivityUuid     string              `json:"activity-uuid"`
 	Props            []Property          `json:"props,omitempty"`
@@ -1958,9 +12164,99 @@ type TaskAssociatedActivity struct {
 	Remarks          *string             `json:"remarks,omitempty"`
 }
 
+func encodeTaskAssociatedActivity(e *encoder, v *TaskAssociatedActivity) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("activity-uuid")
+	e.str(v.ActivityUuid)
+	if len(v.Props) > 0 {
+		e.key("props")
+		encodeSlice(e, v.Props, func(e *encoder, x *Property) { encodeProperty(e, x) })
+	}
+	if len(v.Links) > 0 {
+		e.key("links")
+		encodeSlice(e, v.Links, func(e *encoder, x *Link) { encodeLink(e, x) })
+	}
+	if len(v.ResponsibleRoles) > 0 {
+		e.key("responsible-roles")
+		encodeSlice(e, v.ResponsibleRoles, func(e *encoder, x *ResponsibleRole) { encodeResponsibleRole(e, x) })
+	}
+	e.key("subjects")
+	encodeSlice(e, v.Subjects, func(e *encoder, x *AssessmentSubject) { encodeAssessmentSubject(e, *x) })
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeTaskAssociatedActivity(v jsontree.Value) TaskAssociatedActivity {
+	var r TaskAssociatedActivity
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "activity-uuid":
+			r.ActivityUuid = readString(m.Value)
+		case "props":
+			r.Props = readSlice(m.Value, func(v jsontree.Value) Property { return decodeProperty(v) })
+		case "links":
+			r.Links = readSlice(m.Value, func(v jsontree.Value) Link { return decodeLink(v) })
+		case "responsible-roles":
+			r.ResponsibleRoles = readSlice(m.Value, func(v jsontree.Value) ResponsibleRole { return decodeResponsibleRole(v) })
+		case "subjects":
+			r.Subjects = readSlice(m.Value, func(v jsontree.Value) AssessmentSubject { return decodeAssessmentSubject(v) })
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("TaskAssociatedActivity", m.Key))
+		}
+	}
+	return r
+}
+
+func (v TaskAssociatedActivity) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTaskAssociatedActivity(e, &v) })
+}
+
 type TaskDependency struct {
 	TaskUuid string  `json:"task-uuid"`
 	Remarks  *string `json:"remarks,omitempty"`
+}
+
+func encodeTaskDependency(e *encoder, v *TaskDependency) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("task-uuid")
+	e.str(v.TaskUuid)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeTaskDependency(v jsontree.Value) TaskDependency {
+	var r TaskDependency
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "task-uuid":
+			r.TaskUuid = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("TaskDependency", m.Key))
+		}
+	}
+	return r
+}
+
+func (v TaskDependency) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTaskDependency(e, &v) })
 }
 
 type TaskTiming interface{ isTaskTiming() }
@@ -1971,10 +12267,91 @@ func (*TaskTimingWithDateRange) isTaskTiming() {}
 
 func (*TaskTimingWithOnDate) isTaskTiming() {}
 
+func decodeTaskTiming(v jsontree.Value) TaskTiming {
+	o := readObject(v)
+	if hasMember(o, "at-frequency") {
+		x := decodeTaskTimingWithAtFrequency(v)
+		return &x
+	}
+	if hasMember(o, "within-date-range") {
+		x := decodeTaskTimingWithDateRange(v)
+		return &x
+	}
+	if hasMember(o, "on-date") {
+		x := decodeTaskTimingWithOnDate(v)
+		return &x
+	}
+	x := decodeTaskTimingWithAtFrequency(v)
+	return &x
+}
+
+func encodeTaskTiming(e *encoder, v TaskTiming) {
+	switch x := v.(type) {
+	case *TaskTimingWithAtFrequency:
+		if x == nil {
+			e.badUnion("TaskTiming", nil)
+			return
+		}
+		encodeTaskTimingWithAtFrequency(e, x)
+	case *TaskTimingWithDateRange:
+		if x == nil {
+			e.badUnion("TaskTiming", nil)
+			return
+		}
+		encodeTaskTimingWithDateRange(e, x)
+	case *TaskTimingWithOnDate:
+		if x == nil {
+			e.badUnion("TaskTiming", nil)
+			return
+		}
+		encodeTaskTimingWithOnDate(e, x)
+	default:
+		e.badUnion("TaskTiming", v)
+	}
+}
+
 type TaskTimingAtFrequency struct {
 	Period  json.Number               `json:"period"`
 	Unit    TaskTimingAtFrequencyUnit `json:"unit"`
 	Remarks *string                   `json:"remarks,omitempty"`
+}
+
+func encodeTaskTimingAtFrequency(e *encoder, v *TaskTimingAtFrequency) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("period")
+	e.num(string(v.Period))
+	e.key("unit")
+	e.str(string(v.Unit))
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeTaskTimingAtFrequency(v jsontree.Value) TaskTimingAtFrequency {
+	var r TaskTimingAtFrequency
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "period":
+			r.Period = readNumber(m.Value)
+		case "unit":
+			r.Unit = TaskTimingAtFrequencyUnit(readString(m.Value))
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("TaskTimingAtFrequency", m.Key))
+		}
+	}
+	return r
+}
+
+func (v TaskTimingAtFrequency) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTaskTimingAtFrequency(e, &v) })
 }
 
 type TaskTimingAtFrequencyUnit string
@@ -1994,21 +12371,174 @@ type TaskTimingDateRange struct {
 	Remarks *string `json:"remarks,omitempty"`
 }
 
+func encodeTaskTimingDateRange(e *encoder, v *TaskTimingDateRange) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("start")
+	e.str(v.Start)
+	e.key("end")
+	e.str(v.End)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeTaskTimingDateRange(v jsontree.Value) TaskTimingDateRange {
+	var r TaskTimingDateRange
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "start":
+			r.Start = readString(m.Value)
+		case "end":
+			r.End = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("TaskTimingDateRange", m.Key))
+		}
+	}
+	return r
+}
+
+func (v TaskTimingDateRange) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTaskTimingDateRange(e, &v) })
+}
+
 type TaskTimingOnDate struct {
 	Date    string  `json:"date"`
 	Remarks *string `json:"remarks,omitempty"`
+}
+
+func encodeTaskTimingOnDate(e *encoder, v *TaskTimingOnDate) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("date")
+	e.str(v.Date)
+	if v.Remarks != nil {
+		e.key("remarks")
+		e.str(*v.Remarks)
+	}
+	e.closeObject()
+}
+
+func decodeTaskTimingOnDate(v jsontree.Value) TaskTimingOnDate {
+	var r TaskTimingOnDate
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "date":
+			r.Date = readString(m.Value)
+		case "remarks":
+			x := readString(m.Value)
+			r.Remarks = &x
+		default:
+			panic(unknownKey("TaskTimingOnDate", m.Key))
+		}
+	}
+	return r
+}
+
+func (v TaskTimingOnDate) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTaskTimingOnDate(e, &v) })
 }
 
 type TaskTimingWithAtFrequency struct {
 	AtFrequency TaskTimingAtFrequency `json:"at-frequency"`
 }
 
+func encodeTaskTimingWithAtFrequency(e *encoder, v *TaskTimingWithAtFrequency) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("at-frequency")
+	encodeTaskTimingAtFrequency(e, &v.AtFrequency)
+	e.closeObject()
+}
+
+func decodeTaskTimingWithAtFrequency(v jsontree.Value) TaskTimingWithAtFrequency {
+	var r TaskTimingWithAtFrequency
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "at-frequency":
+			r.AtFrequency = decodeTaskTimingAtFrequency(m.Value)
+		default:
+			panic(unknownKey("TaskTimingWithAtFrequency", m.Key))
+		}
+	}
+	return r
+}
+
+func (v TaskTimingWithAtFrequency) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTaskTimingWithAtFrequency(e, &v) })
+}
+
 type TaskTimingWithDateRange struct {
 	WithinDateRange TaskTimingDateRange `json:"within-date-range"`
 }
 
+func encodeTaskTimingWithDateRange(e *encoder, v *TaskTimingWithDateRange) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("within-date-range")
+	encodeTaskTimingDateRange(e, &v.WithinDateRange)
+	e.closeObject()
+}
+
+func decodeTaskTimingWithDateRange(v jsontree.Value) TaskTimingWithDateRange {
+	var r TaskTimingWithDateRange
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "within-date-range":
+			r.WithinDateRange = decodeTaskTimingDateRange(m.Value)
+		default:
+			panic(unknownKey("TaskTimingWithDateRange", m.Key))
+		}
+	}
+	return r
+}
+
+func (v TaskTimingWithDateRange) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTaskTimingWithDateRange(e, &v) })
+}
+
 type TaskTimingWithOnDate struct {
 	OnDate TaskTimingOnDate `json:"on-date"`
+}
+
+func encodeTaskTimingWithOnDate(e *encoder, v *TaskTimingWithOnDate) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("on-date")
+	encodeTaskTimingOnDate(e, &v.OnDate)
+	e.closeObject()
+}
+
+func decodeTaskTimingWithOnDate(v jsontree.Value) TaskTimingWithOnDate {
+	var r TaskTimingWithOnDate
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "on-date":
+			r.OnDate = decodeTaskTimingOnDate(m.Value)
+		default:
+			panic(unknownKey("TaskTimingWithOnDate", m.Key))
+		}
+	}
+	return r
+}
+
+func (v TaskTimingWithOnDate) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTaskTimingWithOnDate(e, &v) })
 }
 
 type TaskType string
@@ -2023,6 +12553,40 @@ type TelephoneNumber struct {
 	Number string               `json:"number"`
 }
 
+func encodeTelephoneNumber(e *encoder, v *TelephoneNumber) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	if v.Type != nil {
+		e.key("type")
+		e.str(string(*v.Type))
+	}
+	e.key("number")
+	e.str(v.Number)
+	e.closeObject()
+}
+
+func decodeTelephoneNumber(v jsontree.Value) TelephoneNumber {
+	var r TelephoneNumber
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "type":
+			x := TelephoneNumberType(readString(m.Value))
+			r.Type = &x
+		case "number":
+			r.Number = readString(m.Value)
+		default:
+			panic(unknownKey("TelephoneNumber", m.Key))
+		}
+	}
+	return r
+}
+
+func (v TelephoneNumber) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeTelephoneNumber(e, &v) })
+}
+
 type TelephoneNumberType string
 
 const (
@@ -2035,6 +12599,44 @@ type ThreatId struct {
 	System ThreatIdSystem `json:"system"`
 	Href   *string        `json:"href,omitempty"`
 	Id     string         `json:"id"`
+}
+
+func encodeThreatId(e *encoder, v *ThreatId) {
+	if e.err != nil {
+		return
+	}
+	e.openObject()
+	e.key("system")
+	e.str(string(v.System))
+	if v.Href != nil {
+		e.key("href")
+		e.str(*v.Href)
+	}
+	e.key("id")
+	e.str(v.Id)
+	e.closeObject()
+}
+
+func decodeThreatId(v jsontree.Value) ThreatId {
+	var r ThreatId
+	for _, m := range readObject(v) {
+		switch m.Key {
+		case "system":
+			r.System = ThreatIdSystem(readString(m.Value))
+		case "href":
+			x := readString(m.Value)
+			r.Href = &x
+		case "id":
+			r.Id = readString(m.Value)
+		default:
+			panic(unknownKey("ThreatId", m.Key))
+		}
+	}
+	return r
+}
+
+func (v ThreatId) MarshalJSON() ([]byte, error) {
+	return render(false, func(e *encoder) { encodeThreatId(e, &v) })
 }
 
 type ThreatIdSystem string
