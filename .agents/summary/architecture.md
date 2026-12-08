@@ -60,8 +60,8 @@ public parse or serialize operation exists yet. Issue #8 replaces them with the 
 
 1. **Generated model from the contract.** The Go types come from the complete OSCAL JSON Schema and the naming
    manifest of the archive. The canonical type names come from the manifest, not from the schema. The generator
-   checks the manifest and the schema and writes nothing when a check fails ([GEN-007], [GEN-012]). CI checks that
-   the committed file equals the generator output ([GEN-009]).
+   checks the manifest and the schema and writes nothing when a check fails ([MGN-007], [MGN-012]). CI checks that
+   the committed file equals the generator output ([MGN-009]).
 2. **Errors are one type with a category.** Every contract error is `*oscal.Error` (alias of `*oscalerr.Error`).
    Callers test the category with `errors.Is`. `Error.Is` walks a fixed parent chain, so a document-type mismatch is
    also a parse error ([ERR-009], [ERM-001]). The error has no `Unwrap`.

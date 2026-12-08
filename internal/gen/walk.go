@@ -51,7 +51,7 @@ type Model struct {
 // Type returns the type with the given canonical name, or nil.
 func (m *Model) Type(name string) *Type { return m.byName[name] }
 
-// BuildModel does the schema checks of [GEN-012] and the guards of [GEN-011]. It returns the types of the manifest with
+// BuildModel does the schema checks of [MGN-012] and the guards of [MGN-011]. It returns the types of the manifest with
 // their fields and constants.
 func BuildModel(m *Manifest, schema *Value, release string) (*Model, error) {
 	w := &walker{schema: schema, sites: map[string]*Entry{}}

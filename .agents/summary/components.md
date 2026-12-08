@@ -8,7 +8,7 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
 
 1. `models_gen.go`: generated model types and `OSCALRelease`. Never edit.
 2. `doc.go`: package documentation and the `//go:generate go run ../../internal/cmd/gen` directive.
-3. `errors.go`: `Category`, `Error`, `Failure` and the eight `Err*` constants, as aliases of `internal/oscalerr`.
+3. `errors.go`: `Category`, `Error`, `Failure` and the eleven `Err*` constants, as aliases of `internal/oscalerr`.
 4. `readfile.go`: unexported `readFile`. Maps a missing path to `ErrNotFound` and each other failure to `ErrRead`.
    The future file-path parse operations call it.
 5. `codec.go`: the runtime of the JSON codec [JCD-001]. The `encoder` writes the compact form and keeps the first
@@ -69,7 +69,7 @@ The model generator. Spec: `openspec/specs/model-generation`.
    manifest format `1` only.
 2. `internal/gen/walk.go`: `BuildModel`. Resolves each manifest site in the schema and builds fields, enum constants
    and union checks.
-3. `internal/gen/names.go`: `GoName`, the PascalCase rule of [GEN-011], and uniqueness checks.
+3. `internal/gen/names.go`: `GoName`, the PascalCase rule of [MGN-011], and uniqueness checks.
 4. `internal/gen/emit.go`: `Generate`, `Emit`. Writes and `go/format`s the source.
 5. `internal/gen/encode.go`, `internal/gen/decode.go`: the codec emission. For each type they write the encoder, the
    decoder, `MarshalJSON` (struct types and the single-or-many type) and `UnmarshalJSON` (the eight document

@@ -25,8 +25,9 @@
 // # Errors
 //
 // Each error that this package reports for an error situation of the contract has the dynamic type *[Error]. The
-// category of the error is one of the eight constants [ErrParse], [ErrDocumentTypeMismatch], [ErrNotFound],
-// [ErrAccess], [ErrUnknownElementType], [ErrLimitExceeded], [ErrRead] and [ErrBuilder].
+// category of the error is one of the eleven constants [ErrParse], [ErrDocumentTypeMismatch], [ErrNotFound],
+// [ErrAccess], [ErrUnknownElementType], [ErrLimitExceeded], [ErrRead], [ErrBuilder], [ErrReference], [ErrIntegrity] and
+// [ErrResolution].
 //
 // Test the category of an error with [errors.Is]. Do not compare an error with a category by ==. The test is true for
 // an error in the category and for an error in a subcategory. Thus errors.Is(err, oscal.ErrParse) is true for an error

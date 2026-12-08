@@ -52,7 +52,7 @@ type Manifest struct {
 	Entries      []*Entry
 }
 
-// CheckManifest runs the manifest checks of [GEN-007] in order. It reports all failures of the first check that fails.
+// CheckManifest runs the manifest checks of [MGN-007] in order. It reports all failures of the first check that fails.
 // The release is the OSCAL release of the pin.
 func CheckManifest(in Inputs, release string) (*Manifest, error) {
 	root, err := ParseJSON(in.Manifest)

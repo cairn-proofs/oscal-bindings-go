@@ -57,7 +57,7 @@ func TestPinnedModelHas175EnumConstants(t *testing.T) { // design decision 6
 	}
 }
 
-func TestNonNegativeIntegerIsNotAnEnum(t *testing.T) { // GEN-012.02
+func TestNonNegativeIntegerIsNotAnEnum(t *testing.T) { // MGN-012.02
 	model := pinnedModel(t)
 	// PortRange.start is a NonNegativeIntegerDatatype.
 	f := fieldOf(t, model, "PortRange", "start")
@@ -66,7 +66,7 @@ func TestNonNegativeIntegerIsNotAnEnum(t *testing.T) { // GEN-012.02
 	}
 }
 
-func TestUnresolvedPointersAreReportedTogether(t *testing.T) { // GEN-012.02
+func TestUnresolvedPointersAreReportedTogether(t *testing.T) { // MGN-012.02
 	in := editManifest(t, pinnedInputs(t), func(m map[string]any) {
 		entryNamed(t, m, "Action")["sites"] = []any{"#/definitions/no-such-one"}
 		entryNamed(t, m, "Activity")["sites"] = []any{"#/definitions/no-such-two"}
@@ -82,7 +82,7 @@ func TestUnresolvedPointersAreReportedTogether(t *testing.T) { // GEN-012.02
 	}
 }
 
-func TestSchemaPlaceWithoutEntryStopsTheGenerator(t *testing.T) { // GEN-012
+func TestSchemaPlaceWithoutEntryStopsTheGenerator(t *testing.T) { // MGN-012
 	in := editManifest(t, pinnedInputs(t), func(m map[string]any) {
 		var kept []any
 		for _, e := range entries(m) {
@@ -101,7 +101,7 @@ func TestSchemaPlaceWithoutEntryStopsTheGenerator(t *testing.T) { // GEN-012
 	}
 }
 
-func TestEnumWithoutEntryStopsTheGenerator(t *testing.T) { // GEN-012
+func TestEnumWithoutEntryStopsTheGenerator(t *testing.T) { // MGN-012
 	in := editManifest(t, pinnedInputs(t), func(m map[string]any) {
 		var kept []any
 		for _, e := range entries(m) {

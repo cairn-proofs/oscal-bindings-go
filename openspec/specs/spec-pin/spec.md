@@ -9,13 +9,14 @@ the archive before it uses a file of the archive.
 
 ### Requirement: PIN-001 The binding pins one spec artifact version by its content hash
 
-The repository SHALL name exactly one spec artifact version and the `sha256` of its release archive, in one place, as
-[VER-005] requires. The OSCAL release that the binding uses SHALL be the build metadata of that version ([VER-004]).
-This release selects the release directories of the archive that the binding reads.
+The Go source of the binding SHALL name exactly one spec artifact version and the `sha256` of its
+release archive, as [VER-005] requires. The Go tools read the pin from that source. The OSCAL
+release that the binding uses SHALL be the build metadata of that version. This release selects the
+release directories of the archive that the binding reads.
 
 #### Scenario: PIN-001.01 Release from the pinned version
 
-- **WHEN** the pin names `0.10.0+oscal.1.2.3`
+- **WHEN** the pin names a version with the build metadata `oscal.1.2.3`
 - **THEN** the OSCAL release is `1.2.3`, and the binding reads `schemas/1.2.3/` and `manifest/1.2.3/` of the archive
 
 ### Requirement: PIN-002 The binding reads a file of the archive only from checked archive bytes
@@ -40,5 +41,33 @@ hashes.
 - **WHEN** the release tag of the pinned version points to an archive with different content
 - **THEN** the binding fails the hash check and does not use the archive
 
-[VER-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-004-the-oscal-release-is-recorded-as-semantic-versioning-build-metadata
-[VER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-005-spec-artifacts-are-distributed-pinned-and-hash-verified
+### Requirement: PIN-003 The traceability record repeats the pin and names a copy of the archive
+
+The pre-commit hook reads the pin from the traceability record ([SRF-015]). The member `pin.sha256`
+of the record SHALL be the `sha256` of [PIN-001]. The member `pin.archive` SHALL name a file of the
+repository. The `sha256` of that file SHALL be the pinned hash, and its name SHALL hold the pinned
+version. A test SHALL fail when one of these conditions is false.
+
+#### Scenario: PIN-003.01 Record and source agree
+
+- **WHEN** `pin.sha256` is the `sha256` of the Go source, and the file of `pin.archive` has that hash
+- **THEN** the test passes
+
+#### Scenario: PIN-003.02 Record with another hash
+
+- **WHEN** `pin.sha256` differs from the `sha256` of the Go source
+- **THEN** the test fails, and the failure names both hashes
+
+#### Scenario: PIN-003.03 Archive copy with other bytes
+
+- **WHEN** the file of `pin.archive` has a hash that is not the pinned hash
+- **THEN** the test fails, and the failure names both hashes
+
+#### Scenario: PIN-003.04 Archive copy of another version
+
+- **WHEN** the name of the file of `pin.archive` does not hold the pinned version
+- **THEN** the test fails
+
+[VER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-005-spec-artifacts-are-distributed-pinned-and-hash-verified
+[SRF-015]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/binding-surface/spec.md#requirement-srf-015-the-traceability-record-holds-the-pin-the-statuses-the-badge-and-a-corpus-result
+[PIN-001]: #requirement-pin-001-the-binding-pins-one-spec-artifact-version-by-its-content-hash

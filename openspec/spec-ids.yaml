@@ -11,21 +11,33 @@ prefixes:
   ERM:
     capability: error-values
     next: 4
-  GEN:
-    capability: model-generation
-    next: 13
   JCD:
     capability: json-codec
     next: 8
   JTR:
     capability: json-tree
     next: 11
+  MGN:
+    capability: model-generation
+    next: 13
   PIN:
     capability: spec-pin
-    next: 3
+    next: 4
   SCC:
     capability: schema-conformance
     next: 6
 
 # One entry for each retired identifier: id, reason and, for a relocation, replaced_by.
-retired: []
+retired:
+  - { id: GEN-001, reason: The contract store owns the prefix GEN, replaced_by: MGN-001 }
+  - { id: GEN-002, reason: The contract store owns the prefix GEN, replaced_by: MGN-002 }
+  - { id: GEN-003, reason: The contract store owns the prefix GEN, replaced_by: MGN-003 }
+  - { id: GEN-004, reason: The contract store owns the prefix GEN, replaced_by: MGN-004 }
+  - { id: GEN-005, reason: The contract store owns the prefix GEN, replaced_by: MGN-005 }
+  - { id: GEN-006, reason: The contract store owns the prefix GEN, replaced_by: MGN-006 }
+  - { id: GEN-007, reason: The contract store owns the prefix GEN, replaced_by: MGN-007 }
+  - { id: GEN-008, reason: The contract store owns the prefix GEN, replaced_by: MGN-008 }
+  - { id: GEN-009, reason: The contract store owns the prefix GEN, replaced_by: MGN-009 }
+  - { id: GEN-010, reason: The contract store owns the prefix GEN, replaced_by: MGN-010 }
+  - { id: GEN-011, reason: The contract store owns the prefix GEN, replaced_by: MGN-011 }
+  - { id: GEN-012, reason: The contract store owns the prefix GEN, replaced_by: MGN-012 }

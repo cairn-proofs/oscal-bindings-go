@@ -18,9 +18,13 @@ var categoryByName = map[string]oscalerr.Category{
 	"unknown-element-type":   oscalerr.ErrUnknownElementType,
 	"read-error":             oscalerr.ErrRead,
 	"builder-error":          oscalerr.ErrBuilder,
+	"reference-error":        oscalerr.ErrReference,
+	"integrity-error":        oscalerr.ErrIntegrity,
+	"resolution-error":       oscalerr.ErrResolution,
 }
 
-// parentOf holds the one parent edge of the category tree [ERR-009], as the corpus README states it. The runner is the
+// parentOf holds the one parent edge of the category tree [ERR-009], as the corpus README states it. The categories
+// reference-error, integrity-error and resolution-error have no parent [ERR-014], [ERR-015], [ERR-016]. The runner is the
 // test oracle, so it does not take the tree from the binding.
 var parentOf = map[string]string{
 	"document-type-mismatch": "parse-error",

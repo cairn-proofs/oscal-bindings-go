@@ -110,7 +110,7 @@ func (e *emitter) encodeStruct(t *Type) error {
 }
 
 // fieldWrite gives the condition under which the field is written, and the expression of its value. The condition is
-// empty for a field that is always written. The rules follow the type that fieldType gives to the field [GEN-002].
+// empty for a field that is always written. The rules follow the type that fieldType gives to the field [MGN-002].
 func (e *emitter) fieldWrite(f Field) (present, value string, err error) {
 	x := "v." + f.GoName
 	switch f.Type.Kind {

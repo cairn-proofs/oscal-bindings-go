@@ -2,24 +2,24 @@
 
 ## Generated OSCAL model (oscal/v1/models_gen.go)
 
-The generator maps each naming-manifest entry to one exported Go type ([GEN-001]). The mapping depends on the kind of
+The generator maps each naming-manifest entry to one exported Go type ([MGN-001]). The mapping depends on the kind of
 the entry.
 
 | Manifest kind | Go form | Example |
 |---|---|---|
-| `object` | struct, one field per property, JSON tag = property key ([GEN-002]) | `Action`, `Address` |
+| `object` | struct, one field per property, JSON tag = property key ([MGN-002]) | `Action`, `Address` |
 | `document` | struct wrapper with an optional `Schema` (`$schema`) and the body field | `CatalogDocument` has `Catalog Catalog` |
 | `document-union` | interface implemented by pointers to each document type | `OscalDocument` |
-| `enum` | named `string` type plus a constant for each value ([GEN-003]) | `AddressType`, `AddressTypeHome` |
-| `union` | interface with an unexported method, implemented only by pointers to branch types ([GEN-004]) | `CatalogGroup`, `TaskTiming` |
-| `single-or-many` | struct with `Items []T` and `Single bool`, which records whether the input was one item or a list ([GEN-005]) | `MappingCollectionMappings` |
+| `enum` | named `string` type plus a constant for each value ([MGN-003]) | `AddressType`, `AddressTypeHome` |
+| `union` | interface with an unexported method, implemented only by pointers to branch types ([MGN-004]) | `CatalogGroup`, `TaskTiming` |
+| `single-or-many` | struct with `Items []T` and `Single bool`, which records whether the input was one item or a list ([MGN-005]) | `MappingCollectionMappings` |
 
 Field rules:
 
-1. Field names are the property key in PascalCase: `party-uuids` gives `PartyUuids` ([GEN-011]).
+1. Field names are the property key in PascalCase: `party-uuids` gives `PartyUuids` ([MGN-011]).
 2. Enum constants are the type name plus the value in PascalCase: `SHA3-256` gives `HashAlgorithmSha3256`.
 3. An optional scalar is a pointer, for example `*string`. A required one is a value.
-4. Datetimes are `string`, and numbers are `json.Number`, so each value keeps its text ([GEN-006]).
+4. Datetimes are `string`, and numbers are `json.Number`, so each value keeps its text ([MGN-006]).
 5. An open enum can hold a value that is not on the list.
 
 ```mermaid
@@ -65,6 +65,9 @@ classDiagram
         ErrLimitExceeded
         ErrRead
         ErrBuilder
+        ErrReference
+        ErrIntegrity
+        ErrResolution
     }
     Error --> Category
     Error "1" --> "*" Failure

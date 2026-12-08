@@ -1,62 +1,76 @@
 # AGENTS.md
 
-This file tells an agent how this binding relates to the OSCAL bindings spec store, and where each kind of change
+This file tells an agent how this binding relates to the OSCAL bindings contract store, and where each kind of change
 goes. It comes from `templates/binding/AGENTS.md` of the spec artifact that this binding pins. The section
 [Binding notes](#binding-notes) belongs to this binding. On each pin move, copy the new template over this file, and
 keep that section.
 
-A citation such as [PRS-001] names a requirement of the store. It resolves in `openspec/specs/` of the pinned spec
-artifact.
+A citation such as [PRS-001] names a requirement that this binding implements. It resolves in `openspec/specs/` of the
+pinned spec artifact. The spec artifact holds the specs of the capabilities that a binding implements, and no other
+spec. Do not cite a requirement that the contract store implements.
 
-## The store and this binding
+## The contract store and this binding
 
-1. The store, [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs), holds the
+1. The contract store, [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs), holds the
    language-neutral contract: the capability specs, the vendored NIST OSCAL JSON Schema, the naming manifest, the
    conformance corpus and the binding templates. It holds no binding code.
 2. This binding implements the contract in one programming language. It holds its code, its binding-local
    requirements, its traceability record and its expected conformance failures.
-3. Dependencies go from this binding to the store, never back [VER-006]. Do not put the state of this binding in the
-   store: no defect, no expected failure, no supported version, and no link to an issue of this binding.
+3. Dependencies go from this binding to the contract store, never back. Do not put the state of this binding
+   in the contract store: no defect, no expected failure, no supported version, and no link to an issue of this binding.
 
-## How this binding reads the store
+## How this binding reads the contract store
 
-1. For planning, the `references` entry in `openspec/config.yaml` makes the main specs of the store read-only context.
-   It pins no version. Do not use it for a build, a test or a check.
+1. For planning, the `references` entry in `openspec/config.yaml` makes the main specs of the contract store read-only
+   context. OpenSpec reads these specs from the working tree of the contract store clone that is registered on this
+   machine. The entry cannot name a version, so the checkout of that clone sets the version. Usually, check out the
+   tag of the pinned release: `v` followed by `VERSION` of the pinned archive. To plan a pin move, check out the tag of
+   the next release. `git -C <clone> describe --tags` shows the checkout. Do not use the reference for a build, a test
+   or a check.
 2. For builds, conformance runs and checks, use only the release archive that this binding pins by its sha256
-   [VER-005]. Do not read the `main` branch of the store.
-3. Do not copy a contract file of the store into this binding and edit it. The schemas, the manifest and the corpus
-   come from the pinned archive without change.
+   [VER-005]. Do not read the `main` branch of the contract store.
+3. Do not copy a contract file of the contract store into this binding and edit it. The schemas, the manifest and the
+   corpus come from the pinned archive without change.
 
 ## The contract rules that this binding follows
 
 1. A contract requirement defines each public operation, or the operation is binding-local [SRF-001]. A
    binding-local operation adds no contract behavior [SRF-002].
 2. A binding-local requirement is in `openspec/specs/` of this binding. Its identifier uses a prefix of this binding
-   from `openspec/spec-ids.yaml`, never a prefix of the store [SRF-010].
+   from `openspec/spec-ids.yaml`, never a prefix of the contract store [SRF-010].
 3. The traceability record, `openspec/traceability.json` by default, holds one entry for each public operation
    [SRF-003]. Each contract identifier in it is in the requirement index of the pinned archive [SRF-004].
-4. This binding keeps its expected conformance failures in its own repository [VER-007].
+4. The record also holds `pin`, a status for each requirement in the index [SRF-016], the `badge` text [SRF-017], and
+   optionally the result of the corpus [SRF-019]. `pin` is the only place that holds the pin of this binding. The
+   workflow `pin-move-check.yml` compares `pin.sha256` with the hashes that each release publishes.
+5. This binding keeps its expected conformance failures in its own repository [VER-007].
+6. This binding can run the evaluator that the pinned archive ships in `evaluator/<language>/`. It then keeps the files
+   of its copy with no change, and gives the `language` and the `path` of the copy in the member `evaluator` of the
+   record. On each pin move, copy the directory again. Do not edit a file of the copy [SRF-020].
 
 ## Where a change goes
 
 1. A change to the code of this binding, or to a binding-local requirement that meets [SRF-002], is an OpenSpec change
    in this repository.
 2. A change to the contract goes to the
-   [store issue tracker](https://github.com/cairn-proofs/oscal-bindings-specs/issues). Examples: an operation that
-   does not meet [SRF-002], a defect in a store spec, the corpus or the manifest, and a rule that this binding cannot
-   meet. Do not work around the contract in this binding.
-3. A binding-local operation that another binding also needs goes to the store issue tracker for promotion. When a
-   pinned release defines it, follow [SRF-005].
-4. A pin move changes the pin of this binding, applies the requirements of the new release, and runs
-   `templates/binding/bin/install.sh` of the new spec artifact with its archive path and its sha256. The script
-   updates `openspec/config.yaml`, this file above this section, and the pre-commit hook.
+   [contract store issue tracker](https://github.com/cairn-proofs/oscal-bindings-specs/issues). Examples: an operation that
+   does not meet [SRF-002], a defect in a contract store spec, the corpus or the manifest, and a rule that this binding
+   cannot meet. Do not work around the contract in this binding.
+3. A binding-local operation that another binding also needs goes to the contract store issue tracker for promotion.
+   When a pinned release defines it, follow [SRF-005].
+4. A pin move edits `archive` and `sha256` in `pin`. Then it runs `templates/binding/bin/install.sh` of the new spec
+   artifact, with no `--archive` and no `--sha256`, and with the same `--record` and `--hooks-dir` as the first
+   install. The script updates `openspec/config.yaml`, this file above this section, and the pre-commit hook. Then the
+   pin move gives a status to each new requirement, applies the requirements of the new release, and runs the script
+   again to refresh `badge`. Then check out the tag of the new release in the registered contract store clone.
 
 ## Checks before each commit
 
-The pre-commit hook verifies the pinned archive by its sha256. Then it runs the binding checker of that archive and
-`openspec validate --all --strict` on the staged files. The binding checker applies the identifier rules of the store
-to the specs of this binding [SRF-012], and checks the traceability record [SRF-013]. Each failure starts with the
-name of its rule. Fix the cause. Do not skip the hook with `--no-verify`.
+The pre-commit hook reads the pin from the staged record, and verifies the pinned archive by its sha256. Then it runs
+the binding checker of that archive and `openspec validate --all --strict` on the staged files. The binding checker
+applies the identifier rules of the contract store to the specs of this binding, and checks the traceability record: its
+contract identifiers, its statuses, its corpus result and its badge. Each failure starts with the name of its rule. Fix
+the cause. Run the checker with `--write` to refresh `badge`. Do not skip the hook with `--no-verify`.
 
 ## Binding notes
 
@@ -64,12 +78,14 @@ name of its rule. Fix the cause. Do not skip the hook with `--no-verify`.
      each pin move. -->
 
 1. Language: Go. The module supports Go 1.26 and Go 1.27. `DEVELOPING.md` gives the tools and the commands.
-2. The pin is in `internal/specpin/specpin.go`: `Version`, `SHA256` and `ArchiveURL`. No other file holds the version
-   or the hash. The pre-commit hook `.githooks/pre-commit` reads the hash from that file, and gets the archive path
-   from `go run ./internal/cmd/specfetch`. `bin/install.sh` writes a fixed path and a fixed hash into the hook. On each
-   pin move, replace the two lines `ARCHIVE=` and `ARCHIVE_SHA256=` of the hook with these two commands again.
-3. The tools read the archive from the cache file `<sha256>.tar.gz` in the user cache directory of Go, and check its
-   hash at each use.
+2. The pin is in two places. The Go source `internal/specpin/specpin.go` holds `Version`, `SHA256` and `ArchiveURL`.
+   The member `pin` of `openspec/traceability.json` holds `archive` and `sha256`. The file of `pin.archive` is in
+   `spec-archive/`. The requirement PIN-003 and the test `TestRecordRepeatsThePin` keep the two places equal. The
+   pre-commit hook `.githooks/pre-commit` reads `pin` from the record. It has no line that reads the Go source. On each
+   pin move, change the constants, then `pin` in the record, then run `templates/binding/bin/install.sh` of the new
+   archive.
+3. The Go tools read the archive from the cache file `<sha256>.tar.gz` in the user cache directory of Go, and check
+   its hash at each use. They do not read `spec-archive/`.
 4. Checks: the hook runs the binding checker and `openspec validate --all --strict`. It does not run the Go checks.
    Run `go vet ./...`, `go test ./...` and `go run ./internal/cmd/gen -check` by hand before each commit. The hook needs
    Node.js 22 or later, `openspec` and `go` on the path. CI runs the Go checks only.

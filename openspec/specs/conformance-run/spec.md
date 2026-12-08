@@ -15,7 +15,7 @@ the `id` of the case. The result of a case SHALL be one of these:
 1. Passed: the binding meets each check of the case in the [corpus README].
 2. Failed: the binding does not meet a check of the case.
 3. Not run: the [corpus README] says that the case is not run.
-4. Skipped: the operation of the case starts with `yaml-`.
+4. Skipped: the operation of the case starts with `yaml-`, or the case has `"yaml": true`.
 
 #### Scenario: CFR-001.01 Each case has a subtest
 
@@ -31,6 +31,11 @@ the `id` of the case. The result of a case SHALL be one of these:
 #### Scenario: CFR-001.03 A YAML case is skipped
 
 - **WHEN** the operation of a case starts with `yaml-`
+- **THEN** the result of the case is skipped
+
+#### Scenario: CFR-001.04 A case for a binding with YAML is skipped
+
+- **WHEN** a case has `"yaml": true`, and the binding offers no YAML
 - **THEN** the result of the case is skipped
 
 ### Requirement: CFR-002 The expected-failure record decides the result of the run
@@ -64,4 +69,4 @@ A listed case that is failed or not run SHALL not fail the run.
 - **WHEN** a case is listed, and its result is failed or not run
 - **THEN** the run does not fail because of that case
 
-[corpus README]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/corpus/1.2.3/README.md#operations
+[corpus README]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/corpus/1.2.3/README.md#operations

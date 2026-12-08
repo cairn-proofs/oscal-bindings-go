@@ -62,4 +62,4 @@ The schema has 10 patterns. The place is the pointer of the schema that holds th
 | `#/definitions/URIDatatype` | the dot |
 | `#/definitions/UUIDDatatype` | none |
 
-[PRS-007]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-007-regex-patterns-follow-a-defined-portability-rule
+[PRS-007]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-007-regex-patterns-follow-a-defined-portability-rule

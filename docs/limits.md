@@ -25,4 +25,4 @@ Each entry gives four facts:
    The `encoding/json` path applies its own limit of 10000 levels before it calls the reader. The
    error of that limit is not a parse error of this package.
 
-[PRS-010.04]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-010-a-binding-can-limit-the-resources-that-a-parse-uses
+[PRS-010.04]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-010-a-binding-can-limit-the-resources-that-a-parse-uses

@@ -8,25 +8,32 @@
 ## The spec pin
 
 The binding uses one version of the spec artifact of `cairn-proofs/oscal-bindings-specs`. The pin is in
-`internal/specpin/specpin.go`. No other file holds the version or the hash.
+`internal/specpin/specpin.go`. The member `pin` of `openspec/traceability.json` repeats the hash and names a copy of
+the archive in `spec-archive/`. The test `TestRecordRepeatsThePin` fails when the record and the constants differ
+([PIN-003](openspec/specs/spec-pin/spec.md)). No other file holds the version or the hash.
 
-1. `Version` is the pinned version of the spec artifact: `0.10.0+oscal.1.2.3`.
+1. `Version` is the pinned version of the spec artifact: `0.11.0+oscal.1.2.3`.
 2. `SHA256` is the hash of the release archive of that version.
 3. `ArchiveURL` is the download URL of the release archive.
 4. The OSCAL release is the build metadata of `Version` after `+oscal.`. For this pin, the release is `1.2.3`.
 
 To change the pin, do these steps in order:
 
-1. Change the three constants together, and `version` in `spec-pin.json`. The README sticker reads that file.
-   `TestStickerFileNamesThePin` fails when it differs from `Version`.
-2. Copy two files of the new archive into `internal/schemacheck` without a change. Do not edit them.
+1. Change the three constants together.
+2. Put the new archive in `spec-archive/`, and delete the old archive. Change `archive` and `sha256` in `pin` in
+   `openspec/traceability.json`. `TestRecordRepeatsThePin` fails when the record differs from the constants.
+3. Extract the new archive to a temporary directory. In the root of the repository, run
+   `sh <extracted archive>/templates/binding/bin/install.sh` with no argument. The script writes
+   `openspec/config.yaml`, `.githooks/pre-commit`, `AGENTS.md` above the section "Binding notes", and `badge` in the
+   record. It reports each requirement that has no status in the record.
+4. Copy two files of the new archive into `internal/schemacheck` without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
    2. `manifest/<release>/names.json` to `internal/schemacheck/names.json`.
-3. Run `go test ./internal/schemacheck`. The test `TestCopiesHaveTheBytesOfTheArchive` fails and names
+5. Run `go test ./internal/schemacheck`. The test `TestCopiesHaveTheBytesOfTheArchive` fails and names
    each copy that has other bytes than its file in the archive. The test
    `TestCopiesAreTheCheckedInputsOfTheGenerator` fails when the manifest does not pass the checks of
    the generator, for example for a new format version.
-4. Run the checks of the section "Commands".
+6. Run the checks of the section "Commands".
 
 ## The archive cache
 

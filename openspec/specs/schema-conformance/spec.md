@@ -29,7 +29,7 @@ the unions and for the kind of each enum.
 
 ### Requirement: SCC-002 An input with root keys of two document types gives a parse error with one entry at the root
 
-A root key is a member name of an object that is the body field of a document wrapper ([MDL-002]).
+A root key is a member name of an object that is the body field of a document wrapper.
 The member `$schema` is not a root key. [PRS-013] sets no rule for the failures of an object whose
 root keys name two or more document types. The check SHALL report a parse error for such an object.
 The error SHALL carry exactly one entry, at the root. The message of the entry SHALL state that the
@@ -123,7 +123,7 @@ the first of these candidates in the order of the branches in the schema:
 
 ### Requirement: SCC-005 A single-or-many property gives the failures of the branch of its kind
 
-A property of the single-or-many kind ([MDL-012]) holds one item or a list of items. The check SHALL
+A property of the single-or-many kind holds one item or a list of items. The check SHALL
 report the failures of one branch only:
 
 1. For an object, the branch is the item.
@@ -146,8 +146,6 @@ report the failures of one branch only:
 - **THEN** the parse error carries exactly one entry, and it is at the `mappings`
 
 [ERM-003]: ../error-values/spec.md#requirement-erm-003-a-failure-entry-identifies-its-location-with-an-rfc-9535-normalized-path
-[MDL-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/model-derivation/spec.md#requirement-mdl-002-document-wrapper-names-derive-from-each-wrappers-single-body-field
-[MDL-012]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/model-derivation/spec.md#requirement-mdl-012-a-property-that-holds-one-item-or-a-list-of-items-is-a-single-or-many-type
-[PRS-013]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-013-the-root-key-selects-the-document-type-of-the-parse-failures
-[PRS-013.01]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-013-the-root-key-selects-the-document-type-of-the-parse-failures
-[PRS-014]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.10.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-014-a-distinguishing-property-selects-the-nested-union-branch-of-parse-failures
+[PRS-013]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-013-the-root-key-selects-the-document-type-of-the-parse-failures
+[PRS-013.01]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-013-the-root-key-selects-the-document-type-of-the-parse-failures
+[PRS-014]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-014-a-distinguishing-property-selects-the-nested-union-branch-of-parse-failures

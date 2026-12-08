@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestGoName(t *testing.T) { // GEN-011.01, GEN-011.02
+func TestGoName(t *testing.T) { // MGN-011.01, MGN-011.02
 	cases := map[string]string{
 		"party-uuids": "PartyUuids",
 		"media-type":  "MediaType",
@@ -23,7 +23,7 @@ func TestGoName(t *testing.T) { // GEN-011.01, GEN-011.02
 	}
 }
 
-func TestGoNameRejectsEmptyName(t *testing.T) { // GEN-011
+func TestGoNameRejectsEmptyName(t *testing.T) { // MGN-011
 	for _, in := range []string{"", "-", "$_"} {
 		if got, err := GoName(in); err == nil {
 			t.Errorf("GoName(%q) = %q, want an error", in, got)
@@ -37,7 +37,7 @@ func TestFieldNameRejectsLeadingDigit(t *testing.T) {
 	}
 }
 
-func TestTwoValuesWithOneGoName(t *testing.T) { // GEN-011.03
+func TestTwoValuesWithOneGoName(t *testing.T) { // MGN-011.03
 	_, err := enumConstants("Thing", []string{"a-b", "a_b"})
 	if err == nil {
 		t.Fatal("enumConstants succeeded, want an error")
@@ -49,14 +49,14 @@ func TestTwoValuesWithOneGoName(t *testing.T) { // GEN-011.03
 	}
 }
 
-func TestEnumConstantNames(t *testing.T) { // GEN-011.02, GEN-003
+func TestEnumConstantNames(t *testing.T) { // MGN-011.02, MGN-003
 	consts, err := enumConstants("HashAlgorithm", []string{"SHA3-256"})
 	if err != nil || len(consts) != 1 || consts[0].Name != "HashAlgorithmSha3256" || consts[0].Value != "SHA3-256" {
 		t.Errorf("enumConstants = %+v, %v", consts, err)
 	}
 }
 
-func TestEqualFieldNamesInOneStructStopTheGenerator(t *testing.T) { // GEN-011
+func TestEqualFieldNamesInOneStructStopTheGenerator(t *testing.T) { // MGN-011
 	schema, err := ParseJSON([]byte(`{"definitions": {"x": {"type": "object", "properties": {
 		"media-type": {"type": "string"}, "media_type": {"type": "string"}}}}}`))
 	if err != nil {
@@ -69,7 +69,7 @@ func TestEqualFieldNamesInOneStructStopTheGenerator(t *testing.T) { // GEN-011
 	}
 }
 
-func TestEqualExportedNamesInThePackageStopTheGenerator(t *testing.T) { // GEN-011
+func TestEqualExportedNamesInThePackageStopTheGenerator(t *testing.T) { // MGN-011
 	err := checkUnique(map[string][]string{"FooBar": {"type FooBar", "constant FooBar of enum Foo"}, "Ok": {"type Ok"}})
 	if err == nil || !strings.Contains(err.Error(), "FooBar") || strings.Contains(err.Error(), "Ok") {
 		t.Fatalf("checkUnique = %v", err)
