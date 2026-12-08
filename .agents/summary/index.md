@@ -7,8 +7,11 @@ detail file only when the question needs it. The rules of the repository are in 
 commands and pin-move steps are in `DEVELOPING.md`. These summary files describe the code and do not replace those
 two files. When a summary file and the code disagree, the code and the specs in `openspec/specs/` win.
 
-Requirement ids in brackets, such as [MGN-009], resolve in `openspec/specs/` for the binding prefixes `CFR`, `ERM`,
-`GEN`, `JCD`, `JTR`, `OPS`, `PIN` and `SCC`. All other prefixes resolve in the pinned spec artifact.
+Requirement ids in brackets, such as [MGN-009], resolve in `openspec/specs/` for the binding
+prefixes `CFR`, `ERM`, `GEN`, `IRX`, `JCD`, `JTR`, `OPS`, `PIN`, `QRY` and `SCC`. All other prefixes
+resolve in the pinned spec artifact. The prefix `QRY` is the spec `query-engine`, and `IRX` is the
+spec `iregexp-mapping`. The packages `internal/query`, `internal/iregexp` and `internal/benchdoc`
+are in [components.md](components.md).
 
 ## Files
 
