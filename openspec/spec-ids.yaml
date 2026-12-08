@@ -11,6 +11,9 @@ prefixes:
   ERM:
     capability: error-values
     next: 4
+  IRX:
+    capability: iregexp-mapping
+    next: 6
   JCD:
     capability: json-codec
     next: 8
@@ -26,6 +29,9 @@ prefixes:
   PIN:
     capability: spec-pin
     next: 4
+  QRY:
+    capability: query-engine
+    next: 9
   SCC:
     capability: schema-conformance
     next: 6

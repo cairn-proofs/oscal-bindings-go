@@ -1,0 +1,124 @@
+package query
+
+import (
+	"io/fs"
+	pathpkg "path"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/benchdoc"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
+)
+
+// validDocuments reads the JSON files of documents/valid in the corpus of the pinned archive.
+func validDocuments(t testing.TB) map[string]jsontree.Value {
+	t.Helper()
+	source, err := specartifact.Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive, err := source.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := pathpkg.Join("corpus", specpin.Release(), "documents", "valid")
+	files, err := fs.ReadDir(archive, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	docs := map[string]jsontree.Value{}
+	for _, f := range files {
+		if !strings.HasSuffix(f.Name(), ".json") {
+			continue
+		}
+		data, err := fs.ReadFile(archive, pathpkg.Join(dir, f.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc, err := jsontree.Parse(data)
+		if err != nil {
+			t.Fatalf("parse %s: %v", f.Name(), err)
+		}
+		docs[f.Name()] = doc
+	}
+	if len(docs) < 8 {
+		t.Fatalf("the corpus has %d valid JSON documents, want at least one for each of the eight document types", len(docs))
+	}
+	return docs
+}
+
+// entryTexts returns the distinct query texts of the entry, in the members that [QRY-003.04] names.
+func entryTexts(e manifestEntry) []string {
+	var texts []string
+	for _, list := range e.queries() {
+		for _, text := range list {
+			if !slices.Contains(texts, text) {
+				texts = append(texts, text)
+			}
+		}
+	}
+	slices.Sort(texts)
+	return texts
+}
+
+// TestManifestQueriesOnTheCorpus runs each query of the manifest on the valid documents of the corpus and on a generated
+// catalog. Each document runs as the document itself, and as the one item of an array, which is the input of a target
+// query [CNS-007]. No query panics. For each entry, the union of its queries selects the locations that the union of
+// its separate selections has.
+func TestManifestQueriesOnTheCorpus(t *testing.T) {
+	entries := loadManifest(t)
+	inputs := map[string]jsontree.Value{}
+	for name, doc := range validDocuments(t) {
+		inputs[name] = doc
+		inputs[name+" in an array"] = jsontree.Array{doc}
+	}
+	catalog, err := jsontree.Parse(benchdoc.Catalog(200_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs["generated catalog"] = catalog
+	inputs["generated catalog in an array"] = jsontree.Array{catalog}
+
+	// A query for each distinct text, compiled once.
+	single := map[string]Query{}
+	for _, e := range entries {
+		for _, text := range entryTexts(e) {
+			if single[text] == nil {
+				single[text] = compile(t, text)
+			}
+		}
+	}
+
+	selectedSomething := 0
+	for name, input := range inputs {
+		for _, e := range entries {
+			texts := entryTexts(e)
+			union := map[string]bool{}
+			for _, text := range texts {
+				for _, p := range sortedPaths(single[text].Select(input)) {
+					union[p] = true
+				}
+			}
+			together := compile(t, texts...).Select(input)
+			got := sortedPaths(together)
+			if len(got) != len(union) {
+				t.Errorf("%s, entry %s: the union selects %d nodes, the separate selections have %d", name, e.ID, len(got), len(union))
+				continue
+			}
+			for _, p := range got {
+				if !union[p] {
+					t.Errorf("%s, entry %s: the union selects %s, and no query selects it alone", name, e.ID, p)
+					break
+				}
+			}
+			checkNodes(t, input, together)
+			selectedSomething += len(got)
+		}
+	}
+	if selectedSomething == 0 {
+		t.Error("no query selected a node from any input, so the test checks nothing")
+	}
+}

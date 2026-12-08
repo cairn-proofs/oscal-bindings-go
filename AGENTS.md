@@ -113,6 +113,15 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    adapter is in `oscal/v1/conformance_test.go`.
 7. `internal/specartifact` and `internal/specpin` hold the pin and give hash-checked access to the archive.
 8. `internal/cmd/specfetch` fills the archive cache and prints its path. Use that path for the binding checker.
+9. `internal/query` compiles the RFC 9535 queries of the constraint manifest and selects nodes from
+   the `internal/jsontree` tree. It selects each node once, gives the location of each node, and
+   orders locations with `ComparePaths`. It has no reference to `oscal/v1`. The specs are
+   `openspec/specs/query-engine` (prefix `QRY`).
+10. `internal/iregexp` maps an I-Regexp (RFC 9485) to a Go regular expression that matches a full
+    string. The function `match()` of `internal/query` uses it. The spec is
+    `openspec/specs/iregexp-mapping` (prefix `IRX`).
+11. `internal/benchdoc` makes the generated catalog that the benchmarks of `internal/jsontree` and
+    `internal/query` read.
 
 ### Gotchas
 

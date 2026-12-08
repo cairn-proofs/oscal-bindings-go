@@ -50,6 +50,41 @@ The JSON reader and its tree. Spec: `openspec/specs/json-tree`.
 3. `path.go`: `Path` and `Step`. `Path.String` renders an RFC 9535 Normalized Path.
 4. Tests include a fuzz test (`FuzzParse`) and a benchmark.
 
+## internal/query
+
+The query engine for the constraint manifest. Spec: `openspec/specs/query-engine` (prefix `QRY`). It
+imports `internal/jsontree` and `internal/iregexp`, and it is not used by `oscal/v1` yet.
+
+1. `compile.go`: a recursive descent parser for the RFC 9535 syntax that the manifest uses: name,
+   index and wildcard selectors, child and descendant segments, and filters with `==`, `&&`, `||`,
+   `!`, parentheses, existence tests and `match()`. Other syntax is a `*CompileError` with a byte
+   offset.
+2. `query.go`: `Compile(texts ...string) (Query, error)` (several texts give their union), `Query`
+   (one method, `Select`), `Node` (a value and its `Path`), and the automaton states.
+3. `eval.go`: `Select` reads the tree once. A node has a set of states, and a child with an empty
+   set is not read. A query with only name and index selectors finds children by subscript or
+   lookup. A node is selected once.
+4. `compare.go`: `ComparePaths` orders two locations by index number and by code point of names.
+5. Tests include a differential test against a reference evaluator (`differential_test.go`), a fuzz
+   test (`FuzzCompile`), the manifest queries on the corpus (`corpus_test.go`), and two benchmarks
+   (`bench_test.go`).
+
+## internal/iregexp
+
+The mapping of an I-Regexp (RFC 9485) to a Go regular expression. Spec:
+`openspec/specs/iregexp-mapping` (prefix `IRX`). It imports nothing of this module. The rules are in
+`docs/regex.md`.
+
+1. `Compile(pattern string) (*regexp.Regexp, error)`: a checking implementation. It gives an
+   `*Error` with a byte offset for a text that RFC 9485 does not allow. It writes `\A(?:...)\z` and
+   writes each character as `\x{H}`.
+2. An error of the `regexp` package, such as a count over 1000, passes on with the offset -1.
+
+## internal/benchdoc
+
+`Catalog(size int) []byte` makes a catalog-like document of about `size` bytes. The benchmarks of
+`internal/jsontree` and `internal/query` read it, because a benchmark must not download a file.
+
 ## internal/schemacheck
 
 Checks a tree against the complete OSCAL JSON Schema and builds the failure entries. Spec:

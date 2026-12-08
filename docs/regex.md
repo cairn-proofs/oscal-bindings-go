@@ -62,4 +62,49 @@ The schema has 10 patterns. The place is the pointer of the schema that holds th
 | `#/definitions/URIDatatype` | the dot |
 | `#/definitions/UUIDDatatype` | none |
 
+## I-Regexp
+
+The function `match()` of a query and the `matches` entries of the constraint manifest use
+I-Regexp patterns (RFC 9485). The code is in `internal/iregexp`. The requirements are IRX-001 to
+IRX-005 in `openspec/specs/iregexp-mapping/spec.md`.
+
+### The checking implementation
+
+1. RFC 9485 recommends that an implementation checks its input. It asks the implementation to say
+   so. The binding is a checking implementation.
+2. The binding reads the whole syntax of section 5 of RFC 9485. It gives an error with the byte
+   offset of the first fault for a text that does not conform. Examples are `\d`, `\w`, `(?:a)`,
+   `a*?` and `[]`.
+3. The binding then writes a pattern for the `regexp` package of Go, and compiles it. It gives an
+   error for a conforming text that the `regexp` package rejects. That error has no offset.
+
+### The five rules
+
+The binding writes the Go pattern with these rules.
+
+1. The result is `\A(?:` and the pattern and `)\z`. A match is then a full match, and the
+   alternation stays inside the group.
+2. A normal character, a single-character escape and each character in a class are written as
+   `\x{H}`. H is the hex code of the character. Thus `^`, `$` and each other character are
+   literal in Go. I-Regexp has no anchor, and Go has.
+3. The dot outside a class is written as `[^\n\r]`. The dot of Go matches U+000D, and the dot of
+   RFC 9485 does not.
+4. `\p{X}` and `\P{X}` stay as they are. Go knows each category that RFC 9485 lists.
+5. A quantifier stays as it is. The binding reports a reversed range, such as `[z-a]`, and a
+   reversed count, such as `a{3,2}`, with an offset. For all other faults of the `regexp` package,
+   it passes the error on with no offset. The binding does not repeat the rule of Go for nested
+   counts.
+
+### The limit for a count
+
+The `regexp` package of Go limits a count to 1000. It also limits the product of nested counts to
+1000. The pattern `(a{100}){10}` compiles. The patterns `a{1001}` and `(a{100}){11}` give an error.
+RFC 9485 allows these counts. No pattern of the pinned manifest has one.
+
+### The tables of Unicode
+
+RFC 9485 names no version of Unicode. The binding uses the tables of the `unicode` package of the
+Go release that builds it. The categories of `\p{X}` and the match of `.` follow these tables.
+RE2 matches in linear time, so a pattern cannot cause a backtracking blow-up.
+
 [PRS-007]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-007-regex-patterns-follow-a-defined-portability-rule

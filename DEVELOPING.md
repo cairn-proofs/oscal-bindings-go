@@ -61,6 +61,19 @@ The first run of a command that needs the archive needs network access to GitHub
 5. `go run ./internal/cmd/gen -check` runs the generator to memory and compares the output with the committed
    `oscal/v1/models_gen.go`. It fails and names the file when they are different. It writes no file.
 6. `actionlint` checks the files in `.github/workflows`.
+7. `go test -run '^$' -bench . ./internal/query` runs the benchmarks of the query engine. CI does
+   not run them. The command takes about 15 seconds. It needs the archive cache, as `go test ./...`
+   does.
+   1. `BenchmarkManifest` runs the queries of the manifest on a generated catalog of 10 MB, in three
+      steps: each document context query alone, the union of these queries, and the target,
+      key-field and test queries of each entry on each node that its context selects. A step fails
+      when one run takes longer than the constant `budget` in `internal/query/bench_test.go`.
+   2. The budget is 10 times the time of the slowest step on one machine, rounded up to a whole
+      second. A slow runner does not fail it. An engine that repeats work does fail it. A change
+      that makes the engine slower by a constant factor can pass. Compare the times by hand for such
+      a change.
+   3. `BenchmarkScaling` runs one query on a generated catalog of 1.25, 2.5, 5 and 10 MB. It fails
+      when the time for each MB at 10 MB is more than 4 times the time for each MB at 1.25 MB.
 
 Commit `oscal/v1/models_gen.go` together with each change to the pin or the generator.
 Two Go releases can format code in different ways. Run the generator with the Go release of `mise.toml`.
