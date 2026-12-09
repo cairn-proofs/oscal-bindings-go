@@ -226,6 +226,35 @@
       "requirements": [
         "SER-003"
       ]
+    },
+    {
+      "name": "ElementTypes",
+      "requirements": [
+        "ELV-002"
+      ]
+    },
+    {
+      "name": "ElementResult",
+      "requirements": [
+        "ELV-001"
+      ]
+    },
+    {
+      "name": "ValidateElement",
+      "requirements": [
+        "ELV-001",
+        "ELV-003",
+        "ELV-004",
+        "ELV-005",
+        "ELV-006",
+        "CNS-007",
+        "CNS-018",
+        "CNS-023",
+        "CNS-024",
+        "ERR-008",
+        "ERR-011",
+        "PRS-009"
+      ]
     }
   ],
   "requirements": {
@@ -235,7 +264,7 @@
     "BMB-004": "not-implemented",
     "BMB-005": "not-implemented",
     "CNS-006": "implemented",
-    "CNS-007": "not-implemented",
+    "CNS-007": "implemented",
     "CNS-008": "implemented",
     "CNS-010": "implemented",
     "CNS-011": "implemented",
@@ -245,21 +274,21 @@
     "CNS-015": "implemented",
     "CNS-016": "implemented",
     "CNS-017": "implemented",
-    "CNS-018": "not-implemented",
-    "CNS-023": "not-implemented",
-    "CNS-024": "not-implemented",
+    "CNS-018": "implemented",
+    "CNS-023": "implemented",
+    "CNS-024": "implemented",
     "CNS-025": "implemented",
     "CNS-026": "implemented",
     "CNS-027": "not-implemented",
     "CNS-028": "not-implemented",
     "CNS-029": "not-implemented",
     "CNS-030": "not-implemented",
-    "ELV-001": "not-implemented",
-    "ELV-002": "not-implemented",
-    "ELV-003": "not-implemented",
-    "ELV-004": "not-implemented",
-    "ELV-005": "not-implemented",
-    "ELV-006": "not-implemented",
+    "ELV-001": "implemented",
+    "ELV-002": "implemented",
+    "ELV-003": "implemented",
+    "ELV-004": "implemented",
+    "ELV-005": "implemented",
+    "ELV-006": "implemented",
     "ERR-001": "implemented",
     "ERR-002": "implemented",
     "ERR-003": "implemented",
@@ -411,5 +440,5 @@
     "YML-009": "not-implemented",
     "YML-010": "not-implemented"
   },
-  "badge": "0.11.0+oscal.1.2.3 | 38% implemented"
+  "badge": "0.11.0+oscal.1.2.3 | 43% implemented"
 }

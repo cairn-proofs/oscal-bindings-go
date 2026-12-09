@@ -153,7 +153,9 @@ func TestFailureLimitDeepDocument(t *testing.T) {
 		t.Errorf("the result has %d failures and Incomplete %v, want %d and true", len(res.Failures), res.Incomplete, FailureLimit)
 	}
 	t.Logf("time %v, peak heap %d MB", elapsed, peak>>20)
-	if elapsed > 30*time.Second {
+	// The race detector slows this test by a factor of 7 to 9, so the time says nothing about the code under -race. The
+	// heap check below still applies.
+	if elapsed > 30*time.Second && !raceEnabled {
 		t.Errorf("the evaluation took %v, want less than 30 s: ask the owner", elapsed)
 	}
 	if peak > 300<<20 {

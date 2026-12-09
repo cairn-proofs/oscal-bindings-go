@@ -38,6 +38,7 @@ const (
 type builder struct {
 	ck        *checker
 	root      jsontree.Value
+	prefix    []string // the steps from root to the value that the library validated
 	faults    []fault
 	seenValue map[string]bool // the locations that already have a value fault
 	seenName  map[string]bool // the missing and unknown names that already have a fault
@@ -60,6 +61,11 @@ func (b *builder) failures() []oscalerr.Failure {
 		out[i] = oscalerr.Failure{Location: f.path.String(), Message: f.message}
 	}
 	return out
+}
+
+// locate finds the node at the location of a library error, in the tree of the builder.
+func (b *builder) locate(e *jsonschema.ValidationError) (path jsontree.Path, position []int, node jsontree.Value, ok bool) {
+	return resolve(b.root, append(slices.Clone(b.prefix), e.InstanceLocation...))
 }
 
 // resolve finds the node at the location that the library gives. A step of the library is a string, so the step "0" can
@@ -92,7 +98,7 @@ func resolve(root jsontree.Value, loc []string) (path jsontree.Path, position []
 }
 
 func (b *builder) add(e *jsonschema.ValidationError, rank, order int, name, text string) {
-	path, position, _, ok := resolve(b.root, e.InstanceLocation)
+	path, position, _, ok := b.locate(e)
 	if !ok {
 		panic(fmt.Sprintf("schemacheck: the location %v is not in the tree", e.InstanceLocation))
 	}
@@ -123,7 +129,7 @@ func (b *builder) walk(e *jsonschema.ValidationError) {
 	case *kind.AdditionalProperties:
 		// The library lists the names from a map, so the order of its list changes between runs. The order of the
 		// members in the tree gives the order of the faults.
-		_, _, node, _ := resolve(b.root, e.InstanceLocation)
+		_, _, node, _ := b.locate(e)
 		obj, _ := node.(jsontree.Object)
 		for _, name := range k.Properties {
 			order := slices.IndexFunc(obj, func(m jsontree.Member) bool { return m.Key == name })
@@ -176,7 +182,7 @@ func (b *builder) walkAnyOf(e *jsonschema.ValidationError) {
 		}
 		return
 	}
-	_, _, node, _ := resolve(b.root, e.InstanceLocation)
+	_, _, node, _ := b.locate(e)
 	want := func(branch int) bool { return false }
 	switch h.kind {
 	case kindUnion:

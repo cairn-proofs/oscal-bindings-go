@@ -97,11 +97,17 @@ func (adapter) AssessmentPeriod(string) (*string, *string, error) {
 	return nil, nil, conformance.ErrNotImplemented
 }
 
-func (adapter) ValidateElement(string, string) (bool, []oscalerr.Failure, string, error) {
-	return false, nil, "", conformance.ErrNotImplemented
+// ValidateElement runs the public operation on the text. An invalid element is a result, so the error is the error of
+// the operation: an unknown type, bytes that are not JSON, or a limit.
+func (adapter) ValidateElement(text, elementType string) (bool, []oscalerr.Failure, string, error) {
+	res, err := oscal.ValidateElement(elementType, []byte(text))
+	if err != nil {
+		return false, nil, "", err
+	}
+	return res.Valid, res.Failures, res.Limit, nil
 }
 
-func (adapter) ElementTypes() ([]string, error) { return nil, conformance.ErrNotImplemented }
+func (adapter) ElementTypes() ([]string, error) { return oscal.ElementTypes(), nil }
 
 func (adapter) BuildResource(json.RawMessage) ([]byte, error) {
 	return nil, conformance.ErrNotImplemented

@@ -43,6 +43,8 @@ type checker struct {
 	wrappers map[int]*jsonschema.Schema
 	// schema is the raw schema, for the pointers of the keywords.
 	schema any
+	// elements maps an element-type name to the compiled schema of the type [SCC-006].
+	elements map[string]*elementSchema
 }
 
 // loaded compiles the schema on first use and keeps the result. A failure is a bug of the binding, because the
@@ -81,6 +83,9 @@ func load(schemaBytes, namesBytes []byte) (*checker, error) {
 		}
 		ck.wrappers[n] = compiled
 	}
+	if err := ck.compileElements(compiler); err != nil {
+		return nil, err
+	}
 	return ck, nil
 }
 
@@ -101,18 +106,12 @@ func Check(root jsontree.Value) error {
 	if !errors.As(verr, &ve) {
 		panic(fmt.Sprintf("schemacheck: the library gave an error that is not a validation error: %v", verr))
 	}
-	return oscalerr.NewValidationError(ck.entries(root, ve))
+	return oscalerr.NewValidationError(ck.entries(root, nil, ve))
 }
 
 // selectWrapper finds the index N of the wrapper #/oneOf/N that the root key of the input names [PRS-013].
 func (ck *checker) selectWrapper(root jsontree.Value) (int, error) {
-	obj, _ := root.(jsontree.Object)
-	var found []string
-	for _, m := range obj {
-		if _, ok := ck.model.wrappers[m.Key]; ok {
-			found = append(found, m.Key)
-		}
-	}
+	found := ck.documentKeys(root)
 	switch len(found) {
 	case 0:
 		return 0, oscalerr.NewParseError("input names no OSCAL document type")
@@ -125,9 +124,22 @@ func (ck *checker) selectWrapper(root jsontree.Value) (int, error) {
 	}})
 }
 
-// entries builds the failure entries of a failed validation.
-func (ck *checker) entries(root jsontree.Value, ve *jsonschema.ValidationError) []oscalerr.Failure {
-	b := &builder{ck: ck, root: root, seenValue: map[string]bool{}, seenName: map[string]bool{}}
+// documentKeys lists the members of root whose key is the body field of a document type.
+func (ck *checker) documentKeys(root jsontree.Value) []string {
+	obj, _ := root.(jsontree.Object)
+	var found []string
+	for _, m := range obj {
+		if _, ok := ck.model.wrappers[m.Key]; ok {
+			found = append(found, m.Key)
+		}
+	}
+	return found
+}
+
+// entries builds the failure entries of a failed validation. The locations of the library are in the value that it
+// validated. The steps of prefix lead from root to that value.
+func (ck *checker) entries(root jsontree.Value, prefix []string, ve *jsonschema.ValidationError) []oscalerr.Failure {
+	b := &builder{ck: ck, root: root, prefix: prefix, seenValue: map[string]bool{}, seenName: map[string]bool{}}
 	b.walk(ve)
 	return b.failures()
 }

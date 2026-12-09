@@ -17,10 +17,14 @@ Each entry gives four facts:
 3. Measure: The depth of an array or an object that the reader reaches, where the reader stops at the
    first fault of the input. The depth of an array or an object is 1 plus the number of arrays and
    objects that hold it. A scalar has no depth.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid`, `Serialize` and the
-   `UnmarshalJSON` method of each document wrapper. Each parse operation runs the parse path, and
-   the JSON reader of `internal/jsontree` applies this limit. The encoder applies the same limit to
-   the arrays and objects that it writes.
+4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid`, `Serialize`,
+   `ValidateElement` and the `UnmarshalJSON` method of each document wrapper. Each parse operation
+   runs the parse path, and the JSON reader of `internal/jsontree` applies this limit. The encoder
+   applies the same limit to the arrays and objects that it writes.
+
+   For `ValidateElement`, an element that nests deeper than the limit gives an error in the
+   category `ErrLimitExceeded` with the limit property `json-depth`. It is not a parse error, and
+   `ValidateElement` returns no result.
 
    The `encoding/json` path applies its own limit of 10000 levels before it calls the reader. The
    error of that limit is not a parse error of this package.
@@ -35,9 +39,16 @@ Each entry gives four facts:
    the work passes the limit, the evaluation stops and gives no failure. The limit grows with the
    document, because a normal catalog uses about 300 units for each node. A deep document that
    nests controls costs more units for each node, and the limit stops it.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid` and the
-   `UnmarshalJSON` method of each document wrapper. Each of these runs the constraint evaluation
-   after the schema check. The parse error carries no entry. `Valid` returns false.
+4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid`, `ValidateElement`
+   and the `UnmarshalJSON` method of each document wrapper. Each of these runs the constraint
+   evaluation after the schema check. The parse error carries no entry. `Valid` returns false.
+
+   For `ValidateElement`, the tree is the array that holds only the element, so the limit is 2000
+   times the number of nodes of that array, and the array counts as one node. An element of a
+   single-or-many type that is a list has one limit for each item. Each item is evaluated on its own
+   array and gets its own budget of 2000 units for each node. When the work passes the limit,
+   `ValidateElement` gives an error in the category `ErrLimitExceeded` with the limit property
+   `constraint-work`. It returns no result and no failure.
 
 ## constraint-failures
 
@@ -46,9 +57,16 @@ Each entry gives four facts:
 3. Measure: The number of entries of a parse error that name a constraint. When a document fails
    more than 1000 constraints, the parse error carries the first 1000 entries, in the order of
    their locations. The error names the limit and states that its list is incomplete. A document
-   that fails 1000 constraints or fewer gets one entry for each failure.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers and the `UnmarshalJSON` method
-   of each document wrapper. `Valid` returns false for the document and reports no entry.
+   that fails 1000 constraints or fewer gets one entry for each failure. For `ValidateElement`, the
+   measure is the number of failures of the constraints in the result. For a list, the limit counts
+   the failures of all items together: an item has the budget that the earlier items leave, and the
+   result is incomplete when an item has more failures than its budget.
+4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `ValidateElement` and the
+   `UnmarshalJSON` method of each document wrapper. `Valid` returns false for the document and
+   reports no entry.
+
+   `ValidateElement` gives no error for this limit. It gives a result with the first 1000 failures
+   in the order of their locations, `Incomplete` true and `Limit` set to `constraint-failures`.
 
 ## Input size
 
@@ -85,7 +103,8 @@ They exist in the current code, and issue [#34] tracks them:
    518 MB for 18 KB, and 2.5 GB for 42 KB. At depth 4, 200,000 faults in 2.6 MB took 323 MB.
 2. The time is quadratic for an object with many unknown members. An object with 100,000 members
    in 1.1 MB took 10.7 seconds.
-3. The parse error of the schema check has no limit on its entries.
+3. The parse error of the schema check has no limit on its entries. The failures of the schema
+   check in the result of `ValidateElement` have no limit either.
 
 [PRS-010.04]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-010-a-binding-can-limit-the-resources-that-a-parse-uses
 [#34]: https://github.com/cairn-proofs/oscal-bindings-go/issues/34

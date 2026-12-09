@@ -131,3 +131,61 @@ func TestBuildEntriesPanics(t *testing.T) {
 		})
 	}
 }
+
+// TestElementEntries counts the entries of three types. The type hash has five entries, the type property has none, and
+// the type catalog has the 76 entries that name it, less the 20 of the kind index or index-has-key [CEV-010].
+func TestElementEntries(t *testing.T) {
+	for typeName, want := range map[string]int{"hash": 5, "property": 0, "catalog": 56, "no-such-element": 0} {
+		entries := ElementEntries(typeName)
+		if len(entries) != want {
+			t.Errorf("ElementEntries(%q) has %d entries, want %d", typeName, len(entries), want)
+		}
+		for _, e := range entries {
+			if e.Kind == Index || e.Kind == IndexHasKey {
+				t.Errorf("ElementEntries(%q) has the entry %q of the kind %s", typeName, e.ID, e.Kind)
+			}
+			if e.Context == nil || len(e.ContextTexts) == 0 || &e.ContextTexts[0] != &e.ElementTexts[typeName][0] {
+				t.Errorf("the entry %q has no element context queries of the type %q", e.ID, typeName)
+			}
+		}
+	}
+	a, b := ElementEntries("hash"), ElementEntries("hash")
+	if &a[0] != &b[0] {
+		t.Error("ElementEntries builds its list at each call")
+	}
+}
+
+// TestElementEntriesDoNotChangeTheManifestEntries checks that the entries of a type are copies. The document context
+// queries of Entries stay as they are.
+func TestElementEntriesDoNotChangeTheManifestEntries(t *testing.T) {
+	before := make([][]string, 0)
+	for _, e := range Entries() {
+		before = append(before, e.ContextTexts)
+	}
+	ElementEntries("catalog")
+	for i, e := range Entries() {
+		if len(e.ContextTexts) != len(before[i]) || (len(before[i]) > 0 && &e.ContextTexts[0] != &before[i][0]) {
+			t.Fatalf("entry %d lost its document context queries", i)
+		}
+	}
+}
+
+// TestStartDoesNotCompileElementQueries checks that buildEntries reads the element queries as text, and does not
+// compile them. A manifest with an element query that does not compile builds, and the entries of that type panic.
+func TestStartDoesNotCompileElementQueries(t *testing.T) {
+	text := `{"format":1,"entries":[{"kind":"has-cardinality","id":"x","target":["$[0]"],"min-occurs":1,` +
+		`"context":{"document":["$[0]"],"elements":{"thing":["$[?@.a"],"other":["$[0]"]}}}]}`
+	built := buildEntries([]byte(text))
+	if len(built[0].ElementTexts["thing"]) != 1 {
+		t.Fatalf("the entry has the element texts %v", built[0].ElementTexts)
+	}
+	if got := buildElementEntries(built, "other"); len(got) != 1 {
+		t.Errorf("the entries of other: %d, want 1", len(got))
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("buildElementEntries did not panic for a query that does not compile")
+		}
+	}()
+	buildElementEntries(built, "thing")
+}

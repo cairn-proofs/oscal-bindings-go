@@ -39,6 +39,31 @@ wrapper call `parseDocument`. `Valid` calls `checkDocument` and builds no model.
 `readFile` first. A typed parser tests the type of the result and gives `ErrDocumentTypeMismatch` for another type.
 The conformance adapter calls the public operations only.
 
+## Validate an element (`ValidateElement`)
+
+```mermaid
+sequenceDiagram
+    participant C as caller
+    participant V as oscal.ValidateElement
+    participant S as schemacheck
+    participant E as constraint
+    C->>V: element type, bytes
+    V->>S: ElementInfo(type)
+    S-->>V: kind, item type, or unknown (ErrUnknownElementType)
+    V->>V: jsontree.Parse (ErrParse, or ErrLimitExceeded json-depth)
+    V->>S: CheckElement(type, tree)
+    S-->>V: failures with locations in [element]
+    V->>E: CheckElement or CheckList (only when the schema check passed)
+    E-->>V: failures, Incomplete, or ErrWorkLimit (ErrLimitExceeded constraint-work)
+    V-->>C: ElementResult
+```
+
+An element that is not valid is a result. The schema check runs first, and a result for an element that fails it lists no
+constraint failure. The constraint check runs the element context queries of the type on the array that holds only
+the element, and it leaves out `index` and `index-has-key` entries. For a single-or-many type, `ValidateElement` uses
+the item type, and a list goes to `CheckList`, which evaluates each item on its own array. The conformance adapter calls
+`ValidateElement` and `ElementTypes`.
+
 ## Generate the model types
 
 ```mermaid

@@ -3,7 +3,9 @@ package schemacheck
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 )
 
@@ -13,6 +15,7 @@ type namesEntry struct {
 	Kind      string   `json:"kind"`
 	Sites     []string `json:"sites"`
 	BodyField string   `json:"body-field"`
+	Item      string   `json:"item"`
 	Closed    bool     `json:"closed"`
 	Variants  []struct {
 		Property string `json:"property"`
@@ -26,6 +29,10 @@ type model struct {
 	wrappers map[string]int
 	// holders maps the pointer of a schema that holds an anyOf to the kind of that anyOf.
 	holders map[string]holder
+	// elements maps the element-type name to what the checker knows of the type [SCC-006].
+	elements map[string]elementType
+	// names holds the element-type names in code-point order [EOP-001].
+	names []string
 }
 
 // anyOfKind is the kind of an anyOf keyword of the schema [design decision 5].
@@ -73,12 +80,15 @@ func readModel(names []byte) (*model, error) {
 	if err := json.Unmarshal(names, &manifest); err != nil {
 		return nil, fmt.Errorf("names.json: %w", err)
 	}
-	m := &model{wrappers: map[string]int{}, holders: map[string]holder{}}
+	m := &model{wrappers: map[string]int{}, holders: map[string]holder{}, elements: map[string]elementType{}}
 	sites := map[string][]string{}
 	for _, t := range manifest.Types {
 		sites[t.Name] = t.Sites
 	}
 	for _, t := range manifest.Types {
+		if err := m.addElement(t); err != nil {
+			return nil, err
+		}
 		switch t.Kind {
 		case "document":
 			var n int
@@ -117,5 +127,6 @@ func readModel(names []byte) (*model, error) {
 			}
 		}
 	}
+	m.names = slices.Sorted(maps.Keys(m.elements))
 	return m, nil
 }
