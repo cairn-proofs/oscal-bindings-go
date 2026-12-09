@@ -66,9 +66,15 @@ const (
 
 // Run counts the nodes of the tree, computes the limits of [CEV-007] and [CEV-008], and calls the evaluator.
 func Run(ev Evaluator, entries []Entry, root jsontree.Value) (Result, error) {
+	return RunWith(ev, entries, root, FailureLimit)
+}
+
+// RunWith is Run with the number of failures that the result holds at most. A budget of 0 gives a result with no failure
+// that is incomplete when the entries give a failure [CEV-012].
+func RunWith(ev Evaluator, entries []Entry, root jsontree.Value, failures int) (Result, error) {
 	nodes := 0
 	jsontree.Walk(root, func(jsontree.Path, jsontree.Value) { nodes++ })
-	return ev.Check(entries, root, Limits{Work: int64(nodes) * WorkPerNode, Failures: FailureLimit})
+	return ev.Check(entries, root, Limits{Work: int64(nodes) * WorkPerNode, Failures: failures})
 }
 
 // Default is the evaluator of this package. It calls the six groups [design decision 2].

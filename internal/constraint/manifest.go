@@ -4,8 +4,8 @@
 //
 // The code has the steps of the Dafny specification of the contract store [design decision 2]: the context nodes of an
 // entry, the target nodes of each context node, one node once, and one function for each group of kinds. The package
-// uses the document context queries only. The element context queries, the `remote` member and the operation of
-// [CNS-028] are not here.
+// uses the document context queries for a document, and the element context queries of a type for an element
+// [CEV-010]. The `remote` member and the operation of [CNS-028] are not here.
 //
 // The requirements of this package are in openspec/specs/constraint-evaluation/spec.md.
 package constraint
@@ -19,6 +19,7 @@ import (
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/iregexp"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/query"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 )
 
 // manifestJSON is a byte copy of manifest/<release>/constraints.json of the pinned archive [CEV-001]. A test compares it
@@ -72,6 +73,9 @@ type Entry struct {
 	// ContextTexts are the texts of the queries of Context. Check runs the distinct texts of all entries in one read of
 	// the tree [CEV-009]. An entry with no texts runs Context on its own.
 	ContextTexts []string
+	// ElementTexts maps an element-type name to the element context queries of that type. The queries compile only when
+	// ElementEntries builds the entries of the type [CEV-010].
+	ElementTexts map[string][]string
 	Target       query.Query
 	KeyFields    []KeyField
 	Test         query.Query
@@ -95,7 +99,8 @@ type rawEntry struct {
 	MinOccurs  *int `json:"min-occurs"`
 	MaxOccurs  *int `json:"max-occurs"`
 	Context    struct {
-		Document []string `json:"document"`
+		Document []string            `json:"document"`
+		Elements map[string][]string `json:"elements"`
 	} `json:"context"`
 	Target    []string `json:"target"`
 	KeyFields []struct {
@@ -163,6 +168,7 @@ func buildEntry(i int, raw rawEntry) Entry {
 		e.Context = compile(i, "context.document", raw.Context.Document)
 		e.ContextTexts = raw.Context.Document
 	}
+	e.ElementTexts = raw.Context.Elements
 	e.Target = compile(i, "target", raw.Target)
 	for _, kf := range raw.KeyFields {
 		f := KeyField{Query: compile(i, "key-fields.target", kf.Target)}
@@ -190,4 +196,38 @@ func compile(i int, member string, texts []string) query.Query {
 		panic(fmt.Sprintf("constraint: entry %d, member %s: %v", i, member, err))
 	}
 	return q
+}
+
+var elementEntries sync.Map // maps an element-type name to its []Entry
+
+// ElementEntries returns the entries that apply to an element of the type typeName [CEV-010]. An entry applies when it
+// has element context queries for the type and its kind is not index or index-has-key [CNS-018]. In the result, the
+// context queries of an entry are those of the type. The entries are in the order of the manifest. The function builds
+// the list of a type on its first use and keeps it, so the queries of a type that no caller uses never compile. The
+// caller must not change the entries. It panics when an element query does not compile.
+func ElementEntries(typeName string) []Entry {
+	if cached, ok := elementEntries.Load(typeName); ok {
+		return cached.([]Entry)
+	}
+	built := buildElementEntries(Entries(), typeName)
+	if _, _, known := schemacheck.ElementInfo(typeName); !known {
+		return built // a name that is not an element type is not kept, so the cache has a bounded size
+	}
+	actual, _ := elementEntries.LoadOrStore(typeName, built)
+	return actual.([]Entry)
+}
+
+// buildElementEntries copies the entries that apply to the type and sets their context to the element queries.
+func buildElementEntries(all []Entry, typeName string) []Entry {
+	var out []Entry
+	for i, e := range all {
+		texts := e.ElementTexts[typeName]
+		if len(texts) == 0 || e.Kind == Index || e.Kind == IndexHasKey {
+			continue
+		}
+		e.Context = compile(i, "context.elements."+typeName, texts)
+		e.ContextTexts = texts
+		out = append(out, e)
+	}
+	return out
 }

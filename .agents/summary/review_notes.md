@@ -5,8 +5,7 @@
 1. `README.md` exists. It states the purpose, the state and the installation. `DEVELOPING.md` and `AGENTS.md` cover
    setup and rules.
 2. `oscal/v1/doc.go` states which uses of `encoding/json` conform. The summary repeats it in `interfaces.md`, and
-   `README.md` and `AGENTS.md` repeat it. When the element operations of issue #11 add `UnmarshalJSON` to an element,
-   update all of them.
+   `README.md` and `AGENTS.md` repeat it. When an element type gets `UnmarshalJSON`, update all of them.
 3. No conflicts found between `DEVELOPING.md`, `AGENTS.md`, the binding specs and the code for the pin, the cache
    path or the commands.
 

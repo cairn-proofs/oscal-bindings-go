@@ -1,8 +1,8 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# The binding has no operation for the assessment period, the element validation, the builders or the facade yet. Each
-# case of assessment-period, element, element-types, build-hash, build-resource, build-rlink and facade is listed.
+# The binding has no operation for the assessment period, the builders or the facade yet. Each case of
+# assessment-period, build-hash, build-resource, build-rlink and facade is listed.
 # The issue for each of these operations removes its ids.
 # The binding has no operation to resolve a reference or a profile, or to check remote constraints. Each case of
 # resolve-import, resolve-link, resolve-document-link, resolve-profile and check-remote-constraints is listed, except
@@ -24,21 +24,6 @@ facade/assessment-results
 facade/plan-of-action-and-milestones
 facade/mapping-collection
 facade/missing-file
-element/observation-valid
-element/observation-missing-collected
-element/property-valid
-element/property-invalid-name
-element/hash-wrong-length
-element/responsible-party-unknown-party
-element/property-name-of-parent-entry
-element/back-matter-valid
-element/back-matter-rlink-href-space
-element/back-matter-empty-resources
-element/parameter-selection-out-of-set
-element/parameter-select-out-of-set
-element/mapping-collection-mappings-list
-element/unknown-element-type
-element-types/all
 build-resource/key
 build-resource/key-with-title
 build-resource/non-ascii-key

@@ -18,16 +18,20 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
 6. `parse.go`: `Parse`, `ParseString`, `ParseFile` and `Valid` [OPS-001], [OPS-002], [OPS-004]. `typed.go`: the
    generic `parseTyped` and the eight typed parsers [OPS-003]. `serialize.go`: `Serialize`, `SerializeOption` and
    `Compact` [OPS-005].
-7. Tests:
+7. `element.go`: `ElementResult`, `ElementTypes` and `ValidateElement` [EOP-001] to [EOP-005]. `ValidateElement` checks
+   the type, reads the bytes, runs `schemacheck.CheckElement`, and runs the constraint check of the element with
+   `constraintEvaluator` of `codec.go`, so one test replacement covers the parse path and the element path.
+8. Tests:
    1. `conformance_test.go`: the adapter and `TestConformance`.
    2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
       the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of
       the archive.
    3. `models_test.go`: checks the generated types against the manifest and `TestCommittedCodeEqualsGeneratorOutput`.
    4. `testdata/conformance-expected-failures.txt`: the record of expected failures [VER-007].
-   5. `codec_test.go`, `codec_corpus_test.go`: the scenarios of `json-codec`, the valid documents of the corpus, and
+   5. `element_test.go`: one test for each scenario of the element operations.
+   6. `codec_test.go`, `codec_corpus_test.go`: the scenarios of `json-codec`, the valid documents of the corpus, and
       `FuzzParseDocument`.
-   6. `parse_test.go`, `typed_test.go`, `serialize_test.go`: the scenarios of `document-operations`, and the tests
+   7. `parse_test.go`, `typed_test.go`, `serialize_test.go`: the scenarios of `document-operations`, and the tests
       over the corpus.
 
 ## internal/oscalerr
@@ -89,24 +93,30 @@ The mapping of an I-Regexp (RFC 9485) to a Go regular expression. Spec:
 ## internal/constraint
 
 Evaluates the constraint manifest on a tree that passed the schema check. Spec:
-`openspec/specs/constraint-evaluation` (prefix `CEV`, once the change is archived). It imports
+`openspec/specs/constraint-evaluation` (prefix `CEV`). It imports
 `internal/jsontree`, `internal/query` and `internal/iregexp`, and it has no reference to `oscal/v1`.
 
 1. `constraints.json`: a byte copy of `manifest/<release>/constraints.json` of the archive. A test compares
    it with the archive. A pin move copies it again.
 2. `manifest.go`: `Entry`, `Kind` and `Entries()`. It reads the copy once, compiles each query and each
-   `matches` pattern, and panics for a kind or a format that it does not know.
+   `matches` pattern, and panics for a kind or a format that it does not know. It reads `context.elements` as text
+   into `Entry.ElementTexts`. `ElementEntries(typeName)` builds the entries of one element type on first use, with
+   the element context queries of the type, and leaves out `index` and `index-has-key` entries [CEV-010].
 3. `nodes.go`: the steps of the Dafny specification: `contextNodes`, `targetNodes`, the set of seen keys
    and the key of a node ([CNS-012]).
 4. `groups.go`: one function for each of six groups of kinds (`allowed-values`, `has-cardinality`,
    `is-unique`, `index` with `index-has-key`, `expect`, `matches`). A group adds short records and builds
    no location.
-5. `evaluator.go`: `Evaluator`, `Default`, `Run`, `Limits`, `Result` and `Failure`. `Default.Check` calls the
+5. `element.go`: `CheckElement` runs the entries of a type on the array that holds only the element. `CheckList` runs
+   the entries of the item type on each item of a list on its own array, rewrites the locations to `$[0][i]...`, and
+   gives each item the failure budget that is left [CEV-011], [CEV-012].
+6. `evaluator.go`: `Evaluator`, `Default`, `Run`, `RunWith`, `Limits`, `Result` and `Failure`. `Default.Check` calls the
    six groups, removes duplicates, sorts by location and entry, and builds the locations of the first 1,000
    failures. The limits `constraint-work` (2,000 units for each node) and `constraint-failures` (1,000)
    are in `docs/limits.md`.
-6. Tests include the scale tests of the work and of the memory (`scale_test.go`), the benchmarks
-   (`bench_test.go`) and the measure of the work (`TestMeasureTheWork`).
+7. Tests include the scale tests of the work and of the memory (`scale_test.go`), the benchmarks
+   (`bench_test.go`), the measure of the work (`TestMeasureTheWork`) and the differential test of the element path
+   against the document path on the corpus (`TestElementDifferentialWithTheDocument`).
 
 ## internal/nistcatalog
 
@@ -119,15 +129,19 @@ the first groups of it. The tests of selection, the benchmarks, and `internal/cm
 Checks a tree against the complete OSCAL JSON Schema and builds the failure entries. Spec:
 `openspec/specs/schema-conformance`.
 
-1. `schemacheck.go`: embeds the two archive copies, compiles each document wrapper once (`sync.OnceValue`), and
-   exposes `Check(root jsontree.Value) error`. Safe for concurrent use.
+1. `schemacheck.go`: embeds the two archive copies, compiles each document wrapper and the schema of each of the
+   244 element types once (`sync.OnceValue`), and exposes `Check(root jsontree.Value) error`. Safe for concurrent
+   use.
 2. `model.go`: reads from `names.json` the wrapper indexes and the kind of each `anyOf` (union, open enum,
    single-or-many).
 3. `entries.go`: walks the library's validation error tree and builds one entry for each fault, in tree pre-order.
 4. `regex.go`: maps schema patterns to RE2 (see `docs/regex.md`).
 5. `formats.go`, `uri.go`: own checks for the `email`, `date-time`, `uri` and `uri-reference` formats.
 6. `numclass.go`, `convert.go`: tree-to-library conversion with numeric stand-ins.
-7. `oscal_complete_schema.json`, `names.json`: byte copies of the pinned archive. Do not edit.
+7. `elements.go`: the table of the element types. `ElementTypes()` gives the sorted kebab-case names, and
+   `ElementInfo(name)` gives the kind and the item type. `CheckElement(typeName, element)` checks one element against
+   the schema of its type and gives locations in the array `[element]` [SCC-006], [SCC-007].
+8. `oscal_complete_schema.json`, `names.json`: byte copies of the pinned archive. Do not edit.
 
 ## internal/gen and internal/cmd/gen
 

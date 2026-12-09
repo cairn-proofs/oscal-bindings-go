@@ -99,15 +99,18 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 1. `oscal/v1` (package `oscal`) is the one public package. Today it exports the generated model types,
    `OSCALRelease`, the error model and the document operations. The document operations are `Parse`,
    `ParseString`, `ParseFile`, the eight typed parsers such as `ParseCatalog`, `Valid`, `Serialize`,
-   `SerializeOption` and `Compact`. Each generated struct type has `MarshalJSON`. Each of the eight
+   `SerializeOption` and `Compact`. The element operations are `ElementTypes`, `ValidateElement` and
+   `ElementResult`, in `oscal/v1/element.go`. Each generated struct type has `MarshalJSON`. Each of the eight
    document wrappers has `UnmarshalJSON`. The file `oscal/v1/codec.go` holds the runtime of the JSON codec:
    the writer, the node readers and the parse path. The generated file holds the encoders and the decoders.
-   The package has no public facade, element-validation or builder operation yet.
+   The package has no public facade or builder operation yet.
 2. `internal/oscalerr` holds the error model. `oscal/v1/errors.go` exports it again as aliases, because an internal
    package cannot import `oscal/v1`.
 3. `internal/jsontree` is the JSON reader. It keeps the member order and the number text, and has the `json-depth`
    limit.
-4. `internal/schemacheck` checks a tree against the embedded schema and builds the failure entries.
+4. `internal/schemacheck` checks a tree against the embedded schema and builds the failure entries. It also holds
+   the table of the 244 element types (`ElementTypes`, `ElementInfo`) and checks one element against the schema of
+   its type (`CheckElement`).
 5. `internal/gen` and `internal/cmd/gen` generate `oscal/v1/models_gen.go`.
 6. `internal/conformance` runs the corpus through the `Adapter` interface. It has no reference to `oscal/v1`. The
    adapter is in `oscal/v1/conformance_test.go`.
@@ -128,9 +131,10 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 12. `internal/constraint` evaluates the constraint manifest on a tree that passed the schema check. It
     holds a byte copy of `constraints.json` of the archive, reads the entries, and gives the failures
     in the order of their locations. `checkDocument` in `oscal/v1/codec.go` calls it after the
-    schema check. It has no reference to `oscal/v1`. It uses the document context queries only. The
+    schema check. It has no reference to `oscal/v1`. It uses the document context queries for a document, and
+    the element context queries of a type for an element (`ElementEntries`, `CheckElement` and `CheckList`). The
     limits `constraint-work` and `constraint-failures` are in `docs/limits.md`. The specs are in
-    `openspec/specs/constraint-evaluation` (prefix `CEV`) once the change is archived.
+    `openspec/specs/constraint-evaluation` (prefix `CEV`).
 13. `internal/cmd/bench` measures the parse, the validity check and the serialization for time and memory, on the
     corpus documents and on the pinned NIST SP 800-53 rev5 catalog. `docs/performance.md` holds the numbers.
 

@@ -36,10 +36,14 @@
 //  3. [Valid] reports whether bytes are a valid document. It returns a boolean and never reports an error.
 //  4. [Serialize] writes a document. The default output is the pretty form. The option [Compact] selects the compact
 //     form.
+//  5. [ValidateElement] checks the JSON bytes of one element against an element type, and returns an [ElementResult].
+//     [ElementTypes] lists the 244 element-type names. A location in the result starts with $[0], because the
+//     element is the one item of an array.
 //
 // The parse path checks a document that conforms to the schema against the constraint manifest. A document that fails a
 // constraint is a parse error with one entry for each failure. [Valid] returns false for it. The parse path uses the
-// document context queries of the manifest. The element operations are not available yet.
+// document context queries of the manifest. [ValidateElement] uses the element context queries of the type, and it
+// does not run the index entries.
 //
 // # Errors
 //

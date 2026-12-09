@@ -3,8 +3,8 @@
 ## Public API of oscal/v1
 
 The public API today is the model types, the OSCAL release, the error model and the document operations. Each
-generated struct type has `MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`. The facade,
-element-validation and builder operations of the contract have no implementation yet.
+generated struct type has `MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`. The facade
+and builder operations of the contract have no implementation yet.
 
 | Identifier | Kind | Contract requirements (from `openspec/traceability.json`) |
 |---|---|---|
@@ -20,6 +20,9 @@ element-validation and builder operations of the contract have no implementation
 | `ParseFile` | function `(path string) (OscalDocument, error)` | PRS-002, ERR-006, ERR-012 |
 | `ParseAssessmentPlan`, `ParseAssessmentResults`, `ParseCatalog`, `ParseComponentDefinition`, `ParseMappingCollection`, `ParsePlanOfActionAndMilestones`, `ParseProfile`, `ParseSystemSecurityPlan` | functions `(data []byte) (*<T>Document, error)` | PRS-003, ERR-005 |
 | `Valid` | function `(data []byte) bool` | ERR-002 |
+| `ElementTypes` | function `() []string` | ELV-002 |
+| `ValidateElement` | function `(elementType string, data []byte) (ElementResult, error)` | ELV-001, ELV-003 to ELV-006, CNS-007, CNS-018, CNS-023, CNS-024, ERR-008, ERR-011, PRS-009 |
+| `ElementResult` | struct `Valid`, `Failures`, `Incomplete`, `Limit` | ELV-001 |
 | `Serialize` | function `(doc OscalDocument, opts ...SerializeOption) ([]byte, error)` | SER-003, SER-004 |
 | `SerializeOption`, `Compact` | option type and constructor | SER-003 |
 | Generated types and enum constants | from `models_gen.go` | not in the record ([SRF-001] scenario SRF-001.03) |
@@ -38,6 +41,10 @@ Rules for callers:
 6. `Serialize` writes the pretty form. `Serialize(doc, oscal.Compact())` writes the compact form.
 7. The public parse operations report input that is not valid JSON, and nesting over 10000 levels, as a parse error.
    `json.Unmarshal` returns its own error for them.
+8. `ValidateElement` gives a result for an element that is not valid, with locations that start with `$[0]`. It gives an
+   error for an unknown type (`ErrUnknownElementType`), for bytes that are not JSON (`ErrParse`), and for the limits
+   `json-depth` and `constraint-work` (`ErrLimitExceeded`). The limit `constraint-failures` gives a result with
+   `Incomplete` true.
 
 Each new exported identifier of `oscal/v1` needs an entry in `openspec/traceability.json`. `TestTraceabilityRecord`
 fails otherwise. The test also fails for an entry that cites a requirement whose status is not `implemented`. The JSON

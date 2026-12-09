@@ -7,10 +7,13 @@
 prefixes:
   CEV:
     capability: constraint-evaluation
-    next: 10
+    next: 13
   CFR:
     capability: conformance-run
     next: 3
+  EOP:
+    capability: element-operations
+    next: 6
   ERM:
     capability: error-values
     next: 4
@@ -37,7 +40,7 @@ prefixes:
     next: 14
   SCC:
     capability: schema-conformance
-    next: 6
+    next: 8
 
 # One entry for each retired identifier: id, reason and, for a relocation, replaced_by.
 retired:
