@@ -90,9 +90,9 @@ The first run of a command that needs the archive needs network access to GitHub
 
 9. `go run ./internal/cmd/bench` measures the parse, the validity check and the serialization for time and memory. It
    reads the documents of the corpus of the pinned archive and the NIST SP 800-53 rev5 catalog, which it downloads
-   once, checks by its sha256 and keeps in the user cache directory. `PERFORMANCE.md` holds the numbers and the options
+   once, checks by its sha256 and keeps in the user cache directory. `docs/performance.md` holds the numbers and the options
    (`-json`, `-baseline`, `-quick`). Timing is not a test. A pull request that changes a number updates
-   `PERFORMANCE.md`.
+   `docs/performance.md`.
 
 Commit `oscal/v1/models_gen.go` together with each change to the pin or the generator.
 Two Go releases can format code in different ways. Run the generator with the Go release of `mise.toml`.
