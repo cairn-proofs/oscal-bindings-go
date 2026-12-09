@@ -12,9 +12,9 @@
 4. State: early. The public package `oscal/v1` has the generated model types, the error model and the document
    operations: `Parse`, `ParseString`, `ParseFile`, the eight typed parsers, `Valid` and `Serialize`. The generated
    types read and write OSCAL JSON through `encoding/json`: `MarshalJSON` on each struct type and `UnmarshalJSON` on
-   the eight document wrappers. The facade, element-validation and builder operations have no implementation yet, and the
-   parse path does not evaluate the constraint manifest. The conformance run lists each case that these missing parts fail
-   in `oscal/v1/testdata/conformance-expected-failures.txt`.
+   the eight document wrappers. The parse path checks the constraint manifest after the schema check. The facade,
+   element-validation and builder operations have no implementation yet. The conformance run lists each case that these
+   missing parts fail in `oscal/v1/testdata/conformance-expected-failures.txt`.
 
 ## Languages and formats
 
@@ -46,6 +46,7 @@ graph TD
     internal --> gen[gen<br/>manifest checks, model, emitter]
     internal --> jsontree[jsontree<br/>JSON reader and tree]
     internal --> schemacheck[schemacheck<br/>schema check, failure entries]
+    internal --> constraint[constraint<br/>constraint manifest evaluation]
     internal --> oscalerr[oscalerr<br/>error model]
     internal --> conformance[conformance<br/>corpus runner]
     internal --> specartifact[specartifact<br/>hash-checked archive access]

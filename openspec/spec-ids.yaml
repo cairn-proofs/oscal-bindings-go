@@ -5,6 +5,9 @@
 
 # One entry for each capability in openspec/specs/: prefix -> { capability, next }.
 prefixes:
+  CEV:
+    capability: constraint-evaluation
+    next: 10
   CFR:
     capability: conformance-run
     next: 3
@@ -31,7 +34,7 @@ prefixes:
     next: 4
   QRY:
     capability: query-engine
-    next: 9
+    next: 14
   SCC:
     capability: schema-conformance
     next: 6

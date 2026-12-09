@@ -115,21 +115,32 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 8. `internal/cmd/specfetch` fills the archive cache and prints its path. Use that path for the binding checker.
 9. `internal/query` compiles the RFC 9535 queries of the constraint manifest and selects nodes from
    the `internal/jsontree` tree. It selects each node once, gives the location of each node, and
-   orders locations with `ComparePaths`. It has no reference to `oscal/v1`. The specs are
-   `openspec/specs/query-engine` (prefix `QRY`).
+   orders locations with `ComparePaths`. It also selects nodes as keys of a location table
+   (`SelectKeys`, `SelectKeysFrom`, `SelectKeysEach` and `Table.Compare`), which copies no location. `SelectValuesFrom`
+   selects values with no key. It has no reference
+   to `oscal/v1`. The specs are `openspec/specs/query-engine` (prefix `QRY`).
 10. `internal/iregexp` maps an I-Regexp (RFC 9485) to a Go regular expression that matches a full
     string. The function `match()` of `internal/query` uses it. The spec is
     `openspec/specs/iregexp-mapping` (prefix `IRX`).
-11. `internal/benchdoc` makes the generated catalog that the benchmarks of `internal/jsontree` and
-    `internal/query` read.
+11. `internal/nistcatalog` gives the bytes of the NIST SP 800-53 rev5 catalog, pinned by commit and sha256 and kept in
+    the user cache directory, and prefixes of it for the benchmarks that check linear time. The tests of selection and
+    the benchmarks read it and the JSON documents of the corpus.
+12. `internal/constraint` evaluates the constraint manifest on a tree that passed the schema check. It
+    holds a byte copy of `constraints.json` of the archive, reads the entries, and gives the failures
+    in the order of their locations. `checkDocument` in `oscal/v1/codec.go` calls it after the
+    schema check. It has no reference to `oscal/v1`. It uses the document context queries only. The
+    limits `constraint-work` and `constraint-failures` are in `docs/limits.md`. The specs are in
+    `openspec/specs/constraint-evaluation` (prefix `CEV`) once the change is archived.
+13. `internal/cmd/bench` measures the parse, the validity check and the serialization for time and memory, on the
+    corpus documents and on the pinned NIST SP 800-53 rev5 catalog. `docs/performance.md` holds the numbers.
 
 ### Gotchas
 
 <!-- tags: generated-code, tests, traceability. Detail: .agents/summary/workflows.md -->
 
-1. Do not edit `oscal/v1/models_gen.go`, `internal/schemacheck/oscal_complete_schema.json` or
-   `internal/schemacheck/names.json`. The generator writes the first file. The other two are byte copies of the archive,
-   and a test compares them with it.
+1. Do not edit `oscal/v1/models_gen.go`, `internal/schemacheck/oscal_complete_schema.json`,
+   `internal/schemacheck/names.json` or `internal/constraint/constraints.json`. The generator writes the first file. The
+   other three are byte copies of the archive, and a test compares each with it.
 2. Each new exported identifier of `oscal/v1`, except the generated types and constants, needs an entry in
    `openspec/traceability.json`. If it has none, `TestTraceabilityRecord` fails. The test also fails for an entry that
    cites a requirement whose status is not `implemented`.

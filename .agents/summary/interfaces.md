@@ -29,8 +29,8 @@ Rules for callers:
 1. Test a category with `errors.Is(err, oscal.ErrParse)`. Never compare with `==`.
 2. Read `Limit`, `Entries` and `Incomplete` with `errors.As(err, &e)` where `e` is `*oscal.Error`.
 3. `json.Unmarshal` into a document wrapper runs the parse path, and `json.Marshal` of a generated struct type writes
-   OSCAL JSON. The parse path does not evaluate the constraint manifest yet, so `Parse`, `Valid` and the typed parsers
-   accept a document that fails it. The types that are not document wrappers have no `UnmarshalJSON`, so do not read
+   OSCAL JSON. The parse path checks the constraint manifest of a document that passed the schema check, so `Parse` and
+   the typed parsers report each failed constraint as an entry, and `Valid` returns false. The types that are not document wrappers have no `UnmarshalJSON`, so do not read
    an element with `json.Unmarshal`.
 4. `Parse`, `ParseString` and `ParseFile` return an `OscalDocument`. Use a type switch to read the document type. A
    failure gives a nil document. A typed parser gives `ErrDocumentTypeMismatch` for a valid document of another type.

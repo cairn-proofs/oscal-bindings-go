@@ -76,7 +76,8 @@ classDiagram
 1. `Category` zero value means no category.
 2. The only parent edge: `ErrDocumentTypeMismatch` → `ErrParse`.
 3. `Failure.Location` is an RFC 9535 Normalized Path such as `$['catalog']['controls'][0]`, never empty.
-4. `Failure.ConstraintID` is set only for a constraint failure. The binding does not evaluate constraints yet.
+4. `Failure.ConstraintID` is set only for a constraint failure. A document that fails the schema gives no constraint
+   entry.
 5. A parse error stopped by a limit carries no entry, or 100 or more entries with `Incomplete` true ([PRS-012]).
 
 ## JSON tree (internal/jsontree)

@@ -10,7 +10,7 @@ two files. When a summary file and the code disagree, the code and the specs in 
 Requirement ids in brackets, such as [MGN-009], resolve in `openspec/specs/` for the binding
 prefixes `CFR`, `ERM`, `GEN`, `IRX`, `JCD`, `JTR`, `OPS`, `PIN`, `QRY` and `SCC`. All other prefixes
 resolve in the pinned spec artifact. The prefix `QRY` is the spec `query-engine`, and `IRX` is the
-spec `iregexp-mapping`. The packages `internal/query`, `internal/iregexp` and `internal/benchdoc`
+spec `iregexp-mapping`. The packages `internal/query`, `internal/iregexp`, `internal/constraint` and `internal/nistcatalog`
 are in [components.md](components.md).
 
 ## Files

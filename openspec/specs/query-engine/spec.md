@@ -247,3 +247,109 @@ scan the items of an array to find the item of an index.
 [CNS-006]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/constraint-validation/spec.md#requirement-cns-006-a-binding-evaluates-the-queries-of-the-manifest-as-rfc-9535-defines
 [CNS-024]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/constraint-validation/spec.md#requirement-cns-024-the-location-of-a-node-says-when-two-selections-are-the-same-node
 [CNS-026]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/constraint-validation/spec.md#requirement-cns-026-locations-are-in-a-fixed-order
+
+### Requirement: QRY-009 A query can select nodes as keys of a location table
+
+The engine SHALL give a way to select the nodes of a query as keys of a location table. In one
+table, two selections of one location give the same key. The engine SHALL build a location only on
+request, SHALL NOT copy it for a selection, and SHALL count the children that its runs read.
+
+#### Scenario: QRY-009.01 Two queries select one node
+
+- **WHEN** the tree is `{"a":{"b":{"c":1}}}`, and the queries `$..['c']` and `$['a']..['c']` run
+  with one table
+- **THEN** each run selects the node at `$['a']['b']['c']`, and the two keys are equal
+
+#### Scenario: QRY-009.02 The location of a key
+
+- **WHEN** a run selects a node, and the table builds the location of its key
+- **THEN** the location is the one that `Select` gives for the same node ([QRY-005])
+
+#### Scenario: QRY-009.03 The count of reads
+
+- **WHEN** a keyed run and `Select` run the same query on the same tree, and each counts its reads
+- **THEN** the two counts are equal
+
+### Requirement: QRY-010 A keyed run can start at a node that has a key
+
+A keyed run SHALL be able to start at a node that has a key. It runs the query on an array that
+holds that node. The location of a selected node is the start location followed by the steps after
+the first step.
+
+#### Scenario: QRY-010.01 Two runs select one node
+
+- **WHEN** the tree is `{"a":{"b":{"c":1}}}`, and the query `$[0]..['c']` runs from the node at
+  `$['a']` and from the node at `$['a']['b']` with one table
+- **THEN** each run selects the node at `$['a']['b']['c']`, and the two keys are equal
+
+#### Scenario: QRY-010.02 The location of a key
+
+- **WHEN** a run selects a node, and the table builds the location of its key
+- **THEN** the location is the start location followed by the steps after `$[0]` of the location
+  that `Select` gives for the same query on an array that holds the start node ([QRY-005])
+
+#### Scenario: QRY-010.03 A run from each of many nested nodes
+
+- **WHEN** the tree is `{"a":{"a":...{"a":1}...}}` with 300 nested members named `a`, and the
+  query `$[0]..['a']` runs from the value of each of these members with one table
+- **THEN** the runs select 44,850 nodes in all, they end in less than one second, and they
+  allocate less than 32 MB
+
+### Requirement: QRY-011 The table compares two keys as the function of QRY-007 compares locations
+
+The table SHALL compare two keys as the function of [QRY-007] compares their locations. A
+comparison SHALL build no location, and its work SHALL be at most proportional to the steps of
+the two locations.
+
+#### Scenario: QRY-011.01 The same order as the function of QRY-007
+
+- **WHEN** a tree holds nodes in the members `a` and `b` of an object, at the indexes 2 and 10 of
+  an array, and a node inside another node, and the table compares the keys of each pair of them
+- **THEN** each result is the result of the function of [QRY-007] for the two locations
+
+#### Scenario: QRY-011.02 No allocation at depth
+
+- **WHEN** the table compares two keys at depth 900
+- **THEN** the comparison allocates no memory
+
+[QRY-005]: #requirement-qry-005-each-selected-node-carries-its-location
+[QRY-007]: #requirement-qry-007-one-function-orders-two-locations
+
+### Requirement: QRY-012 A union of queries gives the nodes of each query in one read
+
+The engine SHALL give a call that reads the tree once with a union of queries and returns the
+nodes of each query of the union, in the order of the texts that `Compile` got. A node SHALL be in
+the list of a query once. The call SHALL read each child of the tree at most once, however many
+queries the union has.
+
+#### Scenario: QRY-012.01 Each query gets its own nodes
+
+- **WHEN** the call runs the distinct queries of the pinned manifest as one union on each JSON
+  document of the corpus of the pinned archive, and on the NIST SP 800-53 rev5 catalog
+- **THEN** the list of each query holds the locations that the query selects when it runs on its
+  own
+
+#### Scenario: QRY-012.02 One read for many queries
+
+- **WHEN** the call runs the distinct queries of the pinned manifest as one union on each of the
+  documents of scenario QRY-012.01
+- **THEN** the table counts at most one read for each node of the tree
+
+#### Scenario: QRY-012.03 A tree with no root
+
+- **WHEN** the call runs a union of two queries on no tree
+- **THEN** it returns two empty lists
+
+### Requirement: QRY-013 A selection can give values with no location
+
+The engine SHALL give a call that runs a query on an array that holds a start value, as the call of
+requirement QRY-010 does, and returns the selected values with no key. The call SHALL add no
+location to the table. It SHALL add its reads to the table.
+
+#### Scenario: QRY-013.01 The same values with no location
+
+- **WHEN** the call runs each distinct query of the pinned manifest on each JSON document of the
+  corpus of the pinned archive, and on the NIST SP 800-53 rev5 catalog
+- **THEN** it returns the values that the call of requirement QRY-010 returns, in the same order
+- **AND** the table holds the same number of locations as before the call
+- **AND** the table counts the same reads as the call of requirement QRY-010 counts

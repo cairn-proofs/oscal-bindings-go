@@ -3,11 +3,14 @@ package oscal
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"unicode/utf8"
 
+	"github.com/cairn-proofs/oscal-bindings-go/internal/constraint"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 )
 
@@ -315,11 +318,13 @@ func hasMember(o jsontree.Object, key string) bool {
 	return false
 }
 
-// checkDocument runs the steps of the parse path that can fail [JCD-001]. It reads the bytes into a tree and checks the
-// tree against the schema. It stops at the first step that fails. The error of a failed step is a parse error. Valid and
-// parseDocument call it, so both give the same verdict.
-//
-// The parse path does not evaluate the constraint manifest yet.
+// constraintEvaluator is the evaluator of the constraint manifest in the parse path [CEV-002]. A test replaces it.
+var constraintEvaluator constraint.Evaluator = constraint.Default
+
+// checkDocument runs the steps of the parse path that can fail [JCD-001]. It reads the bytes into a tree, checks the
+// tree against the schema, and checks the tree against the constraint manifest [CEV-005]. It stops at the first step
+// that fails, so a document that fails the schema gives no entry with a constraint identifier. The error of a failed step
+// is a parse error. Valid and parseDocument call it, so both give the same verdict.
 func checkDocument(data []byte) (jsontree.Value, error) {
 	tree, err := jsontree.Parse(data)
 	if err != nil {
@@ -328,7 +333,30 @@ func checkDocument(data []byte) (jsontree.Value, error) {
 	if err := schemacheck.Check(tree); err != nil {
 		return nil, err
 	}
+	res, err := constraint.Run(constraintEvaluator, constraint.Entries(), tree)
+	if errors.Is(err, constraint.ErrWorkLimit) {
+		return nil, oscalerr.NewParseLimitError(constraint.WorkLimitName, nil)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if res.Incomplete {
+		return nil, oscalerr.NewParseLimitError(constraint.FailureLimitName, entriesOf(res.Failures))
+	}
+	if len(res.Failures) > 0 {
+		return nil, oscalerr.NewValidationError(entriesOf(res.Failures))
+	}
 	return tree, nil
+}
+
+// entriesOf makes one entry of a parse error for each failure of the constraint check [CEV-005]. The location is the
+// Normalized Path, the constraint identifier is the id of the entry, and the message names the id.
+func entriesOf(failures []constraint.Failure) []oscalerr.Failure {
+	entries := make([]oscalerr.Failure, len(failures))
+	for i, f := range failures {
+		entries[i] = oscalerr.Failure{Location: f.Location.String(), Message: "constraint " + f.ID + " fails", ConstraintID: f.ID}
+	}
+	return entries
 }
 
 // parseDocument runs the parse path on data [JCD-001]. It calls checkDocument and decodes the tree that passed. The

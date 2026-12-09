@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cairn-proofs/oscal-bindings-go/internal/benchdoc"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/nistcatalog"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
@@ -64,7 +64,7 @@ func entryTexts(e manifestEntry) []string {
 	return texts
 }
 
-// TestManifestQueriesOnTheCorpus runs each query of the manifest on the valid documents of the corpus and on a generated
+// TestManifestQueriesOnTheCorpus runs each query of the manifest on the valid documents of the corpus and on the NIST
 // catalog. Each document runs as the document itself, and as the one item of an array, which is the input of a target
 // query [CNS-007]. No query panics. For each entry, the union of its queries selects the locations that the union of
 // its separate selections has.
@@ -75,12 +75,9 @@ func TestManifestQueriesOnTheCorpus(t *testing.T) {
 		inputs[name] = doc
 		inputs[name+" in an array"] = jsontree.Array{doc}
 	}
-	catalog, err := jsontree.Parse(benchdoc.Catalog(200_000))
-	if err != nil {
-		t.Fatal(err)
-	}
-	inputs["generated catalog"] = catalog
-	inputs["generated catalog in an array"] = jsontree.Array{catalog}
+	catalog := testTrees(t)["NIST catalog"]
+	inputs["NIST catalog"] = catalog
+	inputs["NIST catalog in an array"] = jsontree.Array{catalog}
 
 	// A query for each distinct text, compiled once.
 	single := map[string]Query{}
@@ -121,4 +118,43 @@ func TestManifestQueriesOnTheCorpus(t *testing.T) {
 	if selectedSomething == 0 {
 		t.Error("no query selected a node from any input, so the test checks nothing")
 	}
+}
+
+// testTrees returns the trees that the tests of selection run on: each JSON document of the corpus of the pinned archive,
+// in each directory, and the NIST SP 800-53 rev5 catalog. A file that is not JSON has no tree.
+func testTrees(t testing.TB) map[string]jsontree.Value {
+	t.Helper()
+	source, err := specartifact.Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive, err := source.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	trees := map[string]jsontree.Value{}
+	err = fs.WalkDir(archive, pathpkg.Join("corpus", specpin.Release(), "documents"), func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".json") {
+			return err
+		}
+		data, err := fs.ReadFile(archive, p)
+		if err != nil {
+			return err
+		}
+		if tree, err := jsontree.Parse(data); err == nil {
+			trees[p] = tree
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := nistcatalog.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if trees["NIST catalog"], err = jsontree.Parse(data); err != nil {
+		t.Fatal(err)
+	}
+	return trees
 }

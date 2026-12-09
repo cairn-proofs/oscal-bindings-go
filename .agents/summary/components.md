@@ -53,19 +53,25 @@ The JSON reader and its tree. Spec: `openspec/specs/json-tree`.
 ## internal/query
 
 The query engine for the constraint manifest. Spec: `openspec/specs/query-engine` (prefix `QRY`). It
-imports `internal/jsontree` and `internal/iregexp`, and it is not used by `oscal/v1` yet.
+imports `internal/jsontree` and `internal/iregexp`, and `internal/constraint` uses it.
 
 1. `compile.go`: a recursive descent parser for the RFC 9535 syntax that the manifest uses: name,
    index and wildcard selectors, child and descendant segments, and filters with `==`, `&&`, `||`,
    `!`, parentheses, existence tests and `match()`. Other syntax is a `*CompileError` with a byte
    offset.
 2. `query.go`: `Compile(texts ...string) (Query, error)` (several texts give their union), `Query`
-   (one method, `Select`), `Node` (a value and its `Path`), and the automaton states.
+   (`Select`, and the keyed runs `SelectKeys` and `SelectKeysFrom`), `Node` (a value and its `Path`), and
+   the automaton states.
 3. `eval.go`: `Select` reads the tree once. A node has a set of states, and a child with an empty
    set is not read. A query with only name and index selectors finds children by subscript or
    lookup. A node is selected once.
 4. `compare.go`: `ComparePaths` orders two locations by index number and by code point of names.
-5. Tests include a differential test against a reference evaluator (`differential_test.go`), a fuzz
+5. `keys.go`: the keyed selection ([QRY-009] to [QRY-011]). A `Table` holds each distinct location once, as
+   a parent key and one step. `SelectKeys`, `SelectKeysEach` (one read of the tree for the many queries of a union), `SelectKeysFrom` (a run from a start node that has a key) and `SelectValuesFrom` (the same run, with values and no keys)
+   return `Ref` values with a `Key`, copy no path, and add their reads to the table. `Table.Path` builds a
+   location, and `Table.Compare` gives the order of `ComparePaths` without a location. A table is for
+   one goroutine. The keyed mode is a second mode of the evaluator in `eval.go`.
+6. Tests include a differential test against a reference evaluator (`differential_test.go`), a fuzz
    test (`FuzzCompile`), the manifest queries on the corpus (`corpus_test.go`), and two benchmarks
    (`bench_test.go`).
 
@@ -80,10 +86,33 @@ The mapping of an I-Regexp (RFC 9485) to a Go regular expression. Spec:
    writes each character as `\x{H}`.
 2. An error of the `regexp` package, such as a count over 1000, passes on with the offset -1.
 
-## internal/benchdoc
+## internal/constraint
 
-`Catalog(size int) []byte` makes a catalog-like document of about `size` bytes. The benchmarks of
-`internal/jsontree` and `internal/query` read it, because a benchmark must not download a file.
+Evaluates the constraint manifest on a tree that passed the schema check. Spec:
+`openspec/specs/constraint-evaluation` (prefix `CEV`, once the change is archived). It imports
+`internal/jsontree`, `internal/query` and `internal/iregexp`, and it has no reference to `oscal/v1`.
+
+1. `constraints.json`: a byte copy of `manifest/<release>/constraints.json` of the archive. A test compares
+   it with the archive. A pin move copies it again.
+2. `manifest.go`: `Entry`, `Kind` and `Entries()`. It reads the copy once, compiles each query and each
+   `matches` pattern, and panics for a kind or a format that it does not know.
+3. `nodes.go`: the steps of the Dafny specification: `contextNodes`, `targetNodes`, the set of seen keys
+   and the key of a node ([CNS-012]).
+4. `groups.go`: one function for each of six groups of kinds (`allowed-values`, `has-cardinality`,
+   `is-unique`, `index` with `index-has-key`, `expect`, `matches`). A group adds short records and builds
+   no location.
+5. `evaluator.go`: `Evaluator`, `Default`, `Run`, `Limits`, `Result` and `Failure`. `Default.Check` calls the
+   six groups, removes duplicates, sorts by location and entry, and builds the locations of the first 1,000
+   failures. The limits `constraint-work` (2,000 units for each node) and `constraint-failures` (1,000)
+   are in `docs/limits.md`.
+6. Tests include the scale tests of the work and of the memory (`scale_test.go`), the benchmarks
+   (`bench_test.go`) and the measure of the work (`TestMeasureTheWork`).
+
+## internal/nistcatalog
+
+`Bytes()` gives the NIST SP 800-53 rev5 catalog of the commit `78650f02ad93` of `usnistgov/oscal-content`. It downloads the
+file once, checks its sha256 and keeps it in the user cache directory. `Scaled(fractions...)` gives valid catalogs that hold
+the first groups of it. The tests of selection, the benchmarks, and `internal/cmd/bench` read it.
 
 ## internal/schemacheck
 

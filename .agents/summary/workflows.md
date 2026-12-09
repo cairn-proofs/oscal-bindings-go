@@ -10,6 +10,7 @@ sequenceDiagram
     participant J as jsontree.Parse
     participant S as schemacheck.Check
     participant L as jsonschema library
+    participant E as constraint.Run
     participant D as decodeOscalDocument
     C->>P: bytes
     P->>K: bytes
@@ -21,13 +22,18 @@ sequenceDiagram
     L-->>S: ValidationError tree
     S->>S: resolve locations on tree, one entry per fault, pre-order
     S-->>K: nil, or *oscalerr.Error with Entries
-    K-->>P: tree, or error
+    K->>E: tree (only when the schema check passed)
+    E-->>K: failures, or ErrWorkLimit
+    K-->>P: tree, or error (entries with a constraint id, or a limit error)
     P->>D: tree (Parse only)
     D-->>P: OscalDocument
     P-->>C: OscalDocument and error, or bool (Valid)
 ```
 
-`checkDocument` in `oscal/v1/codec.go` runs the two steps that can fail. `parseDocument` calls it and decodes the tree
+`checkDocument` in `oscal/v1/codec.go` runs the three steps that can fail: the reader, the schema check and the
+constraint check of `internal/constraint`. The constraint check runs only for a tree that passed the schema check. Its
+failures become the entries of the parse error. The limits `constraint-work` and `constraint-failures` give a parse
+error that names the limit. `parseDocument` calls it and decodes the tree
 with the generated decoder. `Parse`, `ParseString`, `ParseFile`, the typed parsers and `UnmarshalJSON` of each document
 wrapper call `parseDocument`. `Valid` calls `checkDocument` and builds no model. `ParseFile` reads the bytes with
 `readFile` first. A typed parser tests the type of the result and gives `ErrDocumentTypeMismatch` for another type.
@@ -85,8 +91,9 @@ Follow the order in `DEVELOPING.md`, section "The spec pin":
 
 1. Change `Version`, `SHA256` and `ArchiveURL` together in `internal/specpin/specpin.go`.
 2. Copy `schemas/<release>/oscal_complete_schema.json` and `manifest/<release>/names.json` from the new archive into
-   `internal/schemacheck/` without change.
-3. Run `go test ./internal/schemacheck`, then regenerate the model and run all checks.
+   `internal/schemacheck/` without change. Copy `manifest/<release>/constraints.json` into `internal/constraint/`
+   without change.
+3. Run `go test ./internal/schemacheck ./internal/constraint`, then regenerate the model and run all checks.
 4. If the new release ships `templates/binding`, run its `bin/install.sh` (see AGENTS.md "Where a change goes").
 
 ## Change workflow

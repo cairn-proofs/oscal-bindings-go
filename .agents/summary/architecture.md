@@ -34,6 +34,9 @@ graph TD
     oscalerr[internal/oscalerr<br/>error model]
     jsontree[internal/jsontree<br/>reader and tree]
     schemacheck[internal/schemacheck<br/>schema check]
+    constraint[internal/constraint<br/>constraint evaluation]
+    query[internal/query<br/>queries]
+    iregexp[internal/iregexp<br/>I-Regexp]
     conformance[internal/conformance<br/>corpus runner, no reference to oscal/v1]
     gen[internal/gen + internal/cmd/gen]
     specartifact[internal/specartifact]
@@ -43,6 +46,12 @@ graph TD
     jsontree --> oscalerr
     schemacheck --> jsontree
     schemacheck --> oscalerr
+    pub --> constraint
+    constraint --> jsontree
+    constraint --> query
+    constraint --> iregexp
+    query --> jsontree
+    query --> iregexp
     conformance --> oscalerr
     conformance --> specpin
     gen --> specartifact
