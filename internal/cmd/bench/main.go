@@ -44,6 +44,7 @@ import (
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/constraint"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/nistcatalog"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
@@ -151,7 +152,7 @@ func run(jsonOut, baselinePath string, quick bool) error {
 	}
 	corpus := "corpus/" + specpin.Release() + "/documents/"
 	read := func(dir, name string) ([]byte, error) { return fs.ReadFile(archive, corpus+dir+"/"+name+".json") }
-	nist, err := nistCatalog()
+	nist, err := nistcatalog.Bytes()
 	if err != nil {
 		return err
 	}
@@ -172,7 +173,7 @@ func run(jsonOut, baselinePath string, quick bool) error {
 		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
 		Environment: Env{
 			Go: runtime.Version(), Platform: runtime.GOOS + "/" + runtime.GOARCH, CPU: cpuName(),
-			SpecArtifact: specpin.Version, NISTCatalog: nistCommit,
+			SpecArtifact: specpin.Version, NISTCatalog: nistcatalog.Commit,
 		},
 		Settings: settings,
 	}

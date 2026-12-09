@@ -116,7 +116,7 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 9. `internal/query` compiles the RFC 9535 queries of the constraint manifest and selects nodes from
    the `internal/jsontree` tree. It selects each node once, gives the location of each node, and
    orders locations with `ComparePaths`. It also selects nodes as keys of a location table
-   (`SelectKeys`, `SelectKeysFrom`, `Table.Compare`), which copies no location. It has no reference
+   (`SelectKeys`, `SelectKeysFrom`, `SelectKeysEach` and `Table.Compare`), which copies no location. It has no reference
    to `oscal/v1`. The specs are `openspec/specs/query-engine` (prefix `QRY`).
 10. `internal/iregexp` maps an I-Regexp (RFC 9485) to a Go regular expression that matches a full
     string. The function `match()` of `internal/query` uses it. The spec is

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cairn-proofs/oscal-bindings-go/internal/benchdoc"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/nistcatalog"
 )
 
 // peakHeap runs f and returns the largest HeapInuse that a sampler read every 10 ms while f ran.
@@ -210,16 +210,24 @@ func TestNestedGroupsWithManyProperties(t *testing.T) {
 	}
 }
 
-// TestWorkLimitCatalog tests [CEV-007.01]: a generated catalog of 10 MB is within the limit. The catalog fails the
-// schema check, so the test calls Run and not the parse path.
+// TestWorkLimitCatalog tests [CEV-007.01]: the NIST SP 800-53 rev5 catalog of 10 MB is within the limit, and it meets the
+// manifest.
 func TestWorkLimitCatalog(t *testing.T) {
-	root := tree(t, string(benchdoc.Catalog(10_000_000)))
+	data, err := nistcatalog.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := tree(t, string(data))
+	start := time.Now()
 	res, err := Run(Default, Entries(), root)
+	if elapsed := time.Since(start); elapsed > timeLimit {
+		t.Errorf("Run took %v, want less than %v", elapsed, timeLimit)
+	}
 	if err != nil {
 		t.Fatalf("Run gives the error %v, want none", err)
 	}
-	if len(res.Failures) == 0 {
-		t.Error("the generated catalog gives no failure, so the test does not reach the path with failures")
+	if len(res.Failures) != 0 {
+		t.Errorf("the catalog gives %d failures, first %v, want none", len(res.Failures), res.Failures[0])
 	}
 }
 

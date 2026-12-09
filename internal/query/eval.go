@@ -31,14 +31,24 @@ type evaluator struct {
 	// path. It keeps the steps of the walk in path, and it interns a step in the table only when a node below it is
 	// selected: keys[i] is the key of the first i+1 steps after the first skip steps, and resolved of them are valid.
 	// base is the key of the location that the skipped steps stand for.
-	table    *Table
-	refs     []Ref
+	table *Table
+	refs  []Ref
+	each  [][]Ref // the nodes of each query of a union, in SelectKeysEach
+	acc   []int32 // the queries that select the node that visit reads
+
 	base     Key
 	skip     int
 	keys     []Key
 	resolved int
 
-	lists [][]int32      // lists[d] is the set of the node at depth d
+	// A descendant state is active for the whole subtree of the node where it starts. active[s] is true while the state s
+	// is active. The evaluator does not copy an active state into the set of each child: a child takes the next state of
+	// a name state by a lookup in descByName, and of another descendant state by a test of each state in other.
+	active []bool
+	named  []int32 // the active states of descendant segments with a name selector, in the order of their activation
+	other  []int32 // the active states of the other descendant segments
+
+	lists [][]int32      // lists[d] is the set of the node at depth d, without the active descendant states
 	pairs [][]childState // pairs[d] is the scratch list of the lookup at depth d
 	mark  []uint32       // mark[s] == gen when the state s is in the list that is under construction
 	gen   uint32
@@ -53,17 +63,32 @@ func (c *compiled) selectCounting(root jsontree.Value) ([]Node, int) {
 	}
 	e := c.newEvaluator()
 	e.run(root)
-	return e.out, e.reads
+	out, reads := e.out, e.reads
+	c.release(e)
+	return out, reads
 }
 
+// newEvaluator takes an evaluator from the pool, or makes one. Its scratch lists keep the capacity of earlier calls.
 func (c *compiled) newEvaluator() *evaluator {
-	return &evaluator{c: c, path: make(jsontree.Path, 0, 16), mark: make([]uint32, len(c.states))}
+	if e, ok := c.pool.Get().(*evaluator); ok {
+		return e
+	}
+	return &evaluator{c: c, path: make(jsontree.Path, 0, 16), mark: make([]uint32, len(c.states)),
+		active: make([]bool, len(c.states))}
+}
+
+// release gives the evaluator back. It drops the result and the table, which the caller owns, and keeps the scratch.
+func (c *compiled) release(e *evaluator) {
+	e.out, e.refs, e.each, e.acc, e.table = nil, nil, nil, e.acc[:0], nil
+	e.reads, e.base, e.skip, e.resolved = 0, 0, 0, 0
+	e.path, e.named, e.other = e.path[:0], e.named[:0], e.other[:0]
+	c.pool.Put(e)
 }
 
 // run reads the tree from the root.
 func (e *evaluator) run(root jsontree.Value) {
 	e.ensure(0)
-	e.lists[0] = append(e.lists[0], e.c.starts...)
+	e.lists[0] = append(e.lists[0][:0], e.c.starts...)
 	e.visit(root, 0)
 }
 
@@ -76,7 +101,23 @@ func (c *compiled) SelectKeys(t *Table, root jsontree.Value) []Ref {
 	e.table, e.base = t, Root
 	e.run(root)
 	t.reads += int64(e.reads)
-	return e.refs
+	refs := e.refs
+	c.release(e)
+	return refs
+}
+
+// SelectKeysEach implements Query.
+func (c *compiled) SelectKeysEach(t *Table, root jsontree.Value) [][]Ref {
+	each := make([][]Ref, len(c.starts))
+	if root == nil {
+		return each
+	}
+	e := c.newEvaluator()
+	e.table, e.base, e.each = t, Root, each
+	e.run(root)
+	t.reads += int64(e.reads)
+	c.release(e)
+	return each
 }
 
 // SelectKeysFrom implements Query. It runs the query on an array that holds the start node. The first step of each
@@ -87,7 +128,9 @@ func (c *compiled) SelectKeysFrom(t *Table, start Ref) []Ref {
 	e.table, e.base, e.skip = t, start.Key, 1
 	e.run(jsontree.Array{start.Value})
 	t.reads += int64(e.reads)
-	return e.refs
+	refs := e.refs
+	c.release(e)
+	return refs
 }
 
 // keyAt returns the key of the node at depth d. The steps of its location are in e.path. It interns the steps that it
@@ -142,17 +185,25 @@ func (e *evaluator) nextGen() uint32 {
 	return e.gen
 }
 
-// visit reads the node v at depth d. Its set of states is e.lists[d], and it is not empty.
+// visit reads the node v at depth d. Its set of states is e.lists[d], and the active descendant states also apply to it.
 func (e *evaluator) visit(v jsontree.Value, d int) {
 	selected, lookupOnly, open := false, true, 0
+	e.acc = e.acc[:0]
+	named, other := len(e.named), len(e.other)
 	for _, s := range e.lists[d] {
 		st := &e.c.states[s]
 		if st.accept {
 			selected = true
+			if e.each != nil {
+				e.acc = append(e.acc, st.q)
+			}
 			continue
 		}
 		open++
-		if !st.lookup {
+		if st.seg.descendant {
+			lookupOnly = false
+			e.activate(s, st)
+		} else if !st.lookup {
 			lookupOnly = false
 		}
 	}
@@ -160,27 +211,53 @@ func (e *evaluator) visit(v jsontree.Value, d int) {
 		switch {
 		case e.table == nil:
 			e.out = append(e.out, Node{Value: v, Path: append(make(jsontree.Path, 0, len(e.path)), e.path...)})
+		case e.each != nil:
+			ref := Ref{Value: v, Key: e.keyAt(d)}
+			for _, q := range e.acc {
+				e.each[q] = append(e.each[q], ref)
+			}
 		case d >= e.skip: // the array that holds a start node has no key
 			e.refs = append(e.refs, Ref{Value: v, Key: e.keyAt(d)})
 		}
 	}
-	if open == 0 {
+	if open > 0 || len(e.named)+len(e.other) > 0 {
+		e.ensure(d)
+		lookupOnly = lookupOnly && len(e.named)+len(e.other) == 0
+		switch v := v.(type) {
+		case jsontree.Array:
+			if lookupOnly {
+				e.lookupArray(v, d)
+			} else {
+				e.enumerateArray(v, d)
+			}
+		case jsontree.Object:
+			if lookupOnly {
+				e.lookupObject(v, d)
+			} else {
+				e.enumerateObject(v, d)
+			}
+		}
+	}
+	for _, s := range e.named[named:] {
+		e.active[s] = false
+	}
+	for _, s := range e.other[other:] {
+		e.active[s] = false
+	}
+	e.named, e.other = e.named[:named], e.other[:other]
+}
+
+// activate makes the state s of a descendant segment active until the visit of this node ends. A state that is active
+// already stays as it is.
+func (e *evaluator) activate(s int32, st *state) {
+	if e.active[s] {
 		return
 	}
-	e.ensure(d)
-	switch v := v.(type) {
-	case jsontree.Array:
-		if lookupOnly {
-			e.lookupArray(v, d)
-		} else {
-			e.enumerateArray(v, d)
-		}
-	case jsontree.Object:
-		if lookupOnly {
-			e.lookupObject(v, d)
-		} else {
-			e.enumerateObject(v, d)
-		}
+	e.active[s] = true
+	if st.seg.sel.kind == selName {
+		e.named = append(e.named, s)
+	} else {
+		e.other = append(e.other, s)
 	}
 }
 
@@ -270,28 +347,38 @@ func (e *evaluator) enumerateObject(v jsontree.Object, d int) {
 	}
 }
 
-// childSet builds the set of a child in e.lists[d+1], and reports whether it is not empty. A state that selects the
-// child gives the next state. A descendant segment also gives itself, because the child is a descendant of the input.
-// A state is in the set once.
+// childSet builds the set of a child in e.lists[d+1], and reports whether the child needs a visit. A state that selects
+// the child gives the next state. A descendant segment applies to the child through its active state, so it is not in
+// the set. A state is in the set once. The child needs a visit when its set is not empty or a descendant state is active.
 func (e *evaluator) childSet(d int, child jsontree.Value, inArray bool, index int, name string) bool {
 	gen := e.nextGen()
 	next := e.lists[d+1][:0]
 	for _, s := range e.lists[d] {
 		st := &e.c.states[s]
-		if st.accept {
+		if st.accept || st.seg.descendant {
 			continue
 		}
 		if e.selects(&st.seg.sel, child, inArray, index, name) && e.mark[s+1] != gen {
 			e.mark[s+1] = gen
 			next = append(next, s+1)
 		}
-		if st.seg.descendant && e.mark[s] != gen {
-			e.mark[s] = gen
-			next = append(next, s)
+	}
+	if !inArray && len(e.named) > 0 {
+		for _, s := range e.c.descByName[name] {
+			if e.active[s] && e.mark[s+1] != gen {
+				e.mark[s+1] = gen
+				next = append(next, s+1)
+			}
+		}
+	}
+	for _, s := range e.other {
+		if e.selects(&e.c.states[s].seg.sel, child, inArray, index, name) && e.mark[s+1] != gen {
+			e.mark[s+1] = gen
+			next = append(next, s+1)
 		}
 	}
 	e.lists[d+1] = next
-	return len(next) > 0
+	return len(next) > 0 || len(e.named)+len(e.other) > 0
 }
 
 // selects reports whether the selector selects the child. A filter tests the child.

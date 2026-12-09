@@ -7,7 +7,7 @@
 prefixes:
   CEV:
     capability: constraint-evaluation
-    next: 9
+    next: 10
   CFR:
     capability: conformance-run
     next: 3
@@ -34,7 +34,7 @@ prefixes:
     next: 4
   QRY:
     capability: query-engine
-    next: 12
+    next: 13
   SCC:
     capability: schema-conformance
     next: 6

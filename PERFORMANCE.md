@@ -11,50 +11,67 @@ It has no schema failure and no constraint failure.
 ## Contents
 
 1. [Parse, validity check and serialization](#parse-validity-check-and-serialization)
-2. [Why the constraint check is the largest cost](#why-the-constraint-check-is-the-largest-cost)
+2. [The cost of the constraint check](#the-cost-of-the-constraint-check)
 3. [How to measure](#how-to-measure)
 
 ## Parse, validity check and serialization
 
 | Case | Time | Allocated | Retained |
 |---|---:|---:|---:|
-| `Parse`, `minimal-catalog` (235 B) | 0.2 ms | 464 KB | 0.6 KB |
-| `Parse`, `system-security-plan` (21.6 KB) | 3.1 ms | 1.7 MB | 24 KB |
-| `Parse`, NIST catalog | 1.31 s | 401 MB | 8.8 MB |
-| `Valid`, NIST catalog | 1.29 s | 396 MB | - |
-| `Serialize`, NIST catalog (compact, 4.7 MB) | 19 ms | 25 MB | - |
+| `Parse`, `minimal-catalog` (235 B) | 49 µs | 56 KB | 0.6 KB |
+| `Parse`, `catalog` (15.5 KB) | 0.37 ms | 293 KB | 17 KB |
+| `Parse`, `system-security-plan` (21.6 KB) | 0.67 ms | 524 KB | 24 KB |
+| `Parse`, NIST catalog | 0.36 s | 218 MB | 8.8 MB |
+| `Valid`, NIST catalog | 0.35 s | 213 MB | - |
+| `Serialize`, NIST catalog (compact, 4.7 MB) | 18 ms | 25 MB | - |
 
-The peak memory from the system for the whole run is about 150 MB.
+The peak memory from the system for the whole run is about 165 MB.
 
 The stages of a `Parse` of the NIST catalog:
 
 | Stage | Time | Allocated |
 |---|---:|---:|
-| Read the bytes into a tree | 39 ms | 31 MB |
-| Check the tree against the schema | 125 ms | 98 MB |
-| Check the tree against the constraint manifest | 1,103 ms | 267 MB |
+| Read the bytes into a tree | 37 ms | 31 MB |
+| Check the tree against the schema | 118 ms | 98 MB |
+| Check the tree against the constraint manifest | 186 ms | 84 MB |
 
-The manifest check is about 85% of the time of a `Parse`.
+The manifest check is about half of the time of a `Parse`. It is 301 units of `constraint-work` for each node before the
+change below, and 62 units for each node after it.
 
-## Why the constraint check is the largest cost
+## The cost of the constraint check
 
-The check runs the 319 entries of the manifest. Each entry first selects its context nodes with its document context
-query. The NIST catalog gives these facts:
+The check runs the 319 entries of the manifest. Each entry selects its context nodes with its document context queries,
+and then runs its target queries on each context node. The first version gave these costs for the NIST catalog
+(184,785 nodes):
 
 1. The manifest has 437 document context queries in its entries. 154 of them are distinct, and 146 of the distinct ones
-   have a descendant segment (`..`).
-2. The evaluator runs each query on its own. A descendant segment reads every node under its start. So the evaluation
-   reads each of the 184,785 nodes about 300 times. The count is 55.6 million units of work, 301 for each node, at about
-   19 ns for each unit.
-3. A profile puts about 78% of the check in the selection of the context nodes. The selection of the target nodes is
-   about 16%. The garbage collector takes about 15% of the processor time of the whole run.
-4. The check also has a fixed cost for each call. A document of 8 nodes takes 0.34 ms and 467 KB, in 4,708 allocations.
-   That is about 1 KB and 15 allocations for each of the 319 entries. A `Parse` of a document of 235 bytes takes 0.2 ms,
-   and most of that is this cost.
+   have a descendant segment (`..`). Each entry ran its queries on its own, and a descendant segment reads every node
+   under its start. So the check read each node about 300 times. A profile put about 78% of the check in the selection
+   of the context nodes.
+2. Each run of a query made an evaluator with its scratch lists. A target query runs on each context node, so the
+   allocation was 49% of all bytes that the check allocated, and the garbage collector took about 30% of the processor
+   time. A document of 8 nodes took 0.34 ms and 467 KB, mostly for this.
+3. The evaluator copied each active descendant state into the set of each child, and it tested each of them. With 146
+   descendant states, that is about 150 tests for each node.
 
-The Python binding does the same check on the same catalog in about 113 ms, on a different machine. It numbers the nodes
-in one walk, records only the nodes that have a name that a descendant segment uses (100 names), and finds the nodes of a
-segment by binary search. No design change of this kind has been made in this binding yet.
+Three changes removed most of that cost:
+
+1. The check reads the tree one time with the distinct document context queries of all entries, as one union
+   (`SelectKeysEach`, [QRY-012] and [CEV-009]). An entry takes the nodes of its queries from the result.
+2. A descendant state stays active for the whole subtree where it starts. The evaluator finds the states that a member
+   selects by a lookup of its name, and it does not copy or test the states that cannot select it.
+3. A query gives its evaluator back to a pool, so a run that selects a few nodes allocates no scratch lists.
+
+| Measure, NIST catalog | Before | After |
+|---|---:|---:|
+| `Parse` | 1.31 s | 0.36 s |
+| Manifest check | 1,103 ms | 186 ms |
+| Allocated by `Parse` | 401 MB | 218 MB |
+| Allocated by the manifest check | 267 MB | 84 MB |
+| `Parse`, `minimal-catalog` | 211 µs, 464 KB | 49 µs, 56 KB |
+| `Parse`, `system-security-plan` | 3.1 ms | 0.67 ms |
+
+The Python binding does the same check on the same catalog in about 113 ms, on a different machine.
 
 ## How to measure
 

@@ -67,7 +67,7 @@ imports `internal/jsontree` and `internal/iregexp`, and `internal/constraint` us
    lookup. A node is selected once.
 4. `compare.go`: `ComparePaths` orders two locations by index number and by code point of names.
 5. `keys.go`: the keyed selection ([QRY-009] to [QRY-011]). A `Table` holds each distinct location once, as
-   a parent key and one step. `SelectKeys` and `SelectKeysFrom` (a run from a start node that has a key)
+   a parent key and one step. `SelectKeys`, `SelectKeysEach` (one read of the tree for the many queries of a union) and `SelectKeysFrom` (a run from a start node that has a key)
    return `Ref` values with a `Key`, copy no path, and add their reads to the table. `Table.Path` builds a
    location, and `Table.Compare` gives the order of `ComparePaths` without a location. A table is for
    one goroutine. The keyed mode is a second mode of the evaluator in `eval.go`.

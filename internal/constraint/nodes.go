@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/query"
@@ -28,8 +29,10 @@ type run struct {
 	table, scratch *query.Table
 	limit          int64
 	selections     int64
-	records        []record
-	err            error
+	// shared holds the nodes of each distinct document context query, from one read of the tree [CEV-009].
+	shared  map[string][]query.Ref
+	records []record
+	err     error
 }
 
 func newRun(entries []Entry, root jsontree.Value, limit int64) *run {
@@ -57,13 +60,68 @@ func (r *run) fail(entry int, loc query.Key, key string) {
 	r.records = append(r.records, record{entry: int32(entry), loc: loc, key: key})
 }
 
-// contextNodes runs the document context queries of the entry on the tree. The result holds each context node once.
-// An entry with no document context query has no context node [CEV-003].
+// shareContexts reads the tree once with the distinct document context queries of all entries [CEV-009]. An entry then
+// takes the nodes of its queries from the result, and no entry reads the tree for its own context.
+func (r *run) shareContexts() {
+	var texts []string
+	index := map[string]int{}
+	for i := range r.entries {
+		for _, t := range r.entries[i].ContextTexts {
+			if _, ok := index[t]; !ok {
+				index[t] = len(texts)
+				texts = append(texts, t)
+			}
+		}
+	}
+	if len(texts) == 0 {
+		return
+	}
+	each := unionOf(texts).SelectKeysEach(r.table, r.root)
+	r.shared = make(map[string][]query.Ref, len(texts))
+	for t, i := range index {
+		r.shared[t] = each[i]
+	}
+	r.over()
+}
+
+// unions caches the compiled union of a list of texts, so a call of Check does not compile the queries again.
+var unions sync.Map
+
+func unionOf(texts []string) query.Query {
+	key := strings.Join(texts, "\x00")
+	if q, ok := unions.Load(key); ok {
+		return q.(query.Query)
+	}
+	q, err := query.Compile(texts...)
+	if err != nil {
+		panic("constraint: a context query does not compile: " + err.Error()) // the entries compiled it already
+	}
+	actual, _ := unions.LoadOrStore(key, q)
+	return actual.(query.Query)
+}
+
+// contextNodes returns the document context nodes of the entry. The result holds each context node once. An entry with
+// no document context query has no context node [CEV-003].
 func (r *run) contextNodes(e *Entry) []query.Ref {
 	if e.Context == nil || r.err != nil {
 		return nil
 	}
-	refs := e.Context.SelectKeys(r.table, r.root)
+	var refs []query.Ref
+	switch {
+	case r.shared != nil && len(e.ContextTexts) == 1:
+		refs = r.shared[e.ContextTexts[0]]
+	case r.shared != nil && len(e.ContextTexts) > 1:
+		var seen keySet
+		for _, t := range e.ContextTexts {
+			for _, ref := range r.shared[t] {
+				if seen.add(ref.Key) {
+					refs = append(refs, ref)
+				}
+			}
+		}
+	default:
+		refs = e.Context.SelectKeys(r.table, r.root)
+	}
 	r.selections += int64(len(refs))
 	r.over()
 	return refs

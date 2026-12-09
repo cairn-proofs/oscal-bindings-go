@@ -52,16 +52,15 @@ const (
 	// [CEV-007] again, on an Intel Core Ultra 7 165H with Go 1.27.4, with no limit:
 	//
 	//	Document                           Nodes    Units        Units/node  Time     ns/unit
-	//	Generated catalog of 10 MB         516,581  161,125,880  312         3.55 s   22.0
-	//	3 nested controls, 2,000 parts     6,013    1,988,828    331         0.03 s   14.0
-	//	80 nested controls, 2,000 parts    6,244    7,486,227    1,199       0.07 s   9.9
-	//	400 nested controls, 2,000 parts   7,204    30,523,027   4,237       0.22 s   7.4
-	//	400 nested controls, 20,000 parts  61,204   298,489,027  4,877       1.87 s   6.3
+	//	NIST catalog of 10 MB              184,785  11,480,544   62          0.22 s   18.8
+	//	3 nested controls, 2,000 parts     6,013    551,952      92          0.00 s   7.9
+	//	80 nested controls, 2,000 parts    6,244    5,994,142    960         0.04 s   6.1
+	//	400 nested controls, 2,000 parts   7,204    28,801,502   3,998       0.16 s   5.5
+	//	400 nested controls, 20,000 parts  61,204   283,861,502  4,638       1.68 s   5.9
 	//
-	// The generated catalog fails the schema, so the evaluator never reads it through Parse. The NIST SP 800-53 rev5
-	// catalog (PERFORMANCE.md) has 184,785 nodes, 55,643,928 units, 301 units for each node, and 1.05 s. A normal catalog
-	// uses about 300 units for each node, so the limit leaves a factor of six. The documents with
-	// 80 nested controls pass, and the documents with 400 nested controls stop.
+	// A normal catalog uses about 60 units for each node, so the limit leaves a factor of more than 30. The documents with
+	// 80 nested controls pass, and the documents with 400 nested controls stop. The table is from after the change of
+	// [CEV-009]: before it, the NIST catalog took 301 units for each node, and the limit left a factor of six.
 	WorkPerNode = 2000
 )
 
@@ -94,6 +93,9 @@ func check(entries []Entry, root jsontree.Value, limits Limits) (Result, int64, 
 		return Result{}, 0, nil
 	}
 	r := newRun(entries, root, limits.Work)
+	if r.shareContexts(); r.err != nil {
+		return Result{}, r.work(), r.err
+	}
 	for _, g := range groups {
 		g(r)
 		if r.err != nil {

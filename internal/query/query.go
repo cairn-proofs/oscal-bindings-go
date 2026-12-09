@@ -1,6 +1,10 @@
 package query
 
-import "github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+import (
+	"sync"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+)
 
 // Node is a node that a query selects, with its location [QRY-005]. Path is a copy that the caller can keep.
 type Node struct {
@@ -25,6 +29,11 @@ type Query interface {
 	// start node followed by the steps after $[0]. The array has no key, so a query that selects only the array gives no
 	// node.
 	SelectKeysFrom(t *Table, start Ref) []Ref
+
+	// SelectKeysEach reads the tree once, with the queries of a union, and returns the nodes of each query as keys of
+	// the table, in the order of the texts that Compile got [QRY-012]. A node is in the list of a query once. A
+	// document with many queries costs one read of the tree, not one read for each query.
+	SelectKeysEach(t *Table, root jsontree.Value) [][]Ref
 }
 
 // state is a position in the segment list of one query. A node has a set of states: "this node is the input of the
@@ -32,6 +41,8 @@ type Query interface {
 type state struct {
 	seg    *segment // nil for the accept state
 	accept bool
+	// q is the number of the query of an accept state.
+	q int32
 	// lookup is true for a child segment with a name or an index. The evaluator finds the child of such a state by a
 	// subscript or by a lookup, and it does not enumerate the children.
 	lookup bool
@@ -42,6 +53,14 @@ type state struct {
 type compiled struct {
 	states []state
 	starts []int32 // the first state of each query
+	// descByName lists the states of a descendant segment with a name selector, by name. The evaluator finds the states
+	// that a member selects by a lookup of its name, and does not test each active state [QRY-012].
+	descByName map[string][]int32
+	// descOther lists the states of the other descendant segments.
+	descOther []int32
+	// pool holds the evaluators that a finished call gives back, so a call that selects a few nodes allocates no scratch
+	// lists. Select and its variants can run on several goroutines at one time.
+	pool sync.Pool
 }
 
 // Compile compiles one query. With several texts, it compiles their union: the query selects each node that any of the
@@ -66,7 +85,18 @@ func Compile(texts ...string) (Query, error) {
 				lookup: !seg.descendant && (seg.sel.kind == selName || seg.sel.kind == selIndex),
 			})
 		}
-		c.states = append(c.states, state{accept: true})
+		c.states = append(c.states, state{accept: true, q: int32(i)})
+	}
+	c.descByName = map[string][]int32{}
+	for s := range c.states {
+		st := &c.states[s]
+		switch {
+		case st.accept || !st.seg.descendant:
+		case st.seg.sel.kind == selName:
+			c.descByName[st.seg.sel.name] = append(c.descByName[st.seg.sel.name], int32(s))
+		default:
+			c.descOther = append(c.descOther, int32(s))
+		}
 	}
 	return c, nil
 }

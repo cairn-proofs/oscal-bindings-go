@@ -264,3 +264,59 @@ func TestKeysNilRoot(t *testing.T) {
 		t.Errorf("a nil root gives %v, want no node", refs)
 	}
 }
+
+// TestEachAgainstSeparateRuns tests [QRY-012.01]: a union gives the nodes of each of its queries, as a run of the query
+// on its own does.
+func TestEachAgainstSeparateRuns(t *testing.T) {
+	catalog, err := jsontree.Parse(benchdoc.Catalog(300_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	texts := distinctManifestQueries(t)
+	table := NewTable()
+	each := compile(t, texts...).SelectKeysEach(table, catalog)
+	if len(each) != len(texts) {
+		t.Fatalf("SelectKeysEach gives %d lists for %d queries", len(each), len(texts))
+	}
+	selecting := 0
+	for i, text := range texts {
+		want := sortedPaths(compile(t, text).Select(catalog))
+		got := keyPaths(table, each[i])
+		slices.Sort(got)
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: the union gives %d locations that differ from the %d of the query on its own", text, len(got), len(want))
+		}
+		if len(want) > 0 {
+			selecting++
+		}
+	}
+	if selecting < 10 {
+		t.Errorf("only %d queries select a node, so the test checks too little", selecting)
+	}
+}
+
+// TestEachReadsTheTreeOnce tests [QRY-012.02]: the union of the queries of the manifest reads each child of the tree at
+// most once, however many queries it has.
+func TestEachReadsTheTreeOnce(t *testing.T) {
+	catalog, err := jsontree.Parse(benchdoc.Catalog(300_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodes := 0
+	jsontree.Walk(catalog, func(jsontree.Path, jsontree.Value) { nodes++ })
+	texts := distinctManifestQueries(t)
+	table := NewTable()
+	compile(t, texts...).SelectKeysEach(table, catalog)
+	if table.Reads() > int64(nodes) {
+		t.Errorf("%d queries read %d children of a tree of %d nodes, want at most one read for each node", len(texts), table.Reads(), nodes)
+	}
+}
+
+// TestEachNilRoot tests [QRY-012.03]: a nil root has no node for each query.
+func TestEachNilRoot(t *testing.T) {
+	each := compile(t, "$['a']", "$..['b']").SelectKeysEach(NewTable(), nil)
+	if len(each) != 2 || len(each[0]) != 0 || len(each[1]) != 0 {
+		t.Errorf("SelectKeysEach of a nil root gives %v, want two empty lists", each)
+	}
+}

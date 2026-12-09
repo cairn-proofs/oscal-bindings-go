@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cairn-proofs/oscal-bindings-go/internal/benchdoc"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/nistcatalog"
 )
 
 // nestedBudget is the time that one call of Run can take on the document of [CEV-007.02]. The run stops at the work
@@ -70,7 +70,13 @@ func TestMeasureTheWork(t *testing.T) {
 		name string
 		doc  func() jsontree.Value
 	}{
-		{"catalog of 10 MB", func() jsontree.Value { return tree(t, string(benchdoc.Catalog(10_000_000))) }},
+		{"NIST catalog of 10 MB", func() jsontree.Value {
+			data, err := nistcatalog.Bytes()
+			if err != nil {
+				t.Fatal(err)
+			}
+			return tree(t, string(data))
+		}},
 		{"3 nested controls, 2,000 parts", func() jsontree.Value { return tree(t, nestedControlsDoc(3, nameAndProse(2000))) }},
 		{"80 nested controls, 2,000 parts", func() jsontree.Value { return tree(t, nestedControlsDoc(80, nameAndProse(2000))) }},
 		{"400 nested controls, 2,000 parts", func() jsontree.Value { return tree(t, nestedControlsDoc(400, nameAndProse(2000))) }},
@@ -88,8 +94,8 @@ func TestMeasureTheWork(t *testing.T) {
 		perNode := float64(units) / float64(nodes)
 		t.Logf("%-36s nodes %9d  units %12d  units/node %7.0f  time %8.2f s  %5.1f ns/unit", d.name, nodes, units, perNode,
 			elapsed.Seconds(), float64(elapsed.Nanoseconds())/float64(units))
-		if strings.HasPrefix(d.name, "catalog") && perNode > 1000 {
-			t.Errorf("the catalog of 10 MB has %.0f units for each node, want at most 1000: ask the owner", perNode)
+		if strings.HasPrefix(d.name, "NIST") && perNode > 1000 {
+			t.Errorf("the NIST catalog has %.0f units for each node, want at most 1000: ask the owner", perNode)
 		}
 	}
 }

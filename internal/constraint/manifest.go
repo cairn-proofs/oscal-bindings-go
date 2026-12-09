@@ -68,11 +68,14 @@ type Entry struct {
 
 	// Context holds the document context queries. It is nil when the entry has none, and the entry then has no context
 	// node [CEV-003].
-	Context   query.Query
-	Target    query.Query
-	KeyFields []KeyField
-	Test      query.Query
-	Pattern   *regexp.Regexp
+	Context query.Query
+	// ContextTexts are the texts of the queries of Context. Check runs the distinct texts of all entries in one read of
+	// the tree [CEV-009]. An entry with no texts runs Context on its own.
+	ContextTexts []string
+	Target       query.Query
+	KeyFields    []KeyField
+	Test         query.Query
+	Pattern      *regexp.Regexp
 }
 
 // lists reports whether the entry lists the value.
@@ -158,6 +161,7 @@ func buildEntry(i int, raw rawEntry) Entry {
 	}
 	if len(raw.Context.Document) > 0 {
 		e.Context = compile(i, "context.document", raw.Context.Document)
+		e.ContextTexts = raw.Context.Document
 	}
 	e.Target = compile(i, "target", raw.Target)
 	for _, kf := range raw.KeyFields {
