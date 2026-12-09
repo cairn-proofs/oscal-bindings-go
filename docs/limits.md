@@ -67,8 +67,8 @@ documents, so the caller sets the limit before the parse. This note is not a lim
    before the call. `json.Decoder` buffers the whole value before it calls the wrapper.
 
 The constraint check costs time in proportion to the input. [`performance.md`](performance.md) has the measures. For the
-NIST SP 800-53 rev5 catalog (10.4 MB, 184,785 nodes), `Parse` takes about 0.4 seconds. The check of
-the constraint manifest is about 0.2 seconds of that, and it costs about 62 units of
+NIST SP 800-53 rev5 catalog (10.4 MB, 184,785 nodes), `Parse` takes about 0.33 seconds. The check of
+the constraint manifest is about 0.15 seconds of that, and it costs about 62 units of
 [`constraint-work`](#constraint-work) for each node.
 
 1. A document that is at the limit of `constraint-work` costs at most 2000 units for each node. At

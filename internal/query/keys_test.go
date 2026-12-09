@@ -1,8 +1,10 @@
 package query
 
 import (
+	"fmt"
 	"runtime"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -74,9 +76,9 @@ func TestKeysFromTwoRunsOneNode(t *testing.T) {
 	table := NewTable()
 	q := compile(t, `$[0]..['c']`)
 	a := tree[0].Value
-	startA := Ref{Value: a, Key: table.Intern(Root, jsontree.Step{Name: "a"})}
+	startA := Ref{Value: a, Key: table.Intern(Root, jsontree.Step{Name: "a"}, 0)}
 	b := a.(jsontree.Object)[0].Value
-	startB := Ref{Value: b, Key: table.Intern(startA.Key, jsontree.Step{Name: "b"})}
+	startB := Ref{Value: b, Key: table.Intern(startA.Key, jsontree.Step{Name: "b"}, 0)}
 	fromA := q.SelectKeysFrom(table, startA)
 	fromB := q.SelectKeysFrom(table, startB)
 	if len(fromA) != 1 || len(fromB) != 1 {
@@ -97,7 +99,7 @@ func TestKeysFromLocation(t *testing.T) {
 	for _, text := range []string{`$[0]`, `$[0]['items'][*]['k']`, `$[0]..['k']`, `$[0]['items'][1]`, `$[0]['none']`, `$`} {
 		q := compile(t, text)
 		table := NewTable()
-		startRef := Ref{Value: start, Key: table.Intern(Root, jsontree.Step{Name: "x"})}
+		startRef := Ref{Value: start, Key: table.Intern(Root, jsontree.Step{Name: "x"}, 0)}
 		var want []string
 		for _, n := range q.Select(jsontree.Array{start}) {
 			if len(n.Path) == 0 {
@@ -124,7 +126,7 @@ func TestKeysFromManyNested(t *testing.T) {
 	key, v := Root, root
 	for range depth {
 		m := v.(jsontree.Object)[0]
-		key = table.Intern(key, jsontree.Step{Name: m.Key})
+		key = table.Intern(key, jsontree.Step{Name: m.Key}, 0)
 		v = m.Value
 		starts = append(starts, Ref{Value: v, Key: key})
 	}
@@ -170,8 +172,8 @@ func TestKeysCompareLikeComparePaths(t *testing.T) {
 // TestKeysCompareMixedStepsPanics checks that Compare panics for an index and a name at one position, as ComparePaths does.
 func TestKeysCompareMixedStepsPanics(t *testing.T) {
 	table := NewTable()
-	a := table.Intern(Root, jsontree.Step{Name: "a"})
-	b := table.Intern(Root, jsontree.Step{Index: 0, IsIndex: true})
+	a := table.Intern(Root, jsontree.Step{Name: "a"}, 0)
+	b := table.Intern(Root, jsontree.Step{Index: 0, IsIndex: true}, 1)
 	defer func() {
 		if recover() == nil {
 			t.Error("Compare did not panic")
@@ -185,11 +187,11 @@ func TestKeysCompareNoAllocation(t *testing.T) {
 	table := NewTable()
 	a, b := Root, Root
 	for range 899 {
-		a = table.Intern(a, jsontree.Step{Name: "a"})
-		b = table.Intern(b, jsontree.Step{Name: "a"})
+		a = table.Intern(a, jsontree.Step{Name: "a"}, 0)
+		b = table.Intern(b, jsontree.Step{Name: "a"}, 0)
 	}
-	a = table.Intern(a, jsontree.Step{Name: "x"})
-	b = table.Intern(b, jsontree.Step{Name: "y"})
+	a = table.Intern(a, jsontree.Step{Name: "x"}, 0)
+	b = table.Intern(b, jsontree.Step{Name: "y"}, 1)
 	if n := testing.AllocsPerRun(100, func() { table.Compare(a, b) }); n != 0 {
 		t.Errorf("Compare allocates %v times, want 0", n)
 	}
@@ -201,8 +203,8 @@ func TestKeysCompareNoAllocation(t *testing.T) {
 // TestKeysCompareSteps checks that the steps that Compare reads are at most the steps of the two locations.
 func TestKeysCompareSteps(t *testing.T) {
 	table := NewTable()
-	a := table.Intern(table.Intern(Root, jsontree.Step{Name: "p"}), jsontree.Step{Name: "x"})
-	b := table.Intern(table.Intern(Root, jsontree.Step{Name: "p"}), jsontree.Step{Name: "y"})
+	a := table.Intern(table.Intern(Root, jsontree.Step{Name: "p"}, 0), jsontree.Step{Name: "x"}, 0)
+	b := table.Intern(table.Intern(Root, jsontree.Step{Name: "p"}, 0), jsontree.Step{Name: "y"}, 1)
 	table.Compare(a, b)
 	if got := table.CompareSteps(); got < 1 || got > 4 {
 		t.Errorf("Compare read %d steps for two locations of two steps", got)
@@ -320,5 +322,65 @@ func TestEachNilRoot(t *testing.T) {
 	each := compile(t, "$['a']", "$..['b']").SelectKeysEach(NewTable(), nil)
 	if len(each) != 2 || len(each[0]) != 0 || len(each[1]) != 0 {
 		t.Errorf("SelectKeysEach of a nil root gives %v, want two empty lists", each)
+	}
+}
+
+// TestValuesFromGiveNoLocation tests [QRY-013.01]: SelectValuesFrom gives the values of SelectKeysFrom, adds no
+// location to the table, and counts the same reads.
+func TestValuesFromGiveNoLocation(t *testing.T) {
+	queries := make([]Query, 0, 160)
+	texts := distinctManifestQueries(t)
+	for _, text := range texts {
+		queries = append(queries, compile(t, text))
+	}
+	var selecting atomic.Int64
+	for name, root := range testTrees(t) {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			for i, q := range queries {
+				withKeys, bare := NewTable(), NewTable()
+				refs := q.SelectKeysFrom(withKeys, Ref{Value: root, Key: Root})
+				vals := q.SelectValuesFrom(bare, root)
+				if len(bare.nodes) != 1 {
+					t.Errorf("%s: the key-less selection holds %d locations, want only the root", texts[i], len(bare.nodes))
+				}
+				if bare.Reads() != withKeys.Reads() {
+					t.Errorf("%s: %d reads against %d", texts[i], bare.Reads(), withKeys.Reads())
+				}
+				if len(vals) != len(refs) {
+					t.Errorf("%s: %d values against %d nodes", texts[i], len(vals), len(refs))
+					continue
+				}
+				for j := range refs {
+					if !sameValue(vals[j], refs[j].Value) {
+						t.Errorf("%s: value %d differs", texts[i], j)
+						break
+					}
+				}
+				if len(refs) > 0 {
+					selecting.Add(1)
+				}
+			}
+		})
+	}
+	t.Cleanup(func() {
+		if n := selecting.Load(); n < 100 {
+			t.Errorf("only %d selections select a node, so the test checks too little", n)
+		}
+	})
+}
+
+// sameValue reports whether two values are the same node of one tree: the same string, number or literal, or the same
+// first element of the same array or object.
+func sameValue(a, b jsontree.Value) bool {
+	switch x := a.(type) {
+	case jsontree.Array:
+		y, ok := b.(jsontree.Array)
+		return ok && len(x) == len(y) && (len(x) == 0 || &x[0] == &y[0])
+	case jsontree.Object:
+		y, ok := b.(jsontree.Object)
+		return ok && len(x) == len(y) && (len(x) == 0 || &x[0] == &y[0])
+	default:
+		return fmt.Sprint(a) == fmt.Sprint(b)
 	}
 }

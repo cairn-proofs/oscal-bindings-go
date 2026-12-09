@@ -339,3 +339,17 @@ queries the union has.
 
 - **WHEN** the call runs a union of two queries on no tree
 - **THEN** it returns two empty lists
+
+### Requirement: QRY-013 A selection can give values with no location
+
+The engine SHALL give a call that runs a query on an array that holds a start value, as the call of
+requirement QRY-010 does, and returns the selected values with no key. The call SHALL add no
+location to the table. It SHALL add its reads to the table.
+
+#### Scenario: QRY-013.01 The same values with no location
+
+- **WHEN** the call runs each distinct query of the pinned manifest on each JSON document of the
+  corpus of the pinned archive, and on the NIST SP 800-53 rev5 catalog
+- **THEN** it returns the values that the call of requirement QRY-010 returns, in the same order
+- **AND** the table holds the same number of locations as before the call
+- **AND** the table counts the same reads as the call of requirement QRY-010 counts

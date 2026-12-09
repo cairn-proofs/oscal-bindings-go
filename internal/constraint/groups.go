@@ -245,7 +245,7 @@ func (r *run) expect() {
 				if !seen.add(n.Key) {
 					continue
 				}
-				selected := e.Test.SelectKeysFrom(r.scratch, query.Ref{Value: n.Value, Key: query.Root})
+				selected := e.Test.SelectValuesFrom(r.scratch, n.Value)
 				r.selections += int64(len(selected))
 				if r.over() {
 					return

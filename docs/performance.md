@@ -19,23 +19,23 @@ It has no schema failure and no constraint failure.
 | Case | Time | Allocated | Retained |
 |---|---:|---:|---:|
 | `Parse`, `minimal-catalog` (235 B) | 49 µs | 56 KB | 0.6 KB |
-| `Parse`, `catalog` (15.5 KB) | 0.37 ms | 293 KB | 17 KB |
-| `Parse`, `system-security-plan` (21.6 KB) | 0.67 ms | 524 KB | 24 KB |
-| `Parse`, NIST catalog | 0.36 s | 218 MB | 8.8 MB |
-| `Valid`, NIST catalog | 0.35 s | 213 MB | - |
-| `Serialize`, NIST catalog (compact, 4.7 MB) | 18 ms | 25 MB | - |
+| `Parse`, `catalog` (15.5 KB) | 0.36 ms | 285 KB | 17 KB |
+| `Parse`, `system-security-plan` (21.6 KB) | 0.62 ms | 490 KB | 24 KB |
+| `Parse`, NIST catalog | 0.33 s | 208 MB | 8.8 MB |
+| `Valid`, NIST catalog | 0.32 s | 203 MB | - |
+| `Serialize`, NIST catalog (compact, 4.7 MB) | 19 ms | 25 MB | - |
 
-The peak memory from the system for the whole run is about 165 MB.
+The peak memory from the system for the whole run is about 163 MB.
 
 The stages of a `Parse` of the NIST catalog:
 
 | Stage | Time | Allocated |
 |---|---:|---:|
 | Read the bytes into a tree | 37 ms | 31 MB |
-| Check the tree against the schema | 118 ms | 98 MB |
-| Check the tree against the constraint manifest | 186 ms | 84 MB |
+| Check the tree against the schema | 116 ms | 98 MB |
+| Check the tree against the constraint manifest | 147 ms | 73 MB |
 
-The manifest check is about half of the time of a `Parse` of the catalog, and it costs 62 units of `constraint-work` for
+The manifest check is about 45% of the time of a `Parse` of the catalog, and it costs 62 units of `constraint-work` for
 each node (see [limits.md](limits.md#constraint-work)).
 
 ## The constraint check
@@ -48,9 +48,11 @@ The check runs the 319 entries of the manifest on a tree that passed the schema 
    subtree where it starts, and the evaluator finds the nodes that a segment with a name selector selects by a lookup of
    the member name. A query gives its evaluator back to a pool, so a run that selects a few nodes allocates no scratch
    lists.
-3. It groups the failures, sorts them by location and builds the locations of the first 1,000.
+3. A key field and an `expect` test select values with no location, and a node that can fail gets its location from
+   the table, where the table finds a child by its parent and its position.
+4. It groups the failures, sorts them by location and builds the locations of the first 1,000.
 
-For the NIST catalog, the check takes 186 ms and allocates 84 MB.
+For the NIST catalog, the check takes 147 ms and allocates 73 MB.
 
 ## How to measure
 

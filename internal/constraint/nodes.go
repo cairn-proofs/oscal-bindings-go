@@ -179,7 +179,7 @@ func (v keyValue) encode(b *strings.Builder) {
 // node. It gives one value for each node that it selects, and null when it selects none. A node that holds no string
 // gives null. With a prefix, a value that does not start with it gives null, and another value loses the prefix.
 func (r *run) fieldValues(f *KeyField, n query.Ref) []keyValue {
-	refs := f.Query.SelectKeysFrom(r.scratch, query.Ref{Value: n.Value, Key: query.Root})
+	refs := f.Query.SelectValuesFrom(r.scratch, n.Value)
 	r.selections += int64(len(refs))
 	r.over()
 	if len(refs) == 0 {
@@ -187,7 +187,7 @@ func (r *run) fieldValues(f *KeyField, n query.Ref) []keyValue {
 	}
 	values := make([]keyValue, 0, len(refs))
 	for _, ref := range refs {
-		s, ok := ref.Value.(jsontree.String)
+		s, ok := ref.(jsontree.String)
 		switch {
 		case !ok:
 			values = append(values, keyValue{null: true})

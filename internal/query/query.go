@@ -30,6 +30,10 @@ type Query interface {
 	// node.
 	SelectKeysFrom(t *Table, start Ref) []Ref
 
+	// SelectValuesFrom runs the query as SelectKeysFrom does, and returns the selected values, with no key. It adds
+	// its reads to the table and no location [QRY-013].
+	SelectValuesFrom(t *Table, start jsontree.Value) []jsontree.Value
+
 	// SelectKeysEach reads the tree once, with the queries of a union, and returns the nodes of each query as keys of
 	// the table, in the order of the texts that Compile got [QRY-012]. A node is in the list of a query once. A
 	// document with many queries costs one read of the tree, not one read for each query.

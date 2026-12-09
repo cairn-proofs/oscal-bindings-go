@@ -26,30 +26,26 @@ type locNode struct {
 	depth  int32
 }
 
-// internKey is the key of the map of a table.
-type internKey struct {
-	parent Key
-	step   jsontree.Step
-}
-
 // Table holds the distinct locations that the keyed runs of one evaluation select. Each location is one entry, a
 // parent and one step, so a location that many selections share costs no copy [QRY-009]. A Table is for one goroutine.
 type Table struct {
 	nodes    []locNode
-	children map[internKey]Key
+	children map[uint64]Key
 	reads    int64
 	steps    int64
 }
 
 // NewTable makes a table that holds the root location only.
 func NewTable() *Table {
-	return &Table{nodes: []locNode{{}}, children: map[internKey]Key{}}
+	return &Table{nodes: []locNode{{}}, children: map[uint64]Key{}}
 }
 
 // Intern returns the key of the location that is the location of parent followed by step. It adds the location to the
-// table when the table does not hold it.
-func (t *Table) Intern(parent Key, step jsontree.Step) Key {
-	ik := internKey{parent: parent, step: step}
+// table when the table does not hold it. pos is the position of the child in its parent: the index of an item of an
+// array, or the position of a member in its object. A document has no two members of one name in an object, so a parent
+// and a position name one child, and the table finds a child by two integers and not by the text of a name.
+func (t *Table) Intern(parent Key, step jsontree.Step, pos int) Key {
+	ik := uint64(parent)<<32 | uint64(uint32(pos))
 	if k, ok := t.children[ik]; ok {
 		return k
 	}

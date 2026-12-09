@@ -34,7 +34,7 @@ prefixes:
     next: 4
   QRY:
     capability: query-engine
-    next: 13
+    next: 14
   SCC:
     capability: schema-conformance
     next: 6
