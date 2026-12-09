@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cairn-proofs/oscal-bindings-go/internal/benchdoc"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 )
 
@@ -213,19 +212,18 @@ func TestKeysCompareSteps(t *testing.T) {
 // TestKeysDifferential tests that the keyed run gives the locations that Select gives, for each query of the manifest
 // and for the generated catalog, and for a run from each node that a context query selects.
 func TestKeysDifferential(t *testing.T) {
-	catalog, err := jsontree.Parse(benchdoc.Catalog(300_000))
-	if err != nil {
-		t.Fatal(err)
-	}
+	trees := testTrees(t)
 	for _, text := range distinctManifestQueries(t) {
 		q := compile(t, text)
-		table := NewTable()
-		want := sortedPaths(q.Select(catalog))
-		got := keyPaths(table, q.SelectKeys(table, catalog))
-		slices.Sort(got)
-		slices.Sort(want)
-		if !slices.Equal(got, want) {
-			t.Errorf("%s: the keyed run gives %d locations that differ from the %d of Select", text, len(got), len(want))
+		for name, root := range trees {
+			table := NewTable()
+			want := sortedPaths(q.Select(root))
+			got := keyPaths(table, q.SelectKeys(table, root))
+			slices.Sort(got)
+			slices.Sort(want)
+			if !slices.Equal(got, want) {
+				t.Errorf("%s on %s: the keyed run gives %d locations that differ from the %d of Select", text, name, len(got), len(want))
+			}
 		}
 	}
 	// A run from a start node: the location is the start location followed by the steps after $[0].
@@ -235,24 +233,26 @@ func TestKeysDifferential(t *testing.T) {
 		}
 		contexts := compile(t, slices.Clone(e.Context.Document)...)
 		target := compile(t, slices.Clone(e.Target)...)
-		table := NewTable()
-		for i, c := range contexts.SelectKeys(table, catalog) {
-			if i > 20 {
-				break
-			}
-			var want []string
-			prefix := table.Path(c.Key)
-			for _, n := range target.Select(jsontree.Array{c.Value}) {
-				if len(n.Path) == 0 {
-					continue
+		for name, root := range trees {
+			table := NewTable()
+			for i, c := range contexts.SelectKeys(table, root) {
+				if i > 20 {
+					break
 				}
-				want = append(want, jsontree.Path(append(slices.Clone(prefix), n.Path[1:]...)).String())
-			}
-			got := keyPaths(table, target.SelectKeysFrom(table, c))
-			slices.Sort(got)
-			slices.Sort(want)
-			if !slices.Equal(got, want) {
-				t.Fatalf("%s: from %s the keyed run gives %q, want %q", e.ID, prefix, got, want)
+				var want []string
+				prefix := table.Path(c.Key)
+				for _, n := range target.Select(jsontree.Array{c.Value}) {
+					if len(n.Path) == 0 {
+						continue
+					}
+					want = append(want, jsontree.Path(append(slices.Clone(prefix), n.Path[1:]...)).String())
+				}
+				got := keyPaths(table, target.SelectKeysFrom(table, c))
+				slices.Sort(got)
+				slices.Sort(want)
+				if !slices.Equal(got, want) {
+					t.Fatalf("%s on %s: from %s the keyed run gives %q, want %q", e.ID, name, prefix, got, want)
+				}
 			}
 		}
 	}
@@ -268,48 +268,50 @@ func TestKeysNilRoot(t *testing.T) {
 // TestEachAgainstSeparateRuns tests [QRY-012.01]: a union gives the nodes of each of its queries, as a run of the query
 // on its own does.
 func TestEachAgainstSeparateRuns(t *testing.T) {
-	catalog, err := jsontree.Parse(benchdoc.Catalog(300_000))
-	if err != nil {
-		t.Fatal(err)
-	}
 	texts := distinctManifestQueries(t)
-	table := NewTable()
-	each := compile(t, texts...).SelectKeysEach(table, catalog)
-	if len(each) != len(texts) {
-		t.Fatalf("SelectKeysEach gives %d lists for %d queries", len(each), len(texts))
-	}
-	selecting := 0
+	union := compile(t, texts...)
+	singles := make([]Query, len(texts))
 	for i, text := range texts {
-		want := sortedPaths(compile(t, text).Select(catalog))
-		got := keyPaths(table, each[i])
-		slices.Sort(got)
-		slices.Sort(want)
-		if !slices.Equal(got, want) {
-			t.Errorf("%s: the union gives %d locations that differ from the %d of the query on its own", text, len(got), len(want))
+		singles[i] = compile(t, text)
+	}
+	selecting := map[int]bool{}
+	for name, root := range testTrees(t) {
+		table := NewTable()
+		each := union.SelectKeysEach(table, root)
+		if len(each) != len(texts) {
+			t.Fatalf("SelectKeysEach gives %d lists for %d queries", len(each), len(texts))
 		}
-		if len(want) > 0 {
-			selecting++
+		for i, text := range texts {
+			want := sortedPaths(singles[i].Select(root))
+			got := keyPaths(table, each[i])
+			slices.Sort(got)
+			slices.Sort(want)
+			if !slices.Equal(got, want) {
+				t.Errorf("%s on %s: the union gives %d locations that differ from the %d of the query on its own", text, name, len(got), len(want))
+			}
+			if len(want) > 0 {
+				selecting[i] = true
+			}
 		}
 	}
-	if selecting < 10 {
-		t.Errorf("only %d queries select a node, so the test checks too little", selecting)
+	if len(selecting) < 100 {
+		t.Errorf("only %d queries select a node, so the test checks too little", len(selecting))
 	}
 }
 
 // TestEachReadsTheTreeOnce tests [QRY-012.02]: the union of the queries of the manifest reads each child of the tree at
 // most once, however many queries it has.
 func TestEachReadsTheTreeOnce(t *testing.T) {
-	catalog, err := jsontree.Parse(benchdoc.Catalog(300_000))
-	if err != nil {
-		t.Fatal(err)
-	}
-	nodes := 0
-	jsontree.Walk(catalog, func(jsontree.Path, jsontree.Value) { nodes++ })
 	texts := distinctManifestQueries(t)
-	table := NewTable()
-	compile(t, texts...).SelectKeysEach(table, catalog)
-	if table.Reads() > int64(nodes) {
-		t.Errorf("%d queries read %d children of a tree of %d nodes, want at most one read for each node", len(texts), table.Reads(), nodes)
+	union := compile(t, texts...)
+	for name, root := range testTrees(t) {
+		nodes := 0
+		jsontree.Walk(root, func(jsontree.Path, jsontree.Value) { nodes++ })
+		table := NewTable()
+		union.SelectKeysEach(table, root)
+		if table.Reads() > int64(nodes) {
+			t.Errorf("%s: %d queries read %d children of a tree of %d nodes, want at most one read for each node", name, len(texts), table.Reads(), nodes)
+		}
 	}
 }
 

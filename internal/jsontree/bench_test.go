@@ -4,14 +4,18 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/cairn-proofs/oscal-bindings-go/internal/benchdoc"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/nistcatalog"
 )
 
-// BenchmarkParse reads a generated catalog at four sizes. The time is linear when MB/s is about the same for all four.
+// BenchmarkParse reads the NIST SP 800-53 rev5 catalog at four sizes: the first groups of it, in proportion 1/8, 1/4, 1/2
+// and all. The time is linear when MB/s is about the same for all four.
 func BenchmarkParse(b *testing.B) {
-	for _, mb := range []float64{1.25, 2.5, 5, 10} {
-		doc := benchdoc.Catalog(int(mb * 1e6))
-		b.Run(fmt.Sprintf("%gMB", mb), func(b *testing.B) {
+	docs, err := nistcatalog.Scaled(0.125, 0.25, 0.5, 1)
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, doc := range docs {
+		b.Run(fmt.Sprintf("%.1fMB", float64(len(doc))/1e6), func(b *testing.B) {
 			if _, err := Parse(doc); err != nil {
 				b.Fatal(err)
 			}

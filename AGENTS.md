@@ -121,8 +121,9 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 10. `internal/iregexp` maps an I-Regexp (RFC 9485) to a Go regular expression that matches a full
     string. The function `match()` of `internal/query` uses it. The spec is
     `openspec/specs/iregexp-mapping` (prefix `IRX`).
-11. `internal/benchdoc` makes the generated catalog that the benchmarks of `internal/jsontree` and
-    `internal/query` read.
+11. `internal/nistcatalog` gives the bytes of the NIST SP 800-53 rev5 catalog, pinned by commit and sha256 and kept in
+    the user cache directory, and prefixes of it for the benchmarks that check linear time. The tests of selection and
+    the benchmarks read it and the JSON documents of the corpus.
 12. `internal/constraint` evaluates the constraint manifest on a tree that passed the schema check. It
     holds a byte copy of `constraints.json` of the archive, reads the entries, and gives the failures
     in the order of their locations. `checkDocument` in `oscal/v1/codec.go` calls it after the

@@ -218,8 +218,8 @@ the tree for its own context.
 
 #### Scenario: CEV-009.01 One read for all entries
 
-- **WHEN** the evaluator selects the context nodes of the entries of the pinned manifest on a
-  generated catalog of 1 MB
+- **WHEN** the evaluator selects the context nodes of the entries of the pinned manifest on each
+  JSON document of the corpus of the pinned archive, and on the NIST SP 800-53 rev5 catalog
 - **THEN** the evaluator counts at most one read for each node of the tree
 
 #### Scenario: CEV-009.02 The same failures
@@ -227,3 +227,5 @@ the tree for its own context.
 - **WHEN** the evaluator checks each JSON document of the corpus of the pinned archive, once with
   the shared read and once with each entry reading its own context
 - **THEN** the failures of the two checks are the same for each document
+
+[QRY-012]: ../query-engine/spec.md#requirement-qry-012-a-union-of-queries-gives-the-nodes-of-each-query-in-one-read

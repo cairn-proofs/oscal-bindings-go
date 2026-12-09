@@ -67,8 +67,9 @@ The first run of a command that needs the archive needs network access to GitHub
 6. `actionlint` checks the files in `.github/workflows`.
 7. `go test -run '^$' -bench . ./internal/query` runs the benchmarks of the query engine. CI does
    not run them. The command takes about 15 seconds. It needs the archive cache, as `go test ./...`
-   does.
-   1. `BenchmarkManifest` runs the queries of the manifest on a generated catalog of 10 MB, in three
+   does. The benchmarks also need the NIST catalog, which
+   `internal/nistcatalog` downloads once.
+   1. `BenchmarkManifest` runs the queries of the manifest on the NIST SP 800-53 rev5 catalog of 10 MB, in three
       steps: each document context query alone, the union of these queries, and the target,
       key-field and test queries of each entry on each node that its context selects. A step fails
       when one run takes longer than the constant `budget` in `internal/query/bench_test.go`.
@@ -76,8 +77,9 @@ The first run of a command that needs the archive needs network access to GitHub
       second. A slow runner does not fail it. An engine that repeats work does fail it. A change
       that makes the engine slower by a constant factor can pass. Compare the times by hand for such
       a change.
-   3. `BenchmarkScaling` runs one query on a generated catalog of 1.25, 2.5, 5 and 10 MB. It fails
-      when the time for each MB at 10 MB is more than 4 times the time for each MB at 1.25 MB.
+   3. `BenchmarkScaling` runs one query on the first groups of the NIST catalog, in proportion 1/8, 1/4,
+      1/2 and all. It fails when the time for each MB at the largest size is more than 4 times the
+      time for each MB at the smallest size.
 8. `go test -run '^$' -bench . ./internal/constraint` runs the benchmarks of the constraint evaluation. CI does not
    run them. The command takes about 15 seconds. It needs the archive cache.
    1. `BenchmarkNested` runs `Run` on a catalog with controls nested as deep as the JSON reader accepts. The run stops

@@ -6,6 +6,7 @@ package nistcatalog
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -76,4 +77,52 @@ func checked(data []byte, from string) ([]byte, error) {
 		return nil, fmt.Errorf("the sha256 of %s is %s, not the pinned %s", from, got, SHA256)
 	}
 	return data, nil
+}
+
+// Scaled returns compact JSON catalogs of several sizes, for the benchmarks that check that a time grows in proportion to
+// the size. Each catalog holds the first top-level groups of the NIST catalog, enough of them that their size reaches the
+// fraction of the size of all groups, and at least one. A fraction of 1 gives all groups. Each catalog is a valid OSCAL
+// catalog of the same shape as the whole one. The members of a catalog other than its groups are the same in all of them.
+func Scaled(fractions ...float64) ([][]byte, error) {
+	data, err := Bytes()
+	if err != nil {
+		return nil, err
+	}
+	var doc struct {
+		Catalog map[string]json.RawMessage `json:"catalog"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return nil, err
+	}
+	var groups []json.RawMessage
+	if err := json.Unmarshal(doc.Catalog["groups"], &groups); err != nil {
+		return nil, fmt.Errorf("the groups of the NIST catalog: %w", err)
+	}
+	total := 0
+	for _, g := range groups {
+		total += len(g)
+	}
+	out := make([][]byte, 0, len(fractions))
+	for _, f := range fractions {
+		n, size := 0, 0
+		for n < len(groups) && (n == 0 || float64(size) < f*float64(total)) {
+			size += len(groups[n])
+			n++
+		}
+		part, err := json.Marshal(groups[:n])
+		if err != nil {
+			return nil, err
+		}
+		members := make(map[string]json.RawMessage, len(doc.Catalog))
+		for k, v := range doc.Catalog {
+			members[k] = v
+		}
+		members["groups"] = part
+		b, err := json.Marshal(map[string]any{"catalog": members})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, nil
 }

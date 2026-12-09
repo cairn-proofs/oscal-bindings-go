@@ -108,10 +108,11 @@ Evaluates the constraint manifest on a tree that passed the schema check. Spec:
 6. Tests include the scale tests of the work and of the memory (`scale_test.go`), the benchmarks
    (`bench_test.go`) and the measure of the work (`TestMeasureTheWork`).
 
-## internal/benchdoc
+## internal/nistcatalog
 
-`Catalog(size int) []byte` makes a catalog-like document of about `size` bytes. The benchmarks of
-`internal/jsontree`, `internal/query` and `internal/constraint` read it, because a benchmark must not download a file.
+`Bytes()` gives the NIST SP 800-53 rev5 catalog of the commit `78650f02ad93` of `usnistgov/oscal-content`. It downloads the
+file once, checks its sha256 and keeps it in the user cache directory. `Scaled(fractions...)` gives valid catalogs that hold
+the first groups of it. The tests of selection, the benchmarks, and `internal/cmd/bench` read it.
 
 ## internal/schemacheck
 
