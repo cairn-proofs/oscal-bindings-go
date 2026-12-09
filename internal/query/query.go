@@ -14,6 +14,17 @@ type Query interface {
 	// The order of the nodes is not promised: a caller that needs an order sorts with ComparePaths. A nil root has no
 	// nodes. Select can run on several goroutines at one time.
 	Select(root jsontree.Value) []Node
+
+	// SelectKeys reads the tree once, as Select does, and returns the selected nodes as keys of the table [QRY-009].
+	// The root has the key Root. A selection copies no location: Table.Path builds it. SelectKeys adds its reads to the
+	// table. It must not run on several goroutines with one table.
+	SelectKeys(t *Table, root jsontree.Value) []Ref
+
+	// SelectKeysFrom runs the query on an array that holds the start node, as the evaluation of an entry runs a target
+	// query [QRY-010]. A query that begins with $[0] names the start node. The key of a selected node is the key of the
+	// start node followed by the steps after $[0]. The array has no key, so a query that selects only the array gives no
+	// node.
+	SelectKeysFrom(t *Table, start Ref) []Ref
 }
 
 // state is a position in the segment list of one query. A node has a set of states: "this node is the input of the

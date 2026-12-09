@@ -27,6 +27,17 @@ type evaluator struct {
 	path  jsontree.Path
 	reads int // the number of children that the evaluator read, for the tests of [QRY-008]
 
+	// The keyed mode [QRY-009]. table is nil in the plain mode of Select. In the keyed mode, the evaluator copies no
+	// path. It keeps the steps of the walk in path, and it interns a step in the table only when a node below it is
+	// selected: keys[i] is the key of the first i+1 steps after the first skip steps, and resolved of them are valid.
+	// base is the key of the location that the skipped steps stand for.
+	table    *Table
+	refs     []Ref
+	base     Key
+	skip     int
+	keys     []Key
+	resolved int
+
 	lists [][]int32      // lists[d] is the set of the node at depth d
 	pairs [][]childState // pairs[d] is the scratch list of the lookup at depth d
 	mark  []uint32       // mark[s] == gen when the state s is in the list that is under construction
@@ -40,11 +51,77 @@ func (c *compiled) selectCounting(root jsontree.Value) ([]Node, int) {
 	if root == nil {
 		return nil, 0
 	}
-	e := &evaluator{c: c, path: make(jsontree.Path, 0, 16), mark: make([]uint32, len(c.states))}
-	e.ensure(0)
-	e.lists[0] = append(e.lists[0], c.starts...)
-	e.visit(root, 0)
+	e := c.newEvaluator()
+	e.run(root)
 	return e.out, e.reads
+}
+
+func (c *compiled) newEvaluator() *evaluator {
+	return &evaluator{c: c, path: make(jsontree.Path, 0, 16), mark: make([]uint32, len(c.states))}
+}
+
+// run reads the tree from the root.
+func (e *evaluator) run(root jsontree.Value) {
+	e.ensure(0)
+	e.lists[0] = append(e.lists[0], e.c.starts...)
+	e.visit(root, 0)
+}
+
+// SelectKeys implements Query.
+func (c *compiled) SelectKeys(t *Table, root jsontree.Value) []Ref {
+	if root == nil {
+		return nil
+	}
+	e := c.newEvaluator()
+	e.table, e.base = t, Root
+	e.run(root)
+	t.reads += int64(e.reads)
+	return e.refs
+}
+
+// SelectKeysFrom implements Query. It runs the query on an array that holds the start node. The first step of each
+// location, $[0], stands for the start node, and the key of a selected node is the key of the start node followed by
+// the later steps [QRY-010].
+func (c *compiled) SelectKeysFrom(t *Table, start Ref) []Ref {
+	e := c.newEvaluator()
+	e.table, e.base, e.skip = t, start.Key, 1
+	e.run(jsontree.Array{start.Value})
+	t.reads += int64(e.reads)
+	return e.refs
+}
+
+// keyAt returns the key of the node at depth d. The steps of its location are in e.path. It interns the steps that it
+// has not interned yet. Selected nodes share the steps above them, so each step is interned once for each branch.
+func (e *evaluator) keyAt(d int) Key {
+	n := d - e.skip // the steps after the skipped ones
+	if n <= 0 {
+		return e.base
+	}
+	for e.resolved < n {
+		parent := e.base
+		if e.resolved > 0 {
+			parent = e.keys[e.resolved-1]
+		}
+		k := e.table.Intern(parent, e.path[e.skip+e.resolved])
+		if e.resolved < len(e.keys) {
+			e.keys[e.resolved] = k
+		} else {
+			e.keys = append(e.keys, k)
+		}
+		e.resolved++
+	}
+	return e.keys[n-1]
+}
+
+// push enters a child step of the walk.
+func (e *evaluator) push(step jsontree.Step) { e.path = append(e.path, step) }
+
+// pop leaves the last step. The keys of the steps that were above it stay valid, and the others do not.
+func (e *evaluator) pop() {
+	e.path = e.path[:len(e.path)-1]
+	if n := max(len(e.path)-e.skip, 0); e.resolved > n {
+		e.resolved = n
+	}
 }
 
 // ensure makes the lists of the depth d and of the depth d+1.
@@ -80,7 +157,12 @@ func (e *evaluator) visit(v jsontree.Value, d int) {
 		}
 	}
 	if selected {
-		e.out = append(e.out, Node{Value: v, Path: append(make(jsontree.Path, 0, len(e.path)), e.path...)})
+		switch {
+		case e.table == nil:
+			e.out = append(e.out, Node{Value: v, Path: append(make(jsontree.Path, 0, len(e.path)), e.path...)})
+		case d >= e.skip: // the array that holds a start node has no key
+			e.refs = append(e.refs, Ref{Value: v, Key: e.keyAt(d)})
+		}
 	}
 	if open == 0 {
 		return
@@ -155,9 +237,9 @@ func (e *evaluator) enterFound(d int, pairs []childState, child func(pos int) (j
 		e.lists[d+1] = next
 		v, step := child(pairs[i].pos)
 		e.reads++
-		e.path = append(e.path, step)
+		e.push(step)
 		e.visit(v, d+1)
-		e.path = e.path[:len(e.path)-1]
+		e.pop()
 		i = j
 	}
 }
@@ -169,9 +251,9 @@ func (e *evaluator) enumerateArray(v jsontree.Array, d int) {
 		if !e.childSet(d, item, true, i, "") {
 			continue
 		}
-		e.path = append(e.path, jsontree.Step{Index: i, IsIndex: true})
+		e.push(jsontree.Step{Index: i, IsIndex: true})
 		e.visit(item, d+1)
-		e.path = e.path[:len(e.path)-1]
+		e.pop()
 	}
 }
 
@@ -182,9 +264,9 @@ func (e *evaluator) enumerateObject(v jsontree.Object, d int) {
 		if !e.childSet(d, m.Value, false, 0, m.Key) {
 			continue
 		}
-		e.path = append(e.path, jsontree.Step{Name: m.Key})
+		e.push(jsontree.Step{Name: m.Key})
 		e.visit(m.Value, d+1)
-		e.path = e.path[:len(e.path)-1]
+		e.pop()
 	}
 }
 

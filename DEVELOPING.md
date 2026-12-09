@@ -26,13 +26,17 @@ To change the pin, do these steps in order:
    `sh <extracted archive>/templates/binding/bin/install.sh` with no argument. The script writes
    `openspec/config.yaml`, `.githooks/pre-commit`, `AGENTS.md` above the section "Binding notes", and `badge` in the
    record. It reports each requirement that has no status in the record.
-4. Copy two files of the new archive into `internal/schemacheck` without a change. Do not edit them.
+4. Copy three files of the new archive into the binding without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
    2. `manifest/<release>/names.json` to `internal/schemacheck/names.json`.
-5. Run `go test ./internal/schemacheck`. The test `TestCopiesHaveTheBytesOfTheArchive` fails and names
-   each copy that has other bytes than its file in the archive. The test
+   3. `manifest/<release>/constraints.json` to `internal/constraint/constraints.json`.
+5. Run `go test ./internal/schemacheck ./internal/constraint`. The test `TestCopiesHaveTheBytesOfTheArchive` fails
+   and names each copy that has other bytes than its file in the archive. The test
    `TestCopiesAreTheCheckedInputsOfTheGenerator` fails when the manifest does not pass the checks of
-   the generator, for example for a new format version.
+   the generator, for example for a new format version. The test `TestCopyHasTheBytesOfTheArchive` of
+   `internal/constraint` fails when `constraints.json` differs from the archive. The test
+   `TestEntriesOfThePinnedManifest` fails when the new manifest has another number of entries or a kind that
+   the code does not know.
 6. Run the checks of the section "Commands".
 
 ## The archive cache
@@ -74,6 +78,15 @@ The first run of a command that needs the archive needs network access to GitHub
       a change.
    3. `BenchmarkScaling` runs one query on a generated catalog of 1.25, 2.5, 5 and 10 MB. It fails
       when the time for each MB at 10 MB is more than 4 times the time for each MB at 1.25 MB.
+8. `go test -run '^$' -bench . ./internal/constraint` runs the benchmarks of the constraint evaluation. CI does not
+   run them. The command takes about 15 seconds. It needs the archive cache.
+   1. `BenchmarkCheck` runs `Default.Check` on a generated catalog of 10 MB. It fails when one run takes longer than
+      the constant `checkBudget` in `internal/constraint/bench_test.go`.
+   2. `BenchmarkNested` runs `Run` on a catalog with controls nested as deep as the JSON reader accepts. The run stops
+      at the work limit. The benchmark fails when one run takes longer than the constant `nestedBudget`.
+   3. `go test -v -run TestMeasureTheWork ./internal/constraint` prints the units of work, the units for each node and
+      the time of five documents. Use it after a change to the evaluation, and compare with the table in the comment
+      of `WorkPerNode`.
 
 Commit `oscal/v1/models_gen.go` together with each change to the pin or the generator.
 Two Go releases can format code in different ways. Run the generator with the Go release of `mise.toml`.

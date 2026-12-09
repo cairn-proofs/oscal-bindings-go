@@ -72,8 +72,7 @@ func (adapter) RoundTrip(in conformance.Input, documentType string) ([]byte, boo
 }
 
 // Parse runs the generic parse operation of the input form, and the validity check on the bytes of the input. The parse
-// path does not evaluate the constraint manifest yet, so a case with expected-constraints fails and stays in the
-// record.
+// path checks the constraint manifest, so a case with expected-constraints gives its entries.
 func (adapter) Parse(in conformance.Input) (bool, error) {
 	_, err := parseInput(in)
 	return oscal.Valid(in.Bytes), err

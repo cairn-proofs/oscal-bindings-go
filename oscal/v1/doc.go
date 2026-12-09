@@ -37,8 +37,9 @@
 //  4. [Serialize] writes a document. The default output is the pretty form. The option [Compact] selects the compact
 //     form.
 //
-// The parse path does not evaluate the constraint manifest yet. Thus [Parse], [ParseString], [ParseFile], [Valid] and
-// the typed parsers accept a document that fails the manifest.
+// The parse path checks a document that conforms to the schema against the constraint manifest. A document that fails a
+// constraint is a parse error with one entry for each failure. [Valid] returns false for it. The parse path uses the
+// document context queries of the manifest. The element operations are not available yet.
 //
 // # Errors
 //
@@ -76,7 +77,8 @@
 //     and for nesting over 10000 levels, json.Unmarshal returns its own error. That error is not a parse error of this
 //     package. The public parse operations do not have this step. They report input that is not valid JSON, and
 //     nesting over 10000 levels, as a parse error.
-//  5. The parse path does not evaluate the constraint manifest yet. A document that breaks a constraint is accepted.
+//  5. The parse path stops a constraint check that passes the limit constraint-work, and it reports at most 1000 entries
+//     for the limit constraint-failures. docs/limits.md describes both limits.
 //  6. The types that are not document wrappers have no UnmarshalJSON method. Do not read an element, such as a
 //     [Metadata], with json.Unmarshal. It drops each unknown member and reads a single-or-many value in a wrong form.
 package oscal

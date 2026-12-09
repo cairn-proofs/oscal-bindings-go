@@ -25,4 +25,67 @@ Each entry gives four facts:
    The `encoding/json` path applies its own limit of 10000 levels before it calls the reader. The
    error of that limit is not a parse error of this package.
 
+## constraint-work
+
+1. Name: `constraint-work`.
+2. Value: 2000 units for each node of the tree.
+3. Measure: The work of the evaluation of the constraint manifest, in units. A child that a query
+   reads counts one unit. A node that a query selects counts 32 more. A step that a comparison of
+   two locations reads counts one. The limit is 2000 times the number of nodes of the tree. When
+   the work passes the limit, the evaluation stops and gives no failure. The limit grows with the
+   document, because a normal catalog uses about 300 units for each node. A deep document that
+   nests controls costs more units for each node, and the limit stops it.
+4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid` and the
+   `UnmarshalJSON` method of each document wrapper. Each of these runs the constraint evaluation
+   after the schema check. The parse error carries no entry. `Valid` returns false.
+
+## constraint-failures
+
+1. Name: `constraint-failures`.
+2. Value: 1000.
+3. Measure: The number of entries of a parse error that name a constraint. When a document fails
+   more than 1000 constraints, the parse error carries the first 1000 entries, in the order of
+   their locations. The error names the limit and states that its list is incomplete. A document
+   that fails 1000 constraints or fewer gets one entry for each failure.
+4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers and the `UnmarshalJSON` method
+   of each document wrapper. `Valid` returns false for the document and reports no entry.
+
+## Input size
+
+The binding sets no limit on the bytes of the input. The caller knows its memory and its
+documents, so the caller sets the limit before the parse. This note is not a limit, so
+[PRS-010.04] does not apply to it.
+
+1. `Parse`, `ParseString` and the typed parsers take bytes that the caller already holds. The
+   caller caps the read of those bytes, for example with `io.LimitReader` or
+   `http.MaxBytesReader`.
+2. For `ParseFile`, the caller reads the size of the file with `os.Stat` first. A pipe, or a file
+   under `/proc`, reports the size 0. For such an input, the caller reads it through
+   `io.LimitReader` and calls `Parse`. A file that grows between the check and the read is a known
+   gap of this check.
+3. For a document wrapper that `encoding/json` fills, the caller caps the bytes or the stream
+   before the call. `json.Decoder` buffers the whole value before it calls the wrapper.
+
+The constraint check costs time in proportion to the input. The measures are from an Intel Core
+Ultra 7 165H with Go 1.27.4:
+
+1. A generated catalog of 10 MB takes about 3.6 seconds, which is about 0.35 microseconds for each
+   byte. It has about 312 units for each node and 22 nanoseconds for each unit.
+2. A document that is at the limit of `constraint-work` costs at most 2000 units for each node. At
+   22 nanoseconds for each unit, that is about 44 microseconds for each node. At 6.5 bytes for each
+   node, that is about 7 microseconds for each byte. A node of 4 bytes, for example an item of a
+   list of short strings, gives about 11 microseconds for each byte.
+
+The schema check has three costs for adversarial input that a limit on the bytes does not bound.
+They exist in the current code, and issue [#34] tracks them:
+
+1. The memory grows with the faults times their depth. The JSON Schema library
+   (`github.com/santhosh-tekuri/jsonschema/v6`, version 6.0.3) copies the location of each error
+   and returns the tree of all errors. A document of 490 nested groups with faulty `props` took
+   518 MB for 18 KB, and 2.5 GB for 42 KB. At depth 4, 200,000 faults in 2.6 MB took 323 MB.
+2. The time is quadratic for an object with many unknown members. An object with 100,000 members
+   in 1.1 MB took 10.7 seconds.
+3. The parse error of the schema check has no limit on its entries.
+
 [PRS-010.04]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-010-a-binding-can-limit-the-resources-that-a-parse-uses
+[#34]: https://github.com/cairn-proofs/oscal-bindings-go/issues/34

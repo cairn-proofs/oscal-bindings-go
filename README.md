@@ -10,7 +10,7 @@
 Typed Go data bindings for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security Controls Assessment Language) v1.2.3, generated from the NIST JSON Schema and the naming manifest of [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs).
 
 > [!IMPORTANT]
-> **Early development.** The module has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document. `json.Unmarshal` into a document wrapper, such as `oscal.CatalogDocument`, runs the parse path, and `json.Marshal` of a generated struct type writes OSCAL JSON. The parse path does not evaluate the constraint manifest yet, so `Parse`, `Valid` and the typed parsers accept a document that fails it. The types that are not document wrappers have no `UnmarshalJSON` method, so do not read an element with `json.Unmarshal`. The API can change without notice.
+> **Early development.** The module has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document. `json.Unmarshal` into a document wrapper, such as `oscal.CatalogDocument`, runs the parse path, and `json.Marshal` of a generated struct type writes OSCAL JSON. The parse path checks the constraint manifest of a document that conforms to the schema. `Parse` and the typed parsers report each failed constraint as an entry of the parse error, and `Valid` returns false. The element operations are not available yet. The types that are not document wrappers have no `UnmarshalJSON` method, so do not read an element with `json.Unmarshal`. The API can change without notice.
 
 - **Every OSCAL document type.** Catalog, Profile, Component Definition, System Security Plan, Assessment Plan, Assessment Results, Plan of Action and Milestones, and Mapping Collection, as Go types with their canonical names from the naming manifest.
 - **Generated, and checked in CI.** The types come from the pinned spec artifact. CI fails when the committed file differs from the generator output.
@@ -87,7 +87,7 @@ The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse
 
 The [tracking issue](https://github.com/cairn-proofs/oscal-bindings-go/issues/1) lists the work. These operations of the contract have no public implementation yet:
 
-1. The constraint manifest, in parse and in element validation.
+1. The constraint manifest, in element validation.
 2. Element validation, the document facade and the assessment period, and the back-matter builders.
 3. YAML, which the contract makes optional. It is deferred.
 
