@@ -80,13 +80,17 @@ The first run of a command that needs the archive needs network access to GitHub
       when the time for each MB at 10 MB is more than 4 times the time for each MB at 1.25 MB.
 8. `go test -run '^$' -bench . ./internal/constraint` runs the benchmarks of the constraint evaluation. CI does not
    run them. The command takes about 15 seconds. It needs the archive cache.
-   1. `BenchmarkCheck` runs `Default.Check` on a generated catalog of 10 MB. It fails when one run takes longer than
-      the constant `checkBudget` in `internal/constraint/bench_test.go`.
-   2. `BenchmarkNested` runs `Run` on a catalog with controls nested as deep as the JSON reader accepts. The run stops
+   1. `BenchmarkNested` runs `Run` on a catalog with controls nested as deep as the JSON reader accepts. The run stops
       at the work limit. The benchmark fails when one run takes longer than the constant `nestedBudget`.
-   3. `go test -v -run TestMeasureTheWork ./internal/constraint` prints the units of work, the units for each node and
+   2. `go test -v -run TestMeasureTheWork ./internal/constraint` prints the units of work, the units for each node and
       the time of five documents. Use it after a change to the evaluation, and compare with the table in the comment
       of `WorkPerNode`.
+
+9. `go run ./internal/cmd/bench` measures the parse, the validity check and the serialization for time and memory. It
+   reads the documents of the corpus of the pinned archive and the NIST SP 800-53 rev5 catalog, which it downloads
+   once, checks by its sha256 and keeps in the user cache directory. `PERFORMANCE.md` holds the numbers and the options
+   (`-json`, `-baseline`, `-quick`). Timing is not a test. A pull request that changes a number updates
+   `PERFORMANCE.md`.
 
 Commit `oscal/v1/models_gen.go` together with each change to the pin or the generator.
 Two Go releases can format code in different ways. Run the generator with the Go release of `mise.toml`.

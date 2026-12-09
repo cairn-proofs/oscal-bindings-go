@@ -10,11 +10,6 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 )
 
-// checkBudget is the time that one call of Default.Check can take on a generated catalog of 10 MB. It is the budget of
-// internal/query. The first run measured 3.6 s on an Intel Core Ultra 7 165H with Go 1.27.4. The catalog fails some
-// constraints, so the time is the time of the path with failures.
-const checkBudget = 30 * time.Second // measured: 3.6 s
-
 // nestedBudget is the time that one call of Run can take on the document of [CEV-007.02]. The run stops at the work
 // limit. The first run measured 0.11 s on the machine above.
 const nestedBudget = 10 * time.Second // measured: 0.11 s
@@ -30,26 +25,6 @@ func withinBudget(b *testing.B, budget time.Duration, step func()) {
 			b.Fatalf("a run took %v, and the budget is %v", elapsed, budget)
 		}
 	}
-}
-
-// BenchmarkCheck runs Default.Check on a generated catalog of 10 MB, with no limit on the work.
-func BenchmarkCheck(b *testing.B) {
-	catalog, err := jsontree.Parse(benchdoc.Catalog(10_000_000))
-	if err != nil {
-		b.Fatal(err)
-	}
-	entries := Entries()
-	b.ReportAllocs()
-	b.ResetTimer()
-	withinBudget(b, checkBudget, func() {
-		res, err := Default.Check(entries, catalog, Limits{Work: math.MaxInt64, Failures: FailureLimit})
-		if err != nil {
-			b.Fatal(err)
-		}
-		if len(res.Failures) == 0 {
-			b.Fatal("the generated catalog gives no failure, so the benchmark does not time the path with failures")
-		}
-	})
 }
 
 // BenchmarkNested runs Run on the document of [CEV-007.02]: controls nested as deep as the reader accepts. The run stops

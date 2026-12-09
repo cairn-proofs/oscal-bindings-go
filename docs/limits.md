@@ -66,15 +66,15 @@ documents, so the caller sets the limit before the parse. This note is not a lim
 3. For a document wrapper that `encoding/json` fills, the caller caps the bytes or the stream
    before the call. `json.Decoder` buffers the whole value before it calls the wrapper.
 
-The constraint check costs time in proportion to the input. The measures are from an Intel Core
-Ultra 7 165H with Go 1.27.4:
+The constraint check costs time in proportion to the input. `PERFORMANCE.md` has the measures. For the
+NIST SP 800-53 rev5 catalog (10.4 MB, 184,785 nodes), `Parse` takes about 1.3 seconds. The check of
+the constraint manifest is about 1.1 seconds of that, and it costs about 301 units of
+[`constraint-work`](#constraint-work) for each node.
 
-1. A generated catalog of 10 MB takes about 3.6 seconds, which is about 0.35 microseconds for each
-   byte. It has about 312 units for each node and 22 nanoseconds for each unit.
-2. A document that is at the limit of `constraint-work` costs at most 2000 units for each node. At
-   22 nanoseconds for each unit, that is about 44 microseconds for each node. At 6.5 bytes for each
-   node, that is about 7 microseconds for each byte. A node of 4 bytes, for example an item of a
-   list of short strings, gives about 11 microseconds for each byte.
+1. A document that is at the limit of `constraint-work` costs at most 2000 units for each node. At
+   about 19 nanoseconds for each unit, that is about 38 microseconds for each node. At 6.5 bytes for
+   each node, that is about 6 microseconds for each byte. A node of 4 bytes, for example an item of
+   a list of short strings, gives about 10 microseconds for each byte.
 
 The schema check has three costs for adversarial input that a limit on the bytes does not bound.
 They exist in the current code, and issue [#34] tracks them:

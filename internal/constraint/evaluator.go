@@ -52,13 +52,15 @@ const (
 	// [CEV-007] again, on an Intel Core Ultra 7 165H with Go 1.27.4, with no limit:
 	//
 	//	Document                           Nodes    Units        Units/node  Time     ns/unit
-	//	Catalog of 10 MB                   516,581  161,125,880  312         3.55 s   22.0
+	//	Generated catalog of 10 MB         516,581  161,125,880  312         3.55 s   22.0
 	//	3 nested controls, 2,000 parts     6,013    1,988,828    331         0.03 s   14.0
 	//	80 nested controls, 2,000 parts    6,244    7,486,227    1,199       0.07 s   9.9
 	//	400 nested controls, 2,000 parts   7,204    30,523,027   4,237       0.22 s   7.4
 	//	400 nested controls, 20,000 parts  61,204   298,489,027  4,877       1.87 s   6.3
 	//
-	// A normal catalog uses about 300 units for each node, so the limit leaves a factor of six. The documents with
+	// The generated catalog fails the schema, so the evaluator never reads it through Parse. The NIST SP 800-53 rev5
+	// catalog (PERFORMANCE.md) has 184,785 nodes, 55,643,928 units, 301 units for each node, and 1.05 s. A normal catalog
+	// uses about 300 units for each node, so the limit leaves a factor of six. The documents with
 	// 80 nested controls pass, and the documents with 400 nested controls stop.
 	WorkPerNode = 2000
 )
