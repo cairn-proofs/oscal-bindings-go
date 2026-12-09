@@ -19,6 +19,7 @@ import (
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/iregexp"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/query"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 )
 
 // manifestJSON is a byte copy of manifest/<release>/constraints.json of the pinned archive [CEV-001]. A test compares it
@@ -209,6 +210,9 @@ func ElementEntries(typeName string) []Entry {
 		return cached.([]Entry)
 	}
 	built := buildElementEntries(Entries(), typeName)
+	if _, _, known := schemacheck.ElementInfo(typeName); !known {
+		return built // a name that is not an element type is not kept, so the cache has a bounded size
+	}
 	actual, _ := elementEntries.LoadOrStore(typeName, built)
 	return actual.([]Entry)
 }

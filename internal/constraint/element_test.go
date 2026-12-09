@@ -190,6 +190,16 @@ func (workEvaluator) Check([]Entry, jsontree.Value, Limits) (Result, error) {
 	return Result{}, ErrWorkLimit
 }
 
+// TestUnknownElementType checks that CheckElement and CheckList reject a name that is not an element type.
+func TestUnknownElementType(t *testing.T) {
+	if _, err := CheckElement(Default, "hash-algoritm", tree(t, `{}`)); err == nil {
+		t.Error("CheckElement accepted an unknown type")
+	}
+	if _, err := CheckList(Default, "hash-algoritm", jsontree.Array{tree(t, `{}`)}); err == nil {
+		t.Error("CheckList accepted an unknown type")
+	}
+}
+
 // TestListOf2000ItemsIsInProportionToItsNodes checks that a list of 2,000 items takes a time in proportion to its nodes:
 // the time is less than six times the time of the same nodes in one document [design decision 6].
 func TestListOf2000ItemsIsInProportionToItsNodes(t *testing.T) {
@@ -221,7 +231,7 @@ func TestListOf2000ItemsIsInProportionToItsNodes(t *testing.T) {
 		}
 	})
 	t.Logf("2,000 items: %v as a list, %v as one document", viaList, viaDocument)
-	if viaList > 6*viaDocument {
+	if viaList > 6*viaDocument && !raceEnabled {
 		t.Errorf("the list took %v, and the same nodes in one document took %v", viaList, viaDocument)
 	}
 }

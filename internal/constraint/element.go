@@ -1,12 +1,30 @@
 package constraint
 
-import "github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+import (
+	"fmt"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
+)
+
+// checkType returns an error when name is not an element type of the naming manifest. A misspelled type must not look
+// like an element with no failures.
+func checkType(name string) error {
+	if _, _, ok := schemacheck.ElementInfo(name); !ok {
+		return fmt.Errorf("constraint: %q is not an element type", name)
+	}
+	return nil
+}
 
 // CheckElement gives the failures of an element of the type typeName [CEV-010]. The evaluator runs the element context
 // queries of the type, which ElementEntries gives, on the array that holds only the element. A location is a path in
 // that array, so it starts with $[0] [CNS-024]. The limits are those of Run [CEV-012]. For a type of the kind
-// single-or-many, the caller gives the item type, and CheckList for a list [CEV-011].
+// single-or-many, the caller gives the item type, and CheckList for a list [CEV-011]. A typeName that is not an element
+// type is an error of the caller.
 func CheckElement(ev Evaluator, typeName string, element jsontree.Value) (Result, error) {
+	if err := checkType(typeName); err != nil {
+		return Result{}, err
+	}
 	return Run(ev, ElementEntries(typeName), jsontree.Array{element})
 }
 
@@ -16,6 +34,9 @@ func CheckElement(ev Evaluator, typeName string, element jsontree.Value) (Result
 // gets the failure budget that the earlier items left, and the result is incomplete when an item has more failures than
 // its budget. The failures are in the order of the items, and in the order of [CEV-004] in an item.
 func CheckList(ev Evaluator, itemType string, items jsontree.Array) (Result, error) {
+	if err := checkType(itemType); err != nil {
+		return Result{}, err
+	}
 	entries := ElementEntries(itemType)
 	var out Result
 	for i, item := range items {

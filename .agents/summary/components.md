@@ -93,7 +93,7 @@ The mapping of an I-Regexp (RFC 9485) to a Go regular expression. Spec:
 ## internal/constraint
 
 Evaluates the constraint manifest on a tree that passed the schema check. Spec:
-`openspec/specs/constraint-evaluation` (prefix `CEV`, once the change is archived). It imports
+`openspec/specs/constraint-evaluation` (prefix `CEV`). It imports
 `internal/jsontree`, `internal/query` and `internal/iregexp`, and it has no reference to `oscal/v1`.
 
 1. `constraints.json`: a byte copy of `manifest/<release>/constraints.json` of the archive. A test compares

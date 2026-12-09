@@ -134,7 +134,7 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
     schema check. It has no reference to `oscal/v1`. It uses the document context queries for a document, and
     the element context queries of a type for an element (`ElementEntries`, `CheckElement` and `CheckList`). The
     limits `constraint-work` and `constraint-failures` are in `docs/limits.md`. The specs are in
-    `openspec/specs/constraint-evaluation` (prefix `CEV`) once the change is archived.
+    `openspec/specs/constraint-evaluation` (prefix `CEV`).
 13. `internal/cmd/bench` measures the parse, the validity check and the serialization for time and memory, on the
     corpus documents and on the pinned NIST SP 800-53 rev5 catalog. `docs/performance.md` holds the numbers.
 

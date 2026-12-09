@@ -53,7 +53,8 @@ func ElementTypes() []string { return slices.Clone(schemacheck.ElementTypes()) }
 //
 // The limit constraint-failures does not give an error. The result holds the first 1,000 failures of the constraints,
 // Incomplete is true, and Limit is constraint-failures. The schema check has no limit on its failures. docs/limits.md
-// describes the three limits.
+// describes the three limits. Because of that, a caller that passes untrusted data should bound len(data) first: a few
+// hundred thousand unknown members take seconds and one failure each in memory (issue #34).
 func ValidateElement(elementType string, data []byte) (ElementResult, error) {
 	kind, item, ok := schemacheck.ElementInfo(elementType)
 	if !ok {
