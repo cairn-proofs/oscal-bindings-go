@@ -245,10 +245,16 @@ func (w *periodWalk) tasks(tasks []Task) error {
 		var err error
 		switch timing := tasks[i].Timing.(type) {
 		case *TaskTimingWithOnDate:
+			if timing == nil {
+				break
+			}
 			if err = w.add(timing.OnDate.Date, true); err == nil {
 				err = w.add(timing.OnDate.Date, false)
 			}
 		case *TaskTimingWithDateRange:
+			if timing == nil {
+				break
+			}
 			if err = w.add(timing.WithinDateRange.Start, true); err == nil {
 				err = w.add(timing.WithinDateRange.End, false)
 			}

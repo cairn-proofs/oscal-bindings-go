@@ -558,3 +558,13 @@ func TestAssessmentPeriodBoundsAreCopies(t *testing.T) { // FOP-004
 		t.Errorf("the date of the document is %q after a change through a bound", got)
 	}
 }
+
+func TestAssessmentPeriodNilTimingPointer(t *testing.T) { // FOP-004
+	var onDate *TaskTimingWithOnDate
+	var dateRange *TaskTimingWithDateRange
+	doc := &AssessmentPlanDocument{AssessmentPlan: AssessmentPlan{Tasks: []Task{{Timing: onDate}, {Timing: dateRange}}}}
+	start, end, err := periodOf(t, doc)
+	if err != nil || start != nil || end != nil {
+		t.Fatalf("got %s, %s, %v; want nil bounds and no error", text(start), text(end), err)
+	}
+}
