@@ -21,7 +21,9 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
 7. `element.go`: `ElementResult`, `ElementTypes` and `ValidateElement` [EOP-001] to [EOP-005]. `ValidateElement` checks
    the type, reads the bytes, runs `schemacheck.CheckElement`, and runs the constraint check of the element with
    `constraintEvaluator` of `codec.go`, so one test replacement covers the parse path and the element path.
-8. Tests:
+8. `facade.go`: `Facade`, `DocumentBody`, `NewFacade`, the three facade parsers and `AssessmentPeriod` [FOP-001] to
+   [FOP-006]. `AssessmentPeriod` compares two datetimes by instant, and then by the fraction digits as text.
+9. Tests:
    1. `conformance_test.go`: the adapter and `TestConformance`.
    2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
       the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of

@@ -93,8 +93,13 @@ func (adapter) ParseFile(path string) error {
 	return err
 }
 
-func (adapter) AssessmentPeriod(string) (*string, *string, error) {
-	return nil, nil, conformance.ErrNotImplemented
+// AssessmentPeriod wraps the text in a facade with ParseFacadeString, and requests the assessment period.
+func (adapter) AssessmentPeriod(text string) (*string, *string, error) {
+	f, err := oscal.ParseFacadeString(text)
+	if err != nil {
+		return nil, nil, err
+	}
+	return f.AssessmentPeriod()
 }
 
 // ValidateElement runs the public operation on the text. An invalid element is a result, so the error is the error of
@@ -117,8 +122,38 @@ func (adapter) BuildHash(json.RawMessage) ([]byte, error) { return nil, conforma
 
 func (adapter) BuildRlink(json.RawMessage) ([]byte, error) { return nil, conformance.ErrNotImplemented }
 
-func (adapter) Facade(conformance.Input) (conformance.FacadeResult, error) {
-	return conformance.FacadeResult{}, conformance.ErrNotImplemented
+// Facade builds the facade as the input form states: ParseFacadeFile for the form path, ParseFacade for the form bytes,
+// and ParseString with NewFacade for no form. It returns the JSON of the wrapper, of the body and of the metadata, which
+// the generated types write as OSCAL JSON, and the OSCAL version and the uuid.
+func (adapter) Facade(in conformance.Input) (conformance.FacadeResult, error) {
+	var f *oscal.Facade
+	var err error
+	switch in.Form {
+	case "path":
+		f, err = oscal.ParseFacadeFile(in.Path)
+	case "bytes":
+		f, err = oscal.ParseFacade(in.Bytes)
+	default:
+		var doc oscal.OscalDocument
+		if doc, err = oscal.ParseString(in.Text); err == nil {
+			f, err = oscal.NewFacade(doc)
+		}
+	}
+	if err != nil {
+		return conformance.FacadeResult{}, err
+	}
+	var res conformance.FacadeResult
+	for _, part := range []struct {
+		value any
+		into  *json.RawMessage
+	}{{f.Wrapper(), &res.Wrapper}, {f.Body(), &res.Body}, {f.Metadata(), &res.Metadata}} {
+		if *part.into, err = json.Marshal(part.value); err != nil {
+			return conformance.FacadeResult{}, err
+		}
+	}
+	res.OSCALVersion = f.OSCALVersion()
+	res.BodyID = f.UUID()
+	return res, nil
 }
 
 // TestConformance runs each case of the corpus of the pinned archive as a subtest [CFR-001]. The record of expected

@@ -255,6 +255,49 @@
         "ERR-011",
         "PRS-009"
       ]
+    },
+    {
+      "name": "Facade",
+      "requirements": [
+        "FAC-001",
+        "FAC-002",
+        "FAC-004",
+        "FAC-005",
+        "FAC-006",
+        "FAC-007",
+        "ERR-007",
+        "PRS-008"
+      ]
+    },
+    {
+      "name": "DocumentBody",
+      "requirements": [
+        "FAC-002"
+      ]
+    },
+    {
+      "name": "NewFacade",
+      "requirements": [
+        "FAC-001"
+      ]
+    },
+    {
+      "name": "ParseFacade",
+      "requirements": [
+        "FAC-003"
+      ]
+    },
+    {
+      "name": "ParseFacadeString",
+      "requirements": [
+        "FAC-003"
+      ]
+    },
+    {
+      "name": "ParseFacadeFile",
+      "requirements": [
+        "FAC-003"
+      ]
     }
   ],
   "requirements": {
@@ -305,13 +348,13 @@
     "ERR-014": "implemented",
     "ERR-015": "implemented",
     "ERR-016": "implemented",
-    "FAC-001": "not-implemented",
-    "FAC-002": "not-implemented",
-    "FAC-003": "not-implemented",
-    "FAC-004": "not-implemented",
-    "FAC-005": "not-implemented",
-    "FAC-006": "not-implemented",
-    "FAC-007": "not-implemented",
+    "FAC-001": "implemented",
+    "FAC-002": "implemented",
+    "FAC-003": "implemented",
+    "FAC-004": "implemented",
+    "FAC-005": "implemented",
+    "FAC-006": "implemented",
+    "FAC-007": "implemented",
     "GEN-001": "implemented",
     "GEN-002": "implemented",
     "GEN-003": "implemented",
@@ -440,5 +483,5 @@
     "YML-009": "not-implemented",
     "YML-010": "not-implemented"
   },
-  "badge": "0.11.0+oscal.1.2.3 | 43% implemented"
+  "badge": "0.11.0+oscal.1.2.3 | 47% implemented"
 }

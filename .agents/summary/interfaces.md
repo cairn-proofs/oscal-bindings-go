@@ -3,8 +3,8 @@
 ## Public API of oscal/v1
 
 The public API today is the model types, the OSCAL release, the error model and the document operations. Each
-generated struct type has `MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`. The facade
-and builder operations of the contract have no implementation yet.
+generated struct type has `MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`. The builder
+operations of the contract have no implementation yet.
 
 | Identifier | Kind | Contract requirements (from `openspec/traceability.json`) |
 |---|---|---|
@@ -25,6 +25,10 @@ and builder operations of the contract have no implementation yet.
 | `ElementResult` | struct `Valid`, `Failures`, `Incomplete`, `Limit` | ELV-001 |
 | `Serialize` | function `(doc OscalDocument, opts ...SerializeOption) ([]byte, error)` | SER-003, SER-004 |
 | `SerializeOption`, `Compact` | option type and constructor | SER-003 |
+| `Facade` | struct with the methods `Wrapper`, `Body`, `Metadata`, `OSCALVersion`, `UUID` and `AssessmentPeriod` | FAC-001, FAC-002, FAC-004 to FAC-007, ERR-007, PRS-008 |
+| `DocumentBody` | sealed interface, implemented by the eight body types | FAC-002 |
+| `NewFacade` | function `(doc OscalDocument) (*Facade, error)` | FAC-001 |
+| `ParseFacade`, `ParseFacadeString`, `ParseFacadeFile` | functions `(...) (*Facade, error)` | FAC-003 |
 | Generated types and enum constants | from `models_gen.go` | not in the record ([SRF-001] scenario SRF-001.03) |
 
 Rules for callers:
