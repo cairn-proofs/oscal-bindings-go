@@ -1,29 +1,12 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# The binding has no operation for the assessment period, the builders or the facade yet. Each case of
-# assessment-period, build-hash, build-resource, build-rlink and facade is listed.
+# The binding has no builder operation yet. Each case of build-hash, build-resource and build-rlink is listed.
 # The issue for each of these operations removes its ids.
 # The binding has no operation to resolve a reference or a profile, or to check remote constraints. Each case of
 # resolve-import, resolve-link, resolve-document-link, resolve-profile and check-remote-constraints is listed, except
 # the cases with "yaml": true, which the runner skips. The issues for reference resolution, profile resolution and
 # remote constraints remove these ids.
-assessment-period/catalog
-assessment-period/mixed-offsets
-assessment-period/equal-instant
-assessment-period/seventh-fraction-digit
-assessment-period/timing-kinds
-assessment-period/at-frequency-only
-assessment-period/on-date
-facade/catalog
-facade/profile
-facade/component-definition
-facade/system-security-plan
-facade/assessment-plan
-facade/assessment-results
-facade/plan-of-action-and-milestones
-facade/mapping-collection
-facade/missing-file
 build-resource/key
 build-resource/key-with-title
 build-resource/non-ascii-key

@@ -39,6 +39,11 @@
 //  5. [ValidateElement] checks the JSON bytes of one element against an element type, and returns an [ElementResult].
 //     [ElementTypes] lists the 244 element-type names. A location in the result starts with $[0], because the
 //     element is the one item of an array.
+//  6. [Facade] gives one set of accessors over the eight document types. [NewFacade] wraps a document, and
+//     [ParseFacade], [ParseFacadeString] and [ParseFacadeFile] read a document and wrap it. A facade gives the wrapper,
+//     the [DocumentBody], the [Metadata], the OSCAL version and the uuid. Its method AssessmentPeriod gives the start
+//     and the end of the assessment period of an Assessment Plan or of Assessment Results, and a nil value for an
+//     empty bound.
 //
 // The parse path checks a document that conforms to the schema against the constraint manifest. A document that fails a
 // constraint is a parse error with one entry for each failure. [Valid] returns false for it. The parse path uses the

@@ -103,7 +103,9 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    `ElementResult`, in `oscal/v1/element.go`. Each generated struct type has `MarshalJSON`. Each of the eight
    document wrappers has `UnmarshalJSON`. The file `oscal/v1/codec.go` holds the runtime of the JSON codec:
    the writer, the node readers and the parse path. The generated file holds the encoders and the decoders.
-   The package has no public facade or builder operation yet.
+   The facade operations are `Facade`, `DocumentBody`, `NewFacade`, `ParseFacade`, `ParseFacadeString` and
+   `ParseFacadeFile`, and the method `AssessmentPeriod`, in `oscal/v1/facade.go`. The package has no builder
+   operation yet.
 2. `internal/oscalerr` holds the error model. `oscal/v1/errors.go` exports it again as aliases, because an internal
    package cannot import `oscal/v1`.
 3. `internal/jsontree` is the JSON reader. It keeps the member order and the number text, and has the `json-depth`

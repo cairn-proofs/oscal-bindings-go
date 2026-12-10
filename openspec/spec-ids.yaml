@@ -17,6 +17,9 @@ prefixes:
   ERM:
     capability: error-values
     next: 4
+  FOP:
+    capability: facade-operations
+    next: 7
   IRX:
     capability: iregexp-mapping
     next: 6

@@ -80,6 +80,17 @@ for _, f := range res.Failures {
 }
 ```
 
+**Read the common fields of any document type.** `ParseFacade`, `ParseFacadeString` and `ParseFacadeFile` give a `Facade`, and `NewFacade` wraps a document that the caller already has. The facade gives the wrapper, the body, the metadata, the OSCAL version and the uuid with no type switch. `AssessmentPeriod` gives the start and the end of the period of an Assessment Plan or of Assessment Results. A bound is nil when it is empty. Any other document type gives an `ErrAccess` error.
+
+```go
+f, err := oscal.ParseFacadeFile("document.json")
+if err != nil {
+	return err
+}
+fmt.Println(f.UUID(), f.OSCALVersion(), f.Metadata().Title)
+start, end, err := f.AssessmentPeriod()
+```
+
 **Test an error** by its category. The test also holds for an error that the caller wraps with `%w`.
 
 ```go
@@ -99,7 +110,7 @@ The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse
 
 The [tracking issue](https://github.com/cairn-proofs/oscal-bindings-go/issues/1) lists the work. These operations of the contract have no public implementation yet:
 
-1. The document facade, the assessment period, and the back-matter builders.
+1. The back-matter builders.
 2. YAML, which the contract makes optional. It is deferred.
 
 ## OSCAL versions
