@@ -44,6 +44,8 @@
 //     the [DocumentBody], the [Metadata], the OSCAL version and the uuid. Its method AssessmentPeriod gives the start
 //     and the end of the assessment period of an Assessment Plan or of Assessment Results, and a nil value for an
 //     empty bound.
+//  7. [NewHash], [NewRlink] and [NewResource] build and check a hash, an rlink and a resource. Each takes options,
+//     such as [WithAlgorithm], [WithMediaType], [WithHashes] and [WithKey]. Invalid input gives [ErrBuilder].
 //
 // The parse path checks a document that conforms to the schema against the constraint manifest. A document that fails a
 // constraint is a parse error with one entry for each failure. [Valid] returns false for it. The parse path uses the

@@ -56,24 +56,32 @@ func ElementTypes() []string { return slices.Clone(schemacheck.ElementTypes()) }
 // describes the three limits. Because of that, a caller that passes untrusted data should bound len(data) first: a few
 // hundred thousand unknown members take seconds and one failure each in memory (issue #34).
 func ValidateElement(elementType string, data []byte) (ElementResult, error) {
+	_, result, err := validateElement(elementType, data)
+	return result, err
+}
+
+// validateElement is the shared check of [ValidateElement] and the builders of back-matter elements. It returns the
+// parsed tree of data, so that a builder can decode the value that the check accepted. An invalid element is a result,
+// not an error.
+func validateElement(elementType string, data []byte) (jsontree.Value, ElementResult, error) {
 	kind, item, ok := schemacheck.ElementInfo(elementType)
 	if !ok {
-		return ElementResult{}, oscalerr.NewUnknownElementType(elementType)
+		return nil, ElementResult{}, oscalerr.NewUnknownElementType(elementType)
 	}
 	tree, err := jsontree.Parse(data)
 	if err != nil {
 		var perr *oscalerr.Error
 		if errors.As(err, &perr) && perr.Limit == jsontree.DepthLimit {
-			return ElementResult{}, oscalerr.NewLimitExceeded(jsontree.DepthLimit)
+			return nil, ElementResult{}, oscalerr.NewLimitExceeded(jsontree.DepthLimit)
 		}
-		return ElementResult{}, err
+		return nil, ElementResult{}, err
 	}
 	failures, err := schemacheck.CheckElement(elementType, tree)
 	if err != nil {
-		return ElementResult{}, err
+		return nil, ElementResult{}, err
 	}
 	if len(failures) > 0 {
-		return ElementResult{Failures: failures}, nil
+		return tree, ElementResult{Failures: failures}, nil
 	}
 	var res constraint.Result
 	switch list, isList := tree.(jsontree.Array); {
@@ -85,15 +93,15 @@ func ValidateElement(elementType string, data []byte) (ElementResult, error) {
 		res, err = constraint.CheckElement(constraintEvaluator, elementType, tree)
 	}
 	if errors.Is(err, constraint.ErrWorkLimit) {
-		return ElementResult{}, oscalerr.NewLimitExceeded(constraint.WorkLimitName)
+		return nil, ElementResult{}, oscalerr.NewLimitExceeded(constraint.WorkLimitName)
 	}
 	if err != nil {
-		return ElementResult{}, err
+		return nil, ElementResult{}, err
 	}
 	out := ElementResult{Failures: entriesOf(res.Failures), Incomplete: res.Incomplete}
 	if res.Incomplete {
 		out.Limit = constraint.FailureLimitName
 	}
 	out.Valid = len(out.Failures) == 0 && !out.Incomplete
-	return out, nil
+	return tree, out, nil
 }

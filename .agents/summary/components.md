@@ -18,12 +18,18 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
 6. `parse.go`: `Parse`, `ParseString`, `ParseFile` and `Valid` [OPS-001], [OPS-002], [OPS-004]. `typed.go`: the
    generic `parseTyped` and the eight typed parsers [OPS-003]. `serialize.go`: `Serialize`, `SerializeOption` and
    `Compact` [OPS-005].
-7. `element.go`: `ElementResult`, `ElementTypes` and `ValidateElement` [EOP-001] to [EOP-005]. `ValidateElement` checks
-   the type, reads the bytes, runs `schemacheck.CheckElement`, and runs the constraint check of the element with
-   `constraintEvaluator` of `codec.go`, so one test replacement covers the parse path and the element path.
+7. `element.go`: `ElementResult`, `ElementTypes` and `ValidateElement` [EOP-001] to [EOP-005]. The unexported
+   `validateElement` checks the type, reads the bytes, runs `schemacheck.CheckElement`, and runs the constraint check
+   of the element with `constraintEvaluator` of `codec.go`. `ValidateElement` calls it and drops the tree. The
+   builders call it and decode the tree that the check accepted. One test replacement covers the parse path, the
+   element path and the builder path.
 8. `facade.go`: `Facade`, `DocumentBody`, `NewFacade`, the three facade parsers and `AssessmentPeriod` [FOP-001] to
    [FOP-006]. `AssessmentPeriod` compares two datetimes by instant, and then by the fraction digits as text.
-9. Tests:
+9. `backmatter.go`: `NewHash`, `NewRlink`, `NewResource`, their option types and option constructors [BMB-001] to
+   [BMB-005]. The builders encode the result, run the shared element check and decode the accepted tree. Thus the
+   result shares no memory with the arguments. `internal/uuid` gives the resource identifiers. Invalid input gives
+   an error in the category `ErrBuilder` [ERR-013].
+10. Tests:
    1. `conformance_test.go`: the adapter and `TestConformance`.
    2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
       the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of
@@ -35,6 +41,8 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
       `FuzzParseDocument`.
    7. `parse_test.go`, `typed_test.go`, `serialize_test.go`: the scenarios of `document-operations`, and the tests
       over the corpus.
+   8. `backmatter_test.go`: the scenarios of `builder-operations`, including the replacement of the constraint
+      evaluator for the work limit.
 
 ## internal/oscalerr
 
@@ -44,6 +52,16 @@ The error model of the contract. Spec: `openspec/specs/error-values`.
 2. `new.go`: one constructor for each situation, such as `NewParseError`, `NewValidationError`, `NewParseLimitError`
    and `NewNotFound`. Constructors panic on a broken rule (an empty location, a validation error with no entries,
    a limit error with 1 to 99 entries [PRS-012]). A panic marks a binding bug, not bad input.
+
+## internal/uuid
+
+Makes UUID versions 4 and 5 of RFC 9562. It has no reference to `oscal/v1`, and it is not the standard library
+`uuid` package of Go 1.27.
+
+1. `uuid.go`: `UUID`, `String`, `V5` and `V4`. `V5` hashes the namespace bytes and then the name bytes with SHA-1.
+   `V4` reads random bytes. The builders use the package for resource identifiers [BMB-003], [BMB-004].
+2. `uuid_test.go`: the RFC 9562 vector, the resource-key vectors and the version and variant checks of 1,000 random
+   identifiers.
 
 ## internal/jsontree
 
