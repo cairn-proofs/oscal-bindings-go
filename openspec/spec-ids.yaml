@@ -5,6 +5,9 @@
 
 # One entry for each capability in openspec/specs/: prefix -> { capability, next }.
 prefixes:
+  APR:
+    capability: api-reference
+    next: 5
   CEV:
     capability: constraint-evaluation
     next: 13

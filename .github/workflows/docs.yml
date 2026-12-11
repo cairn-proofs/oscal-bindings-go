@@ -1,0 +1,61 @@
+name: docs
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  DOC2GO_VERSION: v0.12.2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the Go version of mise.toml
+        id: go
+        run: echo "version=$(sed -n 's/^go = "\(.*\)"$/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+      - name: Compute the source label
+        id: label
+        run: echo "text=main branch, commit ${GITHUB_SHA::7}, not a release" >> "$GITHUB_OUTPUT"
+      - run: go build ./oscal/v1
+      - name: Build the API reference
+        env:
+          LABEL: ${{ steps.label.outputs.text }}
+        run: |
+          go run "go.abhg.dev/doc2go@${DOC2GO_VERSION}" \
+            -out _site \
+            -home github.com/cairn-proofs/oscal-bindings-go/oscal/v1 \
+            -pagefind=false \
+            -pkg-version "$LABEL" \
+            ./oscal/v1
+      - name: Check the API reference
+        env:
+          LABEL: ${{ steps.label.outputs.text }}
+        run: sh .github/scripts/check-api-reference.sh _site "$LABEL"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

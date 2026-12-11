@@ -93,6 +93,22 @@ The first run of a command that needs the archive needs network access to GitHub
    once, checks by its sha256 and keeps in the user cache directory. `docs/performance.md` holds the numbers and the options
    (`-json`, `-baseline`, `-quick`). Timing is not a test. A pull request that changes a number updates
    `docs/performance.md`.
+10. Build and check the API reference of `oscal/v1`. Run these commands from the root of the repository:
+
+    ```sh
+    export DOC2GO_VERSION=v0.12.2
+    export LABEL='local build, not a release'
+    go run "go.abhg.dev/doc2go@${DOC2GO_VERSION}" \
+      -out _site \
+      -home github.com/cairn-proofs/oscal-bindings-go/oscal/v1 \
+      -pagefind=false \
+      -pkg-version "$LABEL" \
+      ./oscal/v1
+    sh .github/scripts/check-api-reference.sh _site "$LABEL"
+    ```
+
+    The output is in `_site/`, and `.gitignore` excludes it. The value of `DOC2GO_VERSION` is the
+    value in `.github/workflows/docs.yml`. Keep the two values equal.
 
 Commit `oscal/v1/models_gen.go` together with each change to the pin or the generator.
 Two Go releases can format code in different ways. Run the generator with the Go release of `mise.toml`.

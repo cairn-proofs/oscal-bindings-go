@@ -3,3 +3,6 @@
 *.test
 *.out
 *.exe
+
+# API reference
+/_site/
