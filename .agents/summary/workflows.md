@@ -143,8 +143,10 @@ flowchart LR
 
 The archive commit also updates `openspec/spec-ids.yaml` (`next`, new prefixes, retired ids).
 
-## CI (.github/workflows/build.yml)
+## CI (.github/workflows/)
 
-1. Job `test`: `go vet ./...` and `go test ./...` on Go 1.26 and 1.27, with the archive cache.
-2. Job `generated`: reads the Go version from `mise.toml` and runs `go run ./internal/cmd/gen -check`.
+1. Job `test` of `build.yml`: `go vet ./...` and `go test ./...` on Go 1.26 and 1.27, with the archive cache.
+2. Job `generated` of `build.yml`: reads the Go version from `mise.toml` and runs `go run ./internal/cmd/gen -check`.
 3. CI does not run `openspec validate` or the binding checker. The pre-commit hook runs them.
+4. Workflow `docs.yml`: on each push to `main`, it builds the API reference of `oscal/v1`, checks its label
+   and links, and publishes it on GitHub Pages. It does not run on pull requests.

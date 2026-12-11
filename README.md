@@ -121,6 +121,9 @@ The import path ends in `v1`, the OSCAL major version. Types for a later OSCAL m
 
 ## Documentation
 
+- [API reference](https://cairn-proofs.github.io/oscal-bindings-go/): the godoc of oscal/v1 on
+  the main branch. It is not the reference of a release, and it can differ from the release that
+  you use.
 - [Resource limits](docs/limits.md): the limits of the binding.
 - [Regular expressions](docs/regex.md): how the patterns of the OSCAL JSON Schema map to the regular expression engine of Go.
 - [DEVELOPING.md](DEVELOPING.md): the tools, the spec pin, the commands, and how to move the pin.
