@@ -114,13 +114,144 @@ func (adapter) ValidateElement(text, elementType string) (bool, []oscalerr.Failu
 
 func (adapter) ElementTypes() ([]string, error) { return oscal.ElementTypes(), nil }
 
-func (adapter) BuildResource(json.RawMessage) ([]byte, error) {
-	return nil, conformance.ErrNotImplemented
+// buildHashArgument is the JSON form of a hash in the arguments of a builder case.
+type buildHashArgument struct {
+	Algorithm string `json:"algorithm"`
+	Value     string `json:"value"`
 }
 
-func (adapter) BuildHash(json.RawMessage) ([]byte, error) { return nil, conformance.ErrNotImplemented }
+func (a buildHashArgument) hash() oscal.Hash {
+	return oscal.Hash{Algorithm: oscal.HashAlgorithm(a.Algorithm), Value: a.Value}
+}
 
-func (adapter) BuildRlink(json.RawMessage) ([]byte, error) { return nil, conformance.ErrNotImplemented }
+// buildRlinkArgument is the JSON form of an rlink in the arguments of a builder case.
+type buildRlinkArgument struct {
+	Href      string               `json:"href"`
+	MediaType *string              `json:"media-type"`
+	Hashes    *[]buildHashArgument `json:"hashes"`
+}
+
+func (a buildRlinkArgument) rlink() oscal.BackMatterResourceRlink {
+	rlink := oscal.BackMatterResourceRlink{Href: a.Href, MediaType: a.MediaType}
+	if a.Hashes != nil {
+		rlink.Hashes = make([]oscal.Hash, len(*a.Hashes))
+		for i, item := range *a.Hashes {
+			rlink.Hashes[i] = item.hash()
+		}
+	}
+	return rlink
+}
+
+// buildDocumentIDArgument is the JSON form of a document identifier in the arguments of a builder case.
+type buildDocumentIDArgument struct {
+	Scheme     *string `json:"scheme"`
+	Identifier string  `json:"identifier"`
+}
+
+func (a buildDocumentIDArgument) documentID() oscal.DocumentId {
+	id := oscal.DocumentId{Identifier: a.Identifier}
+	if a.Scheme != nil {
+		scheme := oscal.DocumentIdScheme(*a.Scheme)
+		id.Scheme = &scheme
+	}
+	return id
+}
+
+// BuildResource decodes the arguments into local structs and calls NewResource. Each optional member is a pointer,
+// so an option is given only when the case has that member.
+func (adapter) BuildResource(arguments json.RawMessage) ([]byte, error) {
+	var args struct {
+		Key         *string                    `json:"key"`
+		Identifier  *string                    `json:"identifier"`
+		Title       *string                    `json:"title"`
+		Description *string                    `json:"description"`
+		Rlinks      *[]buildRlinkArgument      `json:"rlinks"`
+		DocumentIDs *[]buildDocumentIDArgument `json:"document-ids"`
+	}
+	if err := json.Unmarshal(arguments, &args); err != nil {
+		return nil, err
+	}
+	var opts []oscal.ResourceOption
+	if args.Title != nil {
+		opts = append(opts, oscal.WithTitle(*args.Title))
+	}
+	if args.Description != nil {
+		opts = append(opts, oscal.WithDescription(*args.Description))
+	}
+	if args.Rlinks != nil {
+		rlinks := make([]oscal.BackMatterResourceRlink, len(*args.Rlinks))
+		for i, item := range *args.Rlinks {
+			rlinks[i] = item.rlink()
+		}
+		opts = append(opts, oscal.WithRlinks(rlinks...))
+	}
+	if args.Identifier != nil {
+		opts = append(opts, oscal.WithIdentifier(*args.Identifier))
+	}
+	if args.Key != nil {
+		opts = append(opts, oscal.WithKey(*args.Key))
+	}
+	if args.DocumentIDs != nil {
+		ids := make([]oscal.DocumentId, len(*args.DocumentIDs))
+		for i, item := range *args.DocumentIDs {
+			ids[i] = item.documentID()
+		}
+		opts = append(opts, oscal.WithDocumentIDs(ids...))
+	}
+	resource, err := oscal.NewResource(opts...)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(resource)
+}
+
+// BuildHash decodes the arguments into a local struct and calls NewHash.
+func (adapter) BuildHash(arguments json.RawMessage) ([]byte, error) {
+	var args struct {
+		Value     string  `json:"value"`
+		Algorithm *string `json:"algorithm"`
+	}
+	if err := json.Unmarshal(arguments, &args); err != nil {
+		return nil, err
+	}
+	var opts []oscal.HashOption
+	if args.Algorithm != nil {
+		opts = append(opts, oscal.WithAlgorithm(oscal.HashAlgorithm(*args.Algorithm)))
+	}
+	hash, err := oscal.NewHash(args.Value, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(hash)
+}
+
+// BuildRlink decodes the arguments into a local struct and calls NewRlink.
+func (adapter) BuildRlink(arguments json.RawMessage) ([]byte, error) {
+	var args struct {
+		Href      string               `json:"href"`
+		MediaType *string              `json:"media-type"`
+		Hashes    *[]buildHashArgument `json:"hashes"`
+	}
+	if err := json.Unmarshal(arguments, &args); err != nil {
+		return nil, err
+	}
+	var opts []oscal.RlinkOption
+	if args.MediaType != nil {
+		opts = append(opts, oscal.WithMediaType(*args.MediaType))
+	}
+	if args.Hashes != nil {
+		hashes := make([]oscal.Hash, len(*args.Hashes))
+		for i, item := range *args.Hashes {
+			hashes[i] = item.hash()
+		}
+		opts = append(opts, oscal.WithHashes(hashes...))
+	}
+	rlink, err := oscal.NewRlink(args.Href, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(rlink)
+}
 
 // Facade builds the facade as the input form states: ParseFacadeFile for the form path, ParseFacade for the form bytes,
 // and ParseString with NewFacade for no form. It returns the JSON of the wrapper, of the body and of the metadata, which

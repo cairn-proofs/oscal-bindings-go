@@ -105,8 +105,9 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    document wrappers has `UnmarshalJSON`. The file `oscal/v1/codec.go` holds the runtime of the JSON codec:
    the writer, the node readers and the parse path. The generated file holds the encoders and the decoders.
    The facade operations are `Facade`, `DocumentBody`, `NewFacade`, `ParseFacade`, `ParseFacadeString` and
-   `ParseFacadeFile`, and the method `AssessmentPeriod`, in `oscal/v1/facade.go`. The package has no builder
-   operation yet.
+   `ParseFacadeFile`, and the method `AssessmentPeriod`, in `oscal/v1/facade.go`. The builder operations are
+   `NewHash`, `NewRlink` and `NewResource`, with their option types and the `With*` options, in
+   `oscal/v1/backmatter.go`.
 2. `internal/oscalerr` holds the error model. `oscal/v1/errors.go` exports it again as aliases, because an internal
    package cannot import `oscal/v1`.
 3. `internal/jsontree` is the JSON reader. It keeps the member order and the number text, and has the `json-depth`
@@ -140,6 +141,8 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
     `openspec/specs/constraint-evaluation` (prefix `CEV`).
 13. `internal/cmd/bench` measures the parse, the validity check and the serialization for time and memory, on the
     corpus documents and on the pinned NIST SP 800-53 rev5 catalog. `docs/performance.md` holds the numbers.
+14. `internal/uuid` makes UUID versions 4 and 5 of RFC 9562. It has no reference to `oscal/v1`. The builders use it
+    for resource identifiers.
 
 ### Gotchas
 

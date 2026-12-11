@@ -167,3 +167,35 @@ func ExampleCompact() {
 	fmt.Println(string(out))
 	// Output: {"catalog":{"uuid":"11111111-1111-4111-8111-111111111111","metadata":{"title":"T","last-modified":"2024-01-02T03:04:05Z","version":"1","oscal-version":"1.2.3"}}}
 }
+
+// Build a resource from a key, a title and an rlink with a hash. The key gives the same identifier on each call.
+func ExampleNewResource() {
+	hash, err := oscal.NewHash("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	rlink, err := oscal.NewRlink("https://example.org/policies/access-control.pdf",
+		oscal.WithMediaType("application/pdf"), oscal.WithHashes(hash))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	resource, err := oscal.NewResource(
+		oscal.WithKey("https://example.org/policies/access-control"),
+		oscal.WithTitle("Access Control Policy"),
+		oscal.WithRlinks(rlink))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(*resource.Title)
+	fmt.Println(resource.Uuid)
+	fmt.Println(resource.Rlinks[0].Href)
+	fmt.Println(resource.Rlinks[0].Hashes[0].Algorithm)
+	// Output:
+	// Access Control Policy
+	// 51beb3e9-30bb-535f-ba49-e68d4661aaa9
+	// https://example.org/policies/access-control.pdf
+	// SHA-256
+}

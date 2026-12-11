@@ -11,12 +11,12 @@
    a copy of the archive.
 4. State: early. The public package `oscal/v1` has the generated model types, the error model and the document
    operations: `Parse`, `ParseString`, `ParseFile`, the eight typed parsers, `Valid`, `Serialize`, `ElementTypes`,
-   `ValidateElement`, and the facade operations `NewFacade`, `ParseFacade`, `ParseFacadeString` and `ParseFacadeFile`.
-   The generated
-   types read and write OSCAL JSON through `encoding/json`: `MarshalJSON` on each struct type and `UnmarshalJSON` on
-   the eight document wrappers. The parse path checks the constraint manifest after the schema check. The builder
-   operations have no implementation yet. The conformance run lists each case that this
-   missing parts fail in `oscal/v1/testdata/conformance-expected-failures.txt`.
+   `ValidateElement`, the builders `NewHash`, `NewRlink` and `NewResource`, and the facade operations `NewFacade`,
+   `ParseFacade`, `ParseFacadeString` and `ParseFacadeFile`. The generated types read and write OSCAL JSON through
+   `encoding/json`: `MarshalJSON` on each struct type and `UnmarshalJSON` on the eight document wrappers. The parse
+   path checks the constraint manifest after the schema check. Each builder checks its result with the schema and the
+   element constraints. The conformance run lists each case of an unimplemented operation in
+   `oscal/v1/testdata/conformance-expected-failures.txt`.
 
 ## Languages and formats
 
@@ -50,6 +50,7 @@ graph TD
     internal --> schemacheck[schemacheck<br/>schema check, failure entries]
     internal --> constraint[constraint<br/>constraint manifest evaluation]
     internal --> oscalerr[oscalerr<br/>error model]
+    internal --> uuid[uuid<br/>UUID versions 4 and 5]
     internal --> conformance[conformance<br/>corpus runner]
     internal --> specartifact[specartifact<br/>hash-checked archive access]
     internal --> specpin[specpin<br/>the one pin]

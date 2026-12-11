@@ -298,14 +298,112 @@
       "requirements": [
         "FAC-003"
       ]
+    },
+    {
+      "name": "NewHash",
+      "requirements": [
+        "BMB-001",
+        "BMB-005",
+        "ERR-013"
+      ]
+    },
+    {
+      "name": "HashOption",
+      "requirements": [
+        "BMB-001"
+      ]
+    },
+    {
+      "name": "WithAlgorithm",
+      "requirements": [
+        "BMB-001"
+      ]
+    },
+    {
+      "name": "NewRlink",
+      "requirements": [
+        "BMB-002",
+        "BMB-005",
+        "ERR-013",
+        "PRS-017"
+      ]
+    },
+    {
+      "name": "RlinkOption",
+      "requirements": [
+        "BMB-002"
+      ]
+    },
+    {
+      "name": "WithMediaType",
+      "requirements": [
+        "BMB-002"
+      ]
+    },
+    {
+      "name": "WithHashes",
+      "requirements": [
+        "BMB-002"
+      ]
+    },
+    {
+      "name": "NewResource",
+      "requirements": [
+        "BMB-003",
+        "BMB-004",
+        "BMB-005",
+        "ERR-013"
+      ]
+    },
+    {
+      "name": "ResourceOption",
+      "requirements": [
+        "BMB-003"
+      ]
+    },
+    {
+      "name": "WithTitle",
+      "requirements": [
+        "BMB-003"
+      ]
+    },
+    {
+      "name": "WithDescription",
+      "requirements": [
+        "BMB-003"
+      ]
+    },
+    {
+      "name": "WithRlinks",
+      "requirements": [
+        "BMB-003"
+      ]
+    },
+    {
+      "name": "WithIdentifier",
+      "requirements": [
+        "BMB-003"
+      ]
+    },
+    {
+      "name": "WithDocumentIDs",
+      "requirements": [
+        "BMB-003"
+      ]
+    },
+    {
+      "name": "WithKey",
+      "requirements": [
+        "BMB-004"
+      ]
     }
   ],
   "requirements": {
-    "BMB-001": "not-implemented",
-    "BMB-002": "not-implemented",
-    "BMB-003": "not-implemented",
-    "BMB-004": "not-implemented",
-    "BMB-005": "not-implemented",
+    "BMB-001": "implemented",
+    "BMB-002": "implemented",
+    "BMB-003": "implemented",
+    "BMB-004": "implemented",
+    "BMB-005": "implemented",
     "CNS-006": "implemented",
     "CNS-007": "implemented",
     "CNS-008": "implemented",
@@ -483,5 +581,5 @@
     "YML-009": "not-implemented",
     "YML-010": "not-implemented"
   },
-  "badge": "0.11.0+oscal.1.2.3 | 47% implemented"
+  "badge": "0.11.0+oscal.1.2.3 | 50% implemented"
 }

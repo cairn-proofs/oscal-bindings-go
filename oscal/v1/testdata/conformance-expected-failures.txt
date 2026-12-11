@@ -1,29 +1,10 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# The binding has no builder operation yet. Each case of build-hash, build-resource and build-rlink is listed.
-# The issue for each of these operations removes its ids.
 # The binding has no operation to resolve a reference or a profile, or to check remote constraints. Each case of
 # resolve-import, resolve-link, resolve-document-link, resolve-profile and check-remote-constraints is listed, except
 # the cases with "yaml": true, which the runner skips. The issues for reference resolution, profile resolution and
 # remote constraints remove these ids.
-build-resource/key
-build-resource/key-with-title
-build-resource/non-ascii-key
-build-resource/key-and-identifier
-build-resource/empty-key
-build-hash/default-algorithm
-build-hash/algorithm-string
-build-hash/off-list-algorithm
-build-hash/invalid-algorithm
-build-hash/wrong-length
-build-resource/duplicate-rlink-href
-build-rlink/reference-only
-build-rlink/media-type-and-hashes
-build-rlink/href-space
-build-resource/generated-identifier
-build-resource/omitted-inputs
-build-resource/invalid-document-id
 resolve-import/nist-rev5-low-baseline
 resolve-import/ssp-resource-with-zip-rlink
 resolve-import/ap-xml-target

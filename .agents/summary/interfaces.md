@@ -2,9 +2,9 @@
 
 ## Public API of oscal/v1
 
-The public API today is the model types, the OSCAL release, the error model and the document operations. Each
-generated struct type has `MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`. The builder
-operations of the contract have no implementation yet.
+The public API today is the model types, the OSCAL release, the error model, the document operations and the
+back-matter builders. Each generated struct type has `MarshalJSON`, and each of the eight document wrappers has
+`UnmarshalJSON`.
 
 | Identifier | Kind | Contract requirements (from `openspec/traceability.json`) |
 |---|---|---|
@@ -23,6 +23,13 @@ operations of the contract have no implementation yet.
 | `ElementTypes` | function `() []string` | ELV-002 |
 | `ValidateElement` | function `(elementType string, data []byte) (ElementResult, error)` | ELV-001, ELV-003 to ELV-006, CNS-007, CNS-018, CNS-023, CNS-024, ERR-008, ERR-011, PRS-009 |
 | `ElementResult` | struct `Valid`, `Failures`, `Incomplete`, `Limit` | ELV-001 |
+| `NewHash` | function `(value string, opts ...HashOption) (Hash, error)` | BMB-001, BMB-005, ERR-013 |
+| `HashOption`, `WithAlgorithm` | option type and constructor | BMB-001 |
+| `NewRlink` | function `(href string, opts ...RlinkOption) (BackMatterResourceRlink, error)` | BMB-002, BMB-005, ERR-013, PRS-017 |
+| `RlinkOption`, `WithMediaType`, `WithHashes` | option type and constructors | BMB-002 |
+| `NewResource` | function `(opts ...ResourceOption) (BackMatterResource, error)` | BMB-003, BMB-004, BMB-005, ERR-013 |
+| `ResourceOption`, `WithTitle`, `WithDescription`, `WithRlinks`, `WithIdentifier`, `WithDocumentIDs` | option type and constructors | BMB-003 |
+| `WithKey` | option constructor | BMB-004 |
 | `Serialize` | function `(doc OscalDocument, opts ...SerializeOption) ([]byte, error)` | SER-003, SER-004 |
 | `SerializeOption`, `Compact` | option type and constructor | SER-003 |
 | `Facade` | struct with the methods `Wrapper`, `Body`, `Metadata`, `OSCALVersion`, `UUID` and `AssessmentPeriod` | FAC-001, FAC-002, FAC-004 to FAC-007, ERR-007, PRS-008 |
@@ -49,6 +56,9 @@ Rules for callers:
    error for an unknown type (`ErrUnknownElementType`), for bytes that are not JSON (`ErrParse`), and for the limits
    `json-depth` and `constraint-work` (`ErrLimitExceeded`). The limit `constraint-failures` gives a result with
    `Incomplete` true.
+9. `NewHash`, `NewRlink` and `NewResource` return their zero value for invalid input, and an error in the category
+   `ErrBuilder` with no entry. The limit `constraint-work` gives `ErrLimitExceeded` instead. `WithKey` derives a UUID
+   version 5. With no identifier and no key, `NewResource` generates a UUID version 4.
 
 Each new exported identifier of `oscal/v1` needs an entry in `openspec/traceability.json`. `TestTraceabilityRecord`
 fails otherwise. The test also fails for an entry that cites a requirement whose status is not `implemented`. The JSON

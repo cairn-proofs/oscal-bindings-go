@@ -79,6 +79,31 @@ for _, f := range res.Failures {
 }
 ```
 
+**Build back-matter values.** `NewHash` builds a checked hash and uses SHA-256 by default. `NewRlink` builds a checked
+rlink. `NewResource` builds a checked resource and generates a UUID version 4 when the caller gives no identifier or
+key. `WithKey` gives a resource a stable UUID version 5. Each builder takes functional options. Invalid input gives an
+error in the category `ErrBuilder`.
+
+```go
+hash, err := oscal.NewHash("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
+if err != nil {
+	return err
+}
+rlink, err := oscal.NewRlink("https://example.org/policy.pdf",
+	oscal.WithMediaType("application/pdf"), oscal.WithHashes(hash))
+if err != nil {
+	return err
+}
+resource, err := oscal.NewResource(
+	oscal.WithKey("https://example.org/policies/access-control"),
+	oscal.WithTitle("Access Control Policy"),
+	oscal.WithRlinks(rlink))
+if err != nil {
+	return err
+}
+fmt.Println(resource.Uuid)
+```
+
 **Read the common fields of any document type.** `ParseFacade`, `ParseFacadeString` and `ParseFacadeFile` give a `Facade`, and `NewFacade` wraps a document that the caller already has. The facade gives the wrapper, the body, the metadata, the OSCAL version and the uuid with no type switch. `AssessmentPeriod` gives the start and the end of the period of an Assessment Plan or of Assessment Results. A bound is nil when it is empty. Any other document type gives an `ErrAccess` error.
 
 ```go
@@ -109,8 +134,7 @@ The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse
 
 The [tracking issue](https://github.com/cairn-proofs/oscal-bindings-go/issues/1) lists the work. These operations of the contract have no public implementation yet:
 
-1. The back-matter builders.
-2. YAML, which the contract makes optional. It is deferred.
+1. YAML, which the contract makes optional. It is deferred.
 
 ## OSCAL versions
 

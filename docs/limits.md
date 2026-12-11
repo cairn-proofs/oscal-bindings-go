@@ -39,9 +39,9 @@ Each entry gives four facts:
    the work passes the limit, the evaluation stops and gives no failure. The limit grows with the
    document, because a normal catalog uses about 300 units for each node. A deep document that
    nests controls costs more units for each node, and the limit stops it.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid`, `ValidateElement`
-   and the `UnmarshalJSON` method of each document wrapper. Each of these runs the constraint
-   evaluation after the schema check. The parse error carries no entry. `Valid` returns false.
+4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid`, `ValidateElement`, `NewHash`,
+   `NewRlink`, `NewResource` and the `UnmarshalJSON` method of each document wrapper. Each of these runs the
+   constraint evaluation after the schema check. The parse error carries no entry. `Valid` returns false.
 
    For `ValidateElement`, the tree is the array that holds only the element, so the limit is 2000
    times the number of nodes of that array, and the array counts as one node. An element of a
@@ -49,6 +49,10 @@ Each entry gives four facts:
    array and gets its own budget of 2000 units for each node. When the work passes the limit,
    `ValidateElement` gives an error in the category `ErrLimitExceeded` with the limit property
    `constraint-work`. It returns no result and no failure.
+
+   For `NewHash`, `NewRlink` and `NewResource`, the tree is the array that holds only the result. When the work passes
+   the limit, the builder gives an error in the category `ErrLimitExceeded` with the limit property
+   `constraint-work`. It returns its zero value. The error is not a builder error.
 
 ## constraint-failures
 
@@ -61,12 +65,15 @@ Each entry gives four facts:
    measure is the number of failures of the constraints in the result. For a list, the limit counts
    the failures of all items together: an item has the budget that the earlier items leave, and the
    result is incomplete when an item has more failures than its budget.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `ValidateElement` and the
-   `UnmarshalJSON` method of each document wrapper. `Valid` returns false for the document and
+4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `ValidateElement`, `NewHash`, `NewRlink`,
+   `NewResource` and the `UnmarshalJSON` method of each document wrapper. `Valid` returns false for the document and
    reports no entry.
 
    `ValidateElement` gives no error for this limit. It gives a result with the first 1000 failures
    in the order of their locations, `Incomplete` true and `Limit` set to `constraint-failures`.
+
+   For `NewHash`, `NewRlink` and `NewResource`, the limit stops the check of the result. The builder gives an error in
+   the category `ErrBuilder` with no entry and no limit property ([BOP-007]).
 
 ## Input size
 
@@ -107,4 +114,5 @@ They exist in the current code, and issue [#34] tracks them:
    check in the result of `ValidateElement` have no limit either.
 
 [PRS-010.04]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-010-a-binding-can-limit-the-resources-that-a-parse-uses
+[BOP-007]: ../openspec/specs/builder-operations/spec.md#requirement-bop-007-the-limits-of-the-binding-apply-to-the-builders
 [#34]: https://github.com/cairn-proofs/oscal-bindings-go/issues/34

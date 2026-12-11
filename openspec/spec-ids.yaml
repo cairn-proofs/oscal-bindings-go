@@ -8,6 +8,9 @@ prefixes:
   APR:
     capability: api-reference
     next: 5
+  BOP:
+    capability: builder-operations
+    next: 8
   CEV:
     capability: constraint-evaluation
     next: 13
