@@ -10,6 +10,12 @@ import (
 // UUID is a 128-bit universally unique identifier.
 type UUID [16]byte
 
+// ResourceKeyNamespace is the UUID version 5 namespace of a back-matter resource key (BMB-004).
+var ResourceKeyNamespace = UUID{
+	0x39, 0x42, 0x25, 0x7f, 0xe1, 0xcf, 0x5e, 0x06,
+	0x9c, 0x6f, 0xee, 0xb9, 0x7e, 0xca, 0xbe, 0x77,
+}
+
 // String returns the lowercase text form xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.
 func (u UUID) String() string {
 	const digits = "0123456789abcdef"

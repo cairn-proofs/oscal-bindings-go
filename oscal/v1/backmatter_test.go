@@ -255,6 +255,16 @@ func TestRlinkEmptyHashes(t *testing.T) {
 	builderError(t, err)
 }
 
+// TestResourceEmptyNestedHashes tests BOP-006.09.
+func TestResourceEmptyNestedHashes(t *testing.T) {
+	rlink := BackMatterResourceRlink{Href: "https://example.org/a.pdf", Hashes: []Hash{}}
+	got, err := NewResource(WithRlinks(rlink))
+	if !reflect.DeepEqual(got, BackMatterResource{}) {
+		t.Errorf("NewResource gives %+v, want the zero value", got)
+	}
+	builderError(t, err)
+}
+
 // TestResourceEmptyDocumentIDs tests BOP-006.08.
 func TestResourceEmptyDocumentIDs(t *testing.T) {
 	got, err := NewResource(WithDocumentIDs())

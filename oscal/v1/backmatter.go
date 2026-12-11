@@ -1,7 +1,6 @@
 package oscal
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"unicode/utf8"
@@ -10,12 +9,6 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/uuid"
 )
-
-// resourceKeyNamespace is the UUID version 5 namespace of BMB-004.
-var resourceKeyNamespace = uuid.UUID{
-	0x39, 0x42, 0x25, 0x7f, 0xe1, 0xcf, 0x5e, 0x06,
-	0x9c, 0x6f, 0xee, 0xb9, 0x7e, 0xca, 0xbe, 0x77,
-}
 
 // HashOption changes the input of [NewHash]. Make an option with [WithAlgorithm]. A nil option has no effect. A later
 // option of one kind replaces an earlier option of that kind.
@@ -103,8 +96,6 @@ func WithIdentifier(identifier string) ResourceOption {
 // used as the caller gives it, with no change to its case, its white space or its Unicode form. It must not be empty,
 // must be valid UTF-8, and must not occur with [WithIdentifier]. Each of these faults gives an error in the category
 // [ErrBuilder].
-//
-// [Back-matter resource keys]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/docs/back-matter-keys.md
 func WithKey(key string) ResourceOption {
 	return func(in *resourceInput) { in.key = &key }
 }
@@ -122,7 +113,7 @@ func WithDocumentIDs(documentIDs ...DocumentId) ResourceOption {
 //
 // Invalid input gives an *[Error] in the category [ErrBuilder] with no entry and no limit property. The limit
 // constraint-work gives an *[Error] in the category [ErrLimitExceeded] with that limit property. An unexpected failure
-// of the shared element check is a defect and panics.
+// of the shared element check is returned as it is, the same error that [ValidateElement] returns.
 func NewHash(value string, opts ...HashOption) (Hash, error) {
 	var in hashInput
 	for _, opt := range opts {
@@ -147,7 +138,7 @@ func NewHash(value string, opts ...HashOption) (Hash, error) {
 //
 // Invalid input gives an *[Error] in the category [ErrBuilder] with no entry and no limit property. The limit
 // constraint-work gives an *[Error] in the category [ErrLimitExceeded] with that limit property. An unexpected failure
-// of the shared element check is a defect and panics.
+// of the shared element check is returned as it is, the same error that [ValidateElement] returns.
 func NewRlink(href string, opts ...RlinkOption) (BackMatterResourceRlink, error) {
 	var in rlinkInput
 	for _, opt := range opts {
@@ -174,7 +165,7 @@ func NewRlink(href string, opts ...RlinkOption) (BackMatterResourceRlink, error)
 //
 // Invalid input gives an *[Error] in the category [ErrBuilder] with no entry and no limit property. The limit
 // constraint-work gives an *[Error] in the category [ErrLimitExceeded] with that limit property. An unexpected failure
-// of the shared element check is a defect and panics.
+// of the shared element check is returned as it is, the same error that [ValidateElement] returns.
 func NewResource(opts ...ResourceOption) (BackMatterResource, error) {
 	var in resourceInput
 	for _, opt := range opts {
@@ -187,6 +178,11 @@ func NewResource(opts ...ResourceOption) (BackMatterResource, error) {
 	}
 	if in.documentIDSet && len(in.documentIDs) == 0 {
 		return BackMatterResource{}, oscalerr.NewBuilderError("the list document-ids has no item")
+	}
+	for i := range in.rlinks {
+		if in.rlinks[i].Hashes != nil && len(in.rlinks[i].Hashes) == 0 {
+			return BackMatterResource{}, oscalerr.NewBuilderError(fmt.Sprintf("the list hashes of rlink %d has no item", i))
+		}
 	}
 	if in.key != nil && in.identifier != nil {
 		return BackMatterResource{}, oscalerr.NewBuilderError("a resource takes a key or an identifier, not both")
@@ -201,7 +197,7 @@ func NewResource(opts ...ResourceOption) (BackMatterResource, error) {
 		if !utf8.ValidString(*in.key) {
 			return BackMatterResource{}, oscalerr.NewBuilderError("the key is not valid UTF-8")
 		}
-		identifier = uuid.V5(resourceKeyNamespace, []byte(*in.key)).String()
+		identifier = uuid.V5(uuid.ResourceKeyNamespace, []byte(*in.key)).String()
 	case in.identifier != nil:
 		identifier = *in.identifier
 	default:
@@ -233,17 +229,15 @@ func renderBuilderElement(elementType string, write func(*encoder)) ([]byte, err
 	return data, nil
 }
 
-// buildElement runs the shared element check and decodes the tree that it accepted. A limit error passes on unchanged.
-// Each other error of the check is a defect, because the builder makes the element type and the encoder makes valid
-// JSON. An invalid result gives a builder error with the first failure.
+// buildElement runs the shared element check and decodes the tree that it accepted. An error of the check passes on
+// unchanged, as it does for [ValidateElement]: a limit error, or an unexpected failure, which is a defect because the
+// builder makes the element type and the encoder makes valid JSON. An invalid result gives a builder error with the
+// first failure.
 func buildElement[T any](data []byte, elementType string, decode func(jsontree.Value) T) (T, error) {
 	tree, result, err := validateElement(elementType, data)
 	if err != nil {
 		var zero T
-		if errors.Is(err, ErrLimitExceeded) {
-			return zero, err
-		}
-		panic(fmt.Sprintf("oscal: the %s check of a builder failed: %v", elementType, err))
+		return zero, err
 	}
 	if !result.Valid {
 		var zero T

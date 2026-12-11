@@ -124,7 +124,7 @@ and an `*Error` in the category `ErrBuilder` ([ERR-013]). It has no entry and no
 Its message names the first failure. Input is invalid when:
 
 1. A string is not valid UTF-8.
-2. A list option has no item.
+2. A list has no item.
 3. The input breaks a rule of [BMB-003] or [BMB-004].
 4. `ValidateElement` finds a failure in the result, with the type `hash`,
    `back-matter-resource-rlink` or `back-matter-resource`.
@@ -154,6 +154,12 @@ Its message names the first failure. Input is invalid when:
 #### Scenario: BOP-006.08 An empty list of document identifiers
 
 - **WHEN** a caller calls `NewResource` with `WithDocumentIDs()` and no other option
+- **THEN** the result is the zero `BackMatterResource`, and the error has the category `ErrBuilder`
+
+#### Scenario: BOP-006.09 An empty list of hashes in a nested rlink
+
+- **WHEN** a caller calls `NewResource` with `WithRlinks` and an rlink whose `Hashes` is an empty list that
+  is not nil
 - **THEN** the result is the zero `BackMatterResource`, and the error has the category `ErrBuilder`
 
 #### Scenario: BOP-006.04 A key and an identifier

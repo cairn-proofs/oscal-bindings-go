@@ -2,8 +2,6 @@ package uuid
 
 import "testing"
 
-var resourceKeyNamespace = UUID{0x39, 0x42, 0x25, 0x7f, 0xe1, 0xcf, 0x5e, 0x06, 0x9c, 0x6f, 0xee, 0xb9, 0x7e, 0xca, 0xbe, 0x77}
-
 // TestV5RFC9562 checks the version 5 example of RFC 9562, Appendix A.4.
 func TestV5RFC9562(t *testing.T) {
 	dns := UUID{0x6b, 0xa7, 0xb8, 0x10, 0x9d, 0xad, 0x11, 0xd1, 0x80, 0xb4, 0x00, 0xc0, 0x4f, 0xd4, 0x30, 0xc8}
@@ -18,7 +16,7 @@ func TestV5ResourceKeys(t *testing.T) {
 		"https://example.org/policies/access-control": "51beb3e9-30bb-535f-ba49-e68d4661aaa9",
 		"https://example.org/policies/données":        "daa01937-2576-5dc8-9fb0-4da240946a5e",
 	} {
-		if got := V5(resourceKeyNamespace, []byte(key)).String(); got != want {
+		if got := V5(ResourceKeyNamespace, []byte(key)).String(); got != want {
 			t.Errorf("V5 for %q gives %s, want %s", key, got, want)
 		}
 	}
