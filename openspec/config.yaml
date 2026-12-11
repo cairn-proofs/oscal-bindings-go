@@ -89,6 +89,9 @@ rules:
 
 # Per-operation guidance (optional)
 operations:
+  apply:
+    guidance:
+      - Do not run the openspec archive operation, even if your task list includes it. Ask for guidance instead.
   archive:
     guidance:
       - >-
