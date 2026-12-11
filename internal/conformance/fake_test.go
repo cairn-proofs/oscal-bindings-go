@@ -12,17 +12,20 @@ import (
 
 // fakeAdapter calls the function of a method. A method with no function returns ErrNotImplemented.
 type fakeAdapter struct {
-	roundTrip        func(in Input, documentType string) ([]byte, bool, error)
-	parse            func(in Input) (bool, error)
-	parseTyped       func(text, documentType string) error
-	parseFile        func(path string) error
-	assessmentPeriod func(text string) (*string, *string, error)
-	validateElement  func(text, elementType string) (bool, []oscalerr.Failure, string, error)
-	elementTypes     func() ([]string, error)
-	buildResource    func(args json.RawMessage) ([]byte, error)
-	buildHash        func(args json.RawMessage) ([]byte, error)
-	buildRlink       func(args json.RawMessage) ([]byte, error)
-	facade           func(in Input) (FacadeResult, error)
+	roundTrip           func(in Input, documentType string) ([]byte, bool, error)
+	parse               func(in Input) (bool, error)
+	parseTyped          func(text, documentType string) error
+	parseFile           func(path string) error
+	assessmentPeriod    func(text string) (*string, *string, error)
+	validateElement     func(text, elementType string) (bool, []oscalerr.Failure, string, error)
+	elementTypes        func() ([]string, error)
+	buildResource       func(args json.RawMessage) ([]byte, error)
+	buildHash           func(args json.RawMessage) ([]byte, error)
+	buildRlink          func(args json.RawMessage) ([]byte, error)
+	facade              func(in Input) (FacadeResult, error)
+	resolveImport       func(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error)
+	resolveDocumentLink func(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error)
+	resolveLink         func(text, reference string) ([]byte, error)
 }
 
 func (f fakeAdapter) RoundTrip(in Input, documentType string) ([]byte, bool, error) {
@@ -102,13 +105,34 @@ func (f fakeAdapter) Facade(in Input) (FacadeResult, error) {
 	return f.facade(in)
 }
 
+func (f fakeAdapter) ResolveImport(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error) {
+	if f.resolveImport == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.resolveImport(text, reference, baseURI, resolve)
+}
+
+func (f fakeAdapter) ResolveDocumentLink(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error) {
+	if f.resolveDocumentLink == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.resolveDocumentLink(text, reference, baseURI, resolve)
+}
+
+func (f fakeAdapter) ResolveLink(text, reference string) ([]byte, error) {
+	if f.resolveLink == nil {
+		return nil, ErrNotImplemented
+	}
+	return f.resolveLink(text, reference)
+}
+
 // The files of the small corpus of the tests.
 const (
 	docText      = `{"catalog": {"uuid": "u1"}}`
 	docExpected  = `{"catalog":{"uuid":"u1"}}`
 	facadeBody   = `{"uuid":"u1","metadata":{"title":"T","oscal-version":"1.2.3"}}`
 	facadeWrap   = `{"catalog":` + facadeBody + `}`
-	testCategory = `["parse-error","document-type-mismatch","not-found","access-error","unknown-element-type","read-error","builder-error"]`
+	testCategory = `["parse-error","document-type-mismatch","not-found","access-error","unknown-element-type","read-error","builder-error","reference-error","integrity-error","resolution-error"]`
 )
 
 // smallCorpus writes the files of a small corpus to a temporary directory.

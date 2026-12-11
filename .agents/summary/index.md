@@ -11,8 +11,8 @@ Requirement ids in brackets, such as [MGN-009], resolve in `openspec/specs/` for
 prefixes `BOP`, `CEV`, `CFR`, `EOP`, `ERM`, `FOP`, `GEN`, `IRX`, `JCD`, `JTR`, `OPS`, `PIN`, `QRY` and `SCC`. All other
 prefixes resolve in the pinned spec artifact. The prefix `BOP` is the spec `builder-operations`, `QRY` is the
 spec `query-engine`, and `IRX` is the
-spec `iregexp-mapping`. The packages `internal/query`, `internal/iregexp`, `internal/constraint`, `internal/uuid` and
-`internal/nistcatalog` are in [components.md](components.md).
+spec `iregexp-mapping`. The packages `internal/query`, `internal/iregexp`, `internal/constraint`, `internal/uuid`,
+`internal/nistcatalog`, `internal/uri` and `internal/reference` are in [components.md](components.md).
 
 ## Files
 
@@ -55,6 +55,8 @@ graph LR
 7. Deciding whether a change belongs here or in the store: `workflows.md` ("Change workflow") and `AGENTS.md`.
 8. Building a back-matter hash, rlink or resource: `interfaces.md` (the builders), then `components.md` (`oscal/v1`,
    item 9, and `internal/uuid`).
+9. Resolving an import reference, a document link or a link to a back-matter resource: `interfaces.md` (the resolve
+   operations), then `components.md` (`internal/reference` and `internal/uri`).
 
 ## Example queries
 

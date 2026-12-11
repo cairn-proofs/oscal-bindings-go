@@ -46,6 +46,10 @@
 //     empty bound.
 //  7. [NewHash], [NewRlink] and [NewResource] build and check a hash, an rlink and a resource. Each takes options,
 //     such as [WithAlgorithm], [WithMediaType], [WithHashes] and [WithKey]. Invalid input gives [ErrBuilder].
+//  8. [ResolveImport] resolves an import reference, [ResolveDocumentLink] resolves a document link, and [ResolveLink]
+//     returns a copy of the back-matter resource that a link names. The caller gives a [Resolver] for the targets. The
+//     package offers no resolver, so the caller decides which URI schemes to read. A location is an RFC 9535
+//     Normalized Path in the JSON that [Serialize] writes. The parse limits apply to each target.
 //
 // The parse path checks a document that conforms to the schema against the constraint manifest. A document that fails a
 // constraint is a parse error with one entry for each failure. [Valid] returns false for it. The parse path uses the

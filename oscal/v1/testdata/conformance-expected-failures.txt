@@ -1,70 +1,9 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# The binding has no operation to resolve a reference or a profile, or to check remote constraints. Each case of
-# resolve-import, resolve-link, resolve-document-link, resolve-profile and check-remote-constraints is listed, except
-# the cases with "yaml": true, which the runner skips. The issues for reference resolution, profile resolution and
-# remote constraints remove these ids.
-resolve-import/nist-rev5-low-baseline
-resolve-import/ssp-resource-with-zip-rlink
-resolve-import/ap-xml-target
-resolve-import/ar-xml-target
-resolve-import/poam-xml-target
-resolve-link/ssp-link-to-component
-resolve-import/absolute-href
-resolve-import/resolver-not-found
-resolve-import/resolver-read-error
-resolve-import/base-uri-relative
-resolve-import/base-uri-relative-absolute-href
-resolve-import/base-uri-with-fragment
-resolve-import/relative-href
-resolve-import/relative-href-no-base-uri
-resolve-import/href-with-fragment
-resolve-import/absolute-href-dot-segments
-resolve-import/absolute-href-host-case
-resolve-import/more-dot-segments-than-base-path
-resolve-import/strict-parser
-resolve-import/retrieval-uri-after-redirect
-resolve-import/retrieval-uri-relative
-resolve-import/profile-imports-ssp
-resolve-import/json-after-line-feed
-resolve-import/yaml-target-without-yaml
-resolve-import/fragment-no-resource
-resolve-import/fragment-in-another-import
-resolve-import/fragment-uuid-case
-resolve-import/first-candidate-fails
-resolve-import/xml-rlink-then-base64
-resolve-import/xml-rlink-then-base64-no-base-uri
-resolve-import/yaml-rlink-before-json-rlink
-resolve-import/yaml-rlink-without-yaml
-resolve-import/yaml-rlink-and-base64-without-yaml
-resolve-import/yaml-base64-without-yaml
-resolve-import/base64-without-padding
-resolve-import/base64-pad-bits
-resolve-import/rlink-href-fragment
-resolve-import/hash-matches
-resolve-import/hash-differs
-resolve-import/hash-uppercase
-resolve-import/media-type-with-parameter
-resolve-import/oscal-yaml-media-type-without-yaml
-resolve-import/component-definition-imports-component-definition
-resolve-import/component-definition-fragment-in-earlier-import
-resolve-import/component-definition-search-stops-at-first-match
-resolve-import/component-definition-earlier-import-fails
-resolve-import/component-definition-earlier-import-resolves-once
-resolve-import/ssp-imports-catalog
-resolve-import/ap-imports-profile
-resolve-import/ar-imports-ssp
-resolve-link/reference-link-to-resource
-resolve-link/reference-link-to-another-document
-resolve-link/diagram-link
-resolve-link/diagram-link-at-component
-resolve-document-link/absolute-href
-resolve-document-link/catalog-target
-resolve-document-link/fragment-href
-resolve-document-link/leveraged-authorization-other-rel
-resolve-document-link/component-link
-resolve-document-link/base-uri-relative-other-rel
+# The binding has no operation to resolve a profile or to check remote constraints. Each case of resolve-profile and
+# check-remote-constraints is listed, except the cases with "yaml": true, which the runner skips. The issues for profile
+# resolution and remote constraints remove these ids.
 check-remote-constraints/satisfied
 check-remote-constraints/unsatisfied
 check-remote-constraints/no-document-link

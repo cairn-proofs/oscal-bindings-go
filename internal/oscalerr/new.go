@@ -102,3 +102,13 @@ func NewUnknownElementType(name string) *Error {
 func NewBuilderError(msg string) *Error {
 	return &Error{Category: ErrBuilder, msg: msg}
 }
+
+// NewReferenceError makes a reference error [ERR-014].
+func NewReferenceError(msg string) *Error {
+	return &Error{Category: ErrReference, msg: msg}
+}
+
+// NewIntegrityError makes an integrity error [ERR-015].
+func NewIntegrityError(msg string) *Error {
+	return &Error{Category: ErrIntegrity, msg: msg}
+}

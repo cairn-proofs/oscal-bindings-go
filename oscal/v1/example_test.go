@@ -1,6 +1,7 @@
 package oscal_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -166,6 +167,43 @@ func ExampleCompact() {
 	}
 	fmt.Println(string(out))
 	// Output: {"catalog":{"uuid":"11111111-1111-4111-8111-111111111111","metadata":{"title":"T","last-modified":"2024-01-02T03:04:05Z","version":"1","oscal-version":"1.2.3"}}}
+}
+
+// ResolveImport follows the import of a profile. The resolver reads from a map, so this example uses no network and
+// no file.
+func ExampleResolveImport() {
+	const catalogURI = "https://example.org/catalog.json"
+	documents := map[string][]byte{
+		catalogURI: []byte(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
+			`"title": "Example catalog", "last-modified": "2024-01-02T03:04:05Z", ` +
+			`"version": "1", "oscal-version": "1.2.3"}}}`),
+	}
+	profile, err := oscal.ParseString(`{"profile": {"uuid": "22222222-2222-4222-8222-222222222222", "metadata": {` +
+		`"title": "Example profile", "last-modified": "2024-01-02T03:04:05Z", ` +
+		`"version": "1", "oscal-version": "1.2.3"}, "imports": [{"href": "` + catalogURI + `", ` +
+		`"include-all": {}}]}}`)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	resolver := func(_ context.Context, uri string) ([]byte, string, error) {
+		data, ok := documents[uri]
+		if !ok {
+			return nil, "", fmt.Errorf("no document at %s: %w", uri, oscal.ErrNotFound)
+		}
+		return data, uri, nil
+	}
+	target, baseURI, err := oscal.ResolveImport(context.Background(), profile,
+		"$['profile']['imports'][0]['href']", "", resolver)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(baseURI)
+	fmt.Println(target.(*oscal.CatalogDocument).Catalog.Metadata.Title)
+	// Output:
+	// https://example.org/catalog.json
+	// Example catalog
 }
 
 // Build a resource from a key, a title and an rlink with a hash. The key gives the same identifier on each call.
