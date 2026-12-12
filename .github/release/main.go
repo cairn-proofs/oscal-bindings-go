@@ -60,8 +60,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return exitFailure
 }
 
-// dispatch selects the command from the first argument and runs it with the
-// other arguments.
 func dispatch(args []string, stdout io.Writer) error {
 	if len(args) == 0 {
 		return usagef("usage: releasetool version TAG | zip -repo DIR -rev SHA -version TAG -out FILE")

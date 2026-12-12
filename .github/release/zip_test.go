@@ -7,7 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,8 +32,6 @@ func git(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// writeFile writes content to the file name under dir, and creates the
-// directories that it needs.
 func writeFile(t *testing.T, dir, name, content string) {
 	t.Helper()
 	p := filepath.Join(dir, name)
@@ -47,8 +45,8 @@ func writeFile(t *testing.T, dir, name, content string) {
 
 // TestZip runs the command "zip" on a temporary Git repository. The repository
 // has go.mod, a tracked file, an untracked file, an ignored file and a nested
-// module. The test checks which files the zip holds, and that the two hashes
-// are the ones that cmd/go computes.
+// module. The test checks which files the zip holds and its SHA-256, module
+// and go.mod hashes.
 func TestZip(t *testing.T) {
 	const (
 		path = "example.com/m"
@@ -86,9 +84,9 @@ func TestZip(t *testing.T) {
 		names = append(names, f.Name)
 	}
 	zr.Close()
-	sort.Strings(names)
+	slices.Sort(names)
 	want := []string{path + "@" + tag + "/a.go", path + "@" + tag + "/go.mod"}
-	if strings.Join(names, ",") != strings.Join(want, ",") {
+	if !slices.Equal(names, want) {
 		t.Fatalf("zip entries = %q; want %q", names, want)
 	}
 
