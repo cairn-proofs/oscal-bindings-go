@@ -50,6 +50,9 @@ prefixes:
   QRY:
     capability: query-engine
     next: 14
+  REL:
+    capability: module-release
+    next: 8
   ROP:
     capability: reference-operations
     next: 12

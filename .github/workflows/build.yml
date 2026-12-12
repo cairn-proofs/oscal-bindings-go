@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -46,3 +47,22 @@ jobs:
           path: ~/.cache/oscal-bindings-go
           key: spec-archive-${{ hashFiles('internal/specpin/specpin.go') }}
       - run: go run ./internal/cmd/gen -check
+
+  release-tool:
+    name: release tool
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the Go version of mise.toml
+        id: go
+        run: echo "version=$(sed -n 's/^go = "\(.*\)"$/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+          cache-dependency-path: .github/release/go.sum
+      - name: Vet the release tool
+        working-directory: .github/release
+        run: go vet ./...
+      - name: Test the release tool
+        working-directory: .github/release
+        run: go test ./...

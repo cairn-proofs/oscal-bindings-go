@@ -166,3 +166,11 @@ The archive commit also updates `openspec/spec-ids.yaml` (`next`, new prefixes, 
 3. CI does not run `openspec validate` or the binding checker. The pre-commit hook runs them.
 4. Workflow `docs.yml`: on each push to `main`, it builds the API reference of `oscal/v1`, checks its label
    and links, and publishes it on GitHub Pages. It does not run on pull requests.
+5. Job `release-tool` of `build.yml`: `go vet ./...` and `go test ./...` in `.github/release/`, the nested module of
+   the release tool. The root `go test ./...` does not reach it.
+6. Workflow `release.yml`: a release is a manual dispatch on `main` with a `version` input. The jobs run in
+   this order: `check` (main, version, tag does not exist), `gate` (calls `build.yml`), `zip` (module zip and its
+   hashes, built by `.github/release/`), `test-zip` (vet and test of the extracted zip on Go 1.26 and 1.27), `tag`
+   (the GitHub App creates the tag on the tested commit), `proxy` (the module on `proxy.golang.org` has the hashes of
+   the zip), `publish` (the GitHub release with the zip, `SHA256SUMS`, the attestation and the `go.sum` lines).
+   `DEVELOPING.md` holds the settings, the recovery steps and the retraction steps.
