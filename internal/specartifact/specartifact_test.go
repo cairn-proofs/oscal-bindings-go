@@ -71,7 +71,11 @@ func TestMatchingArchiveGivesFiles(t *testing.T) { // PIN-002.01
 	}
 }
 
-func TestDownloadedArchiveWithWrongHashFails(t *testing.T) { // PIN-002.02, PIN-002.03
+// An archive whose bytes are not the pinned bytes, as the archive of a moved tag, fails the hash check. The error names
+// both hashes, and the archive does not enter the cache. It covers PIN-002.02 and PIN-002.03.
+//
+//spec:proves VER-005.02
+func TestDownloadedArchiveWithWrongHashFails(t *testing.T) {
 	archive := makeArchive(t, map[string]string{"f": "x"})
 	want := hashOf([]byte("another archive"))
 	src, _ := server(t, archive, want)

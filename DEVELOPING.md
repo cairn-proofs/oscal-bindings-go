@@ -41,7 +41,8 @@ To change the pin, do these steps in order:
    the file of `OSCAL_SPECS_ARCHIVE` by `pin.sha256`. It writes `pin.archive`, `openspec/config.yaml`,
    `.githooks/pre-commit`, `AGENTS.md` above the section "Binding notes", and `badge` in the record. It reports each
    requirement that has no status in the record.
-5. Give a status to each new requirement in the record, and run the script again so that `badge` counts it.
+5. Do not give a status by hand. The statuses come from the evidence, and step 9 derives them and refreshes `badge`. Until
+   then, the script reports each new requirement as one that has no status, and `TestRecordStatuses` fails.
 6. Compare `openspec/config.yaml` with `git diff`, and restore the entries of this binding that the script removed. Do
    this after the last run of the script, because each run overwrites the file.
 7. Copy three files of the new archive into the binding without a change. Do not edit them.
@@ -57,7 +58,8 @@ To change the pin, do these steps in order:
    the code does not know.
 9. Run `go generate ./oscal/v1`, and then refresh `corpus` with the steps of the section "The corpus result". The
    corpus run uses the generated model, so the model comes first. Until the refresh, the hook fails with
-   `[record-corpus]` when the new corpus has another number of cases than `corpus.cases`.
+   `[record-corpus]` when the new corpus has another number of cases than `corpus.cases`. Then derive the statuses with
+   the steps of the section "The requirement statuses". They read `corpus`, so they come after it.
 10. Move the contract links in `openspec/specs/` and `docs/` to the tag of the new release. Change the version in item 1
    of this section and in `.agents/summary/`. `docs/performance.md` names the version of its measurements, so change it
    only with new measurements.
@@ -84,6 +86,56 @@ Refresh `corpus` after a pin move, and after a change of `oscal/v1/testdata/conf
    `node <extracted archive>/templates/binding/bin/check-binding.mjs --contract-store <extracted archive> --write --results .cache/corpus-results.json`.
    It writes `corpus` and `badge`. Do not edit them by hand.
 3. Run `go test ./oscal/v1 -run '^TestConformance$'` again. It passes. It does not change the record.
+4. Refresh the statuses with the steps of the section "The requirement statuses". A change of `corpus` can change the
+   evidence of a requirement.
+
+## The requirement statuses
+
+The member `requirements` of `openspec/traceability.json` holds the status of each requirement of the pinned index. A
+person does not write a status. The status comes from evidence ([RST-003](openspec/specs/requirement-status/spec.md)),
+and the package `internal/reqstatus` derives it from files only: the pinned archive, the record and the Go sources.
+
+A requirement is `implemented` when it has at least one item of evidence for the requirement or for one of its
+scenarios. It is `not-implemented` when it has none. These are the three kinds of evidence:
+
+1. A corpus case that cites the requirement or one of its scenarios and passes. A case does not pass when this binding
+   skips it (the operation starts with `yaml-`, or the case has `"yaml": true`), or when `corpus.failed` or
+   `corpus.expected` holds its id.
+2. An operation entry of the record that cites the requirement.
+3. A test that registers a scenario of the requirement with a directive line in its doc comment, as the next list says.
+
+Some requirements have no corpus case and no operation, for example the rules of the generator. A test proves them. To
+register a scenario:
+
+1. Find the scenario in the spec of the pinned archive, and write a test that proves it.
+2. Write `//spec:proves` and one or more scenario identifiers, separated by spaces, as the last lines of the doc
+   comment of the test function. `gofmt` puts the line after an empty comment line.
+3. For example:
+
+   ```go
+   // TestManifestChecks checks the failures of the manifest.
+   //
+   //spec:proves GEN-001.01 GEN-003.02
+   func TestManifestChecks(t *testing.T) {
+   ```
+4. The function must be a top-level `TestXxx(t *testing.T)` in a `_test.go` file that `go test ./...` builds, and it
+   must not call `Skip`, `Skipf` or `SkipNow`. The identifier must be a scenario, not a requirement. `TestRecordStatuses`
+   reports each other use as `<file>:<line>: <problem>`.
+
+`go test ./...` fails in `TestRecordStatuses` when a status of the record is not the derived status. The failure names
+each requirement, both statuses, and the evidence or the reason. A run of this test alone gives the same result as a run
+of all tests, because it reads files and does not run other tests.
+
+Refresh the statuses after a change of the evidence, and after the corpus refresh. In the root of the repository:
+
+1. Refresh `corpus` first, with the steps of the section "The corpus result", when the corpus or the expected failures
+   changed. Step 2 of that section runs the binding checker with `--write --results`.
+2. Run `go run ./internal/cmd/reqstatus`. It writes the statuses into `requirements`, changes no other member, and
+   prints each `not-implemented` requirement with its reason. It exits with status 1 and writes nothing when a directive
+   has a problem.
+3. Run the binding checker with `--write`, as in step 2 of the section "The corpus result" but with no `--results`
+   option. It writes `badge`, which shows the derived share.
+4. Run `go test ./internal/reqstatus`. It passes.
 
 ## The archive cache
 

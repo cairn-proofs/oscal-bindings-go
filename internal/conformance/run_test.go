@@ -234,6 +234,10 @@ func TestRunResult(t *testing.T) {
 	})
 }
 
+// CompareCorpus reports each difference between the member corpus of the record and the run, among them an id in
+// corpus.failed that is not a failed or not run case of the pinned corpus.
+//
+//spec:proves SRF-019.02
 func TestCompareCorpus(t *testing.T) {
 	run := CorpusResult{Cases: 546, Failed: []string{"c", "d"}, Expected: []string{"a", "b"}}
 	tests := []struct {

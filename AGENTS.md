@@ -174,6 +174,13 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
     `oscal/v1` and reads a target only through `internal/reference`.
 18. `internal/canonical` gives the canonical JSON form. `JSON` reads JSON text, `Tree` reads a `jsontree` tree, and
     `NormalizeDateTime` normalizes a datetime. `internal/conformance` and `internal/profile` call it.
+19. `internal/reqstatus` derives the status of each requirement of the pinned index from evidence: a passing corpus
+    case, an operation entry of the record, or a test whose doc comment holds `//spec:proves <scenario>`. It exports
+    `Load`, `Derive`, `Compare` and `Rewrite`, reads files only, and has no reference to `oscal/v1`. `TestRecordStatuses`
+    in it fails when `requirements` of the record differs from the derivation. The command `internal/cmd/reqstatus`
+    (`go run ./internal/cmd/reqstatus`) writes the derived statuses into the record and prints the reason for each
+    `not-implemented` requirement. `internal/conformance` gives it `ReadCases` and `Case.Skipped`. The specs are in
+    `openspec/specs/requirement-status` (prefix `RST`).
 
 ### Gotchas
 
@@ -185,6 +192,9 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 2. Each new exported identifier of `oscal/v1`, except the generated types and constants, needs an entry in
    `openspec/traceability.json`. If it has none, `TestTraceabilityRecord` fails. The test also fails for an entry that
    cites a requirement whose status is not `implemented`.
+   Do not write a status in `requirements` by hand: `go run ./internal/cmd/reqstatus` writes it from the evidence, and
+   `TestRecordStatuses` fails when the record differs. The steps are in the section "The requirement statuses" of
+   `DEVELOPING.md`.
 3. When an adapter method gets a body, the run fails for each listed case that now passes. Remove those ids from
    `oscal/v1/testdata/conformance-expected-failures.txt`.
 4. The methods `Parse`, `ParseTyped`, `ParseFile`, `RoundTrip`, `ResolveImport`, `ResolveDocumentLink`,

@@ -3,6 +3,8 @@ package gen
 import (
 	"strings"
 	"testing"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
 
 func TestGoName(t *testing.T) { // MGN-011.01, MGN-011.02
@@ -73,5 +75,41 @@ func TestEqualExportedNamesInThePackageStopTheGenerator(t *testing.T) { // MGN-0
 	err := checkUnique(map[string][]string{"FooBar": {"type FooBar", "constant FooBar of enum Foo"}, "Ok": {"type Ok"}})
 	if err == nil || !strings.Contains(err.Error(), "FooBar") || strings.Contains(err.Error(), "Ok") {
 		t.Fatalf("checkUnique = %v", err)
+	}
+}
+
+// The generator takes the name of each type from the manifest. A name that no naming rule gives for its schema place
+// still becomes the name of the generated type, and the name that the rules of the generator would give does not.
+//
+//spec:proves GEN-005.02
+func TestTypeNamesComeFromTheManifest(t *testing.T) {
+	const renamed = "ManifestChosenName"
+	in := editManifest(t, pinnedInputs(t), func(m map[string]any) {
+		entryNamed(t, m, "Action")["name"] = renamed
+	})
+	manifest, err := CheckManifest(in, specpin.Release())
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, err := ParseJSON(in.Schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, err := BuildModel(manifest, schema, specpin.Release())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if model.Type(renamed) == nil {
+		t.Errorf("the model has no type %s", renamed)
+	}
+	if model.Type("Action") != nil {
+		t.Error("the model has the type Action, which the manifest does not name")
+	}
+	src, err := Emit(model)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(src), "type "+renamed+" struct") {
+		t.Errorf("the generated code does not declare the type %s", renamed)
 	}
 }

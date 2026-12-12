@@ -17,6 +17,10 @@ func TestPinnedManifestPasses(t *testing.T) {
 	}
 }
 
+// Each case edits the pinned manifest and expects the failure of one check of [MGN-007]. The case for an unsupported
+// format shows that a consumer rejects the manifest, and that it reports the format and no other failure.
+//
+//spec:proves GEN-001.01 GEN-003.02
 func TestManifestChecks(t *testing.T) {
 	release := specpin.Release()
 	other := strings.Repeat("0", 64)
@@ -97,5 +101,26 @@ func TestManifestWrongHashNamesBothHashes(t *testing.T) { // MGN-012.01
 	}
 	if !strings.Contains(err.Error(), "384324105c7a817af0f65b120a963146caa0e0d55d969cf0daf60e063b87a206") {
 		t.Errorf("error does not name the recorded hash:\n%v", err)
+	}
+}
+
+// A manifest entry with a name that is not a Go identifier makes the manifest invalid, and the generator gets no
+// manifest from it.
+//
+//spec:proves GEN-004.01
+func TestManifestNameWithNonIdentifierCharacterIsInvalid(t *testing.T) {
+	for _, name := range []string{"Bad-Name", "Bad Name", `Bad"Name`} {
+		t.Run(name, func(t *testing.T) {
+			in := editManifest(t, pinnedInputs(t), func(m map[string]any) {
+				entryNamed(t, m, "Action")["name"] = name
+			})
+			m, err := CheckManifest(in, specpin.Release())
+			if err == nil || m != nil {
+				t.Fatalf("CheckManifest = %v, %v, want an error and no manifest", m, err)
+			}
+			if !strings.Contains(err.Error(), "/types/") {
+				t.Errorf("the error does not name the entry that is invalid:\n%v", err)
+			}
+		})
 	}
 }
