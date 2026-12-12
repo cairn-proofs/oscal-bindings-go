@@ -52,7 +52,7 @@ prefixes:
     next: 14
   ROP:
     capability: reference-operations
-    next: 9
+    next: 12
   SCC:
     capability: schema-conformance
     next: 8
