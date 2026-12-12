@@ -53,8 +53,11 @@ Each entry gives four facts:
    parse error carries no entry. `Valid` returns false.
 
    For `ResolveImport`, `ResolveDocumentLink` and `CheckRemoteConstraints`, the parse of each
-   target runs the constraint evaluation. The limit applies to each target on its own. The error
-   is the parse error of the target, and the operation returns no target and the empty base URI.
+   target runs the constraint evaluation. The limit applies to each target on its own. For
+   `ResolveImport` and `ResolveDocumentLink`, the error is the parse error of the target, and the
+   operation returns no target and the empty base URI. For `CheckRemoteConstraints` with `strict`
+   true, the error is the parse error of the target. With `strict` false, a target over the limit
+   gives no error: its link leaves the index incomplete, and that index gives no failure.
 
    `CheckRemoteConstraints` also applies this limit to the link selection and to the evaluation
    on its document. The link selection, the evaluation of the document and the key selection of
@@ -94,8 +97,11 @@ Each entry gives four facts:
    returns false for the document and reports no entry.
 
    For `ResolveImport`, `ResolveDocumentLink` and `CheckRemoteConstraints`, the limit applies to
-   the parse of each target. The error is the parse error of the target, and the operation returns
-   no target and the empty base URI.
+   the parse of each target. For `ResolveImport` and `ResolveDocumentLink`, the error is the parse
+   error of the target, and the operation returns no target and the empty base URI. For
+   `CheckRemoteConstraints` with `strict` true, the error is the parse error of the target. With
+   `strict` false, a target over the limit gives no error: its link leaves the index incomplete,
+   and that index gives no failure.
 
    `CheckRemoteConstraints` has no failure limit. It returns every failure of its remote index
    entries.

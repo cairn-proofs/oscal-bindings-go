@@ -39,7 +39,7 @@ Each generated struct type has `MarshalJSON`, and each of the eight document wra
 | `Resolver` | function type `(ctx context.Context, uri string) ([]byte, string, error)` | REF-001 |
 | `ResolveImport` | function `(ctx, doc, reference, baseURI, resolver) (OscalDocument, string, error)` | REF-001 to REF-010, REF-013, REF-014, ERR-001, ERR-014, ERR-015 |
 | `ResolveDocumentLink` | function `(ctx, doc, link, baseURI, resolver) (OscalDocument, string, error)` | REF-001, REF-002, REF-003, REF-005 to REF-010, REF-014 to REF-016, ERR-001, ERR-014, ERR-015 |
-| `CheckRemoteConstraints` | function `(ctx, doc, baseURI, resolver, strict) ([]Failure, error)` | CNS-012, CNS-014, CNS-015, CNS-026 to CNS-030, REF-001, REF-002, REF-015, REF-016, ERR-001, ERR-014 |
+| `CheckRemoteConstraints` | function `(ctx, doc, baseURI, resolver, strict) ([]Failure, error)` | CNS-012, CNS-014, CNS-015, CNS-026 to CNS-030, REF-001, REF-002, REF-003, REF-005 to REF-010, REF-014 to REF-016, ERR-001, ERR-014, ERR-015 |
 | `ResolveLink` | function `(doc, link) (BackMatterResource, error)` | REF-005, REF-011, ERR-001 |
 | `ResolveProfile` | function `(ctx, doc, baseURI, resolver, timestamp) (*CatalogDocument, error)` | PRR-001 to PRR-050, ERR-001, ERR-016 |
 | Generated types and enum constants | from `models_gen.go` | not in the record ([SRF-001] scenario SRF-001.03) |

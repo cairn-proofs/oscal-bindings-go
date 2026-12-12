@@ -137,4 +137,18 @@ func TestCheckRemoteConstraints(t *testing.T) {
 			t.Errorf("error = %v, want a read error that wraps context.Canceled", err)
 		}
 	})
+
+	t.Run("ROP-011 a context that ends during a resolver call that gives data", func(t *testing.T) {
+		doc := parse(t, "ssp-remote-unsatisfied.json")
+		ctx, cancel := context.WithCancel(context.Background())
+		resolver := func(context.Context, string) ([]byte, string, error) {
+			cancel()
+			return target, "https://example.org/l/ssp.json", nil
+		}
+		failures, err := CheckRemoteConstraints(ctx, doc, "", resolver, false)
+		if !errors.Is(err, ErrRead) || !errors.Is(err, context.Canceled) || len(failures) != 0 {
+			t.Errorf("failures = %v, error = %v, want no failure and a read error that wraps context.Canceled",
+				failures, err)
+		}
+	})
 }

@@ -64,12 +64,12 @@ func CheckRemoteConstraints(ctx context.Context, doc OscalDocument, baseURI stri
 			return nil, true, oscalerr.NewReadError(location.String(), err)
 		}
 		target, err := refops.DocumentLink(tree, location.String(), baseURI, fetchWith(ctx, resolver), checkDocument)
+		// A resolver can cancel ctx and then return data or its own error. Neither gives a result, and the non-strict
+		// mode must not turn that stop into an empty result [ROP-011].
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, true, oscalerr.NewReadError(location.String(), ctxErr)
+		}
 		if err != nil {
-			// A resolver can cancel ctx and return its error. The non-strict mode must not turn that stop into an
-			// empty result [ROP-011].
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return nil, true, oscalerr.NewReadError(location.String(), ctxErr)
-			}
 			return nil, false, err
 		}
 		return target.Tree, false, nil
