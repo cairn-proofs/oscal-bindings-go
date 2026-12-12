@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"testing"
@@ -23,7 +24,7 @@ func resolveTest(t *testing.T, profile, base, timestamp string, fetch *fakeFetch
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Resolve(tree, base, timestamp, fetch.fetch, testParse)
+	return Resolve(tree, base, timestamp, fetch.fetch, testParse, func() error { return nil })
 }
 
 func TestResolveSelfTrackedURI(t *testing.T) { // PRR-042.01
@@ -133,5 +134,21 @@ func TestResolveSameInputGivesSameBytes(t *testing.T) {
 	second := resolve()
 	if string(first) != string(second) {
 		t.Fatal("two resolutions of one input differ")
+	}
+}
+
+func TestResolveEmbeddedTargetStopsWhenDone(t *testing.T) {
+	const resourceUUID = "00000000-0000-4000-8000-000000002000"
+	catalog := base64.StdEncoding.EncodeToString([]byte(catalogJSON("C", `"controls":[{"id":"ac-1","title":"AC-1"}]`)))
+	profile := profileJSON(testUUIDA, `{"href":"#`+resourceUUID+`","include-all":{}}`,
+		`"back-matter":{"resources":[{"uuid":"`+resourceUUID+`","base64":{"value":"`+catalog+`"}}]}`)
+	tree, err := testParse([]byte(profile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fetch := &fakeFetch{}
+	_, err = Resolve(tree, "", "2026-01-02T00:00:00Z", fetch.fetch, testParse, func() error { return context.Canceled })
+	if !errors.Is(err, oscalerr.ErrRead) || !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want ErrRead that wraps context.Canceled", err)
 	}
 }

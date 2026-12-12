@@ -138,7 +138,8 @@ profile, a base URI or none, a `Resolver`, and the timestamp text for `last-modi
 the preceding example reads each target. The timestamp must include a timezone. The result is a new
 `*CatalogDocument`. The operation checks each target against the schema and not against the constraint manifest, so a
 target that fails the manifest still resolves. The operation has no limit on the number of imports, so the caller caps
-the number of calls of the resolver.
+the number of calls of the resolver. An embedded (`base64`) target makes no call, so the caller also gives a context
+with a deadline.
 
 ```go
 catalog, err := oscal.ResolveProfile(context.Background(), doc,

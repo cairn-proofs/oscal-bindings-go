@@ -6,7 +6,7 @@ func TestSetParameterReplacesPropWithSameUUID(t *testing.T) { // PRR-019.02
 	body := parseObject(t, `{"params":[{"id":"p","props":[{"name":"x","value":"old","uuid":"u1"}]}]}`)
 	setting := parseObject(t, `{"param-id":"p","props":[{"name":"x","value":"new","uuid":"u1"}]}`)
 	modifyParams := map[*object]bool{}
-	setParameter(body, setting, modifyParams)
+	setParameter(firstByID(paramsInOrder(body)), setting, modifyParams)
 	param := body.objects("params")[0]
 	props := param.objects("props")
 	if len(props) != 1 {
@@ -55,7 +55,7 @@ func TestExplicitAddAfterTargetPart(t *testing.T) { // PRR-048.01
 func TestSetParameterUsesDocumentOrder(t *testing.T) { // PRR-045.01
 	body := parseObject(t, `{"params":[{"id":"p1","label":"loose"}],"controls":[{"id":"ac-1","params":[{"id":"p1","label":"control"}]}]}`)
 	setting := parseObject(t, `{"param-id":"p1","label":"changed"}`)
-	setParameter(body, setting, map[*object]bool{})
+	setParameter(firstByID(paramsInOrder(body)), setting, map[*object]bool{})
 	if label, _ := body.objects("params")[0].str("label"); label != "changed" {
 		t.Fatalf("loose param label = %q, want changed", label)
 	}

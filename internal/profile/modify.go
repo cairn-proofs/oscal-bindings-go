@@ -58,18 +58,23 @@ func controlsInOrder(body *object) []*object {
 	return out
 }
 
-func setParameter(body *object, setting *object, modifyParams map[*object]bool) {
+// firstByID maps each id to the first of the objects that has it, so the objects must be in document order [PRR-045].
+func firstByID(objects []*object) map[string]*object {
+	out := make(map[string]*object, len(objects))
+	for _, item := range objects {
+		if id, ok := item.str("id"); ok && out[id] == nil {
+			out[id] = item
+		}
+	}
+	return out
+}
+
+func setParameter(params map[string]*object, setting *object, modifyParams map[*object]bool) {
 	paramID, ok := setting.str("param-id")
 	if !ok {
 		return
 	}
-	var target *object
-	for _, candidate := range paramsInOrder(body) {
-		if id, ok := candidate.str("id"); ok && id == paramID {
-			target = candidate
-			break
-		}
-	}
+	target := params[paramID]
 	if target == nil {
 		return
 	}
@@ -324,21 +329,18 @@ func applyModify(body *object, modifyValue any, modifyParams map[*object]bool) {
 	if modifyObject == nil {
 		return
 	}
+	// No set-parameter or alter changes an id or adds a control, so each map is built once.
+	params := firstByID(paramsInOrder(body))
 	for _, setting := range modifyObject.objects("set-parameters") {
-		setParameter(body, setting, modifyParams)
+		setParameter(params, setting, modifyParams)
 	}
+	controls := firstByID(controlsInOrder(body))
 	for _, alter := range modifyObject.objects("alters") {
 		controlID, ok := alter.str("control-id")
 		if !ok {
 			continue
 		}
-		var control *object
-		for _, candidate := range controlsInOrder(body) {
-			if id, ok := candidate.str("id"); ok && id == controlID {
-				control = candidate
-				break
-			}
-		}
+		control := controls[controlID]
 		if control == nil {
 			continue
 		}

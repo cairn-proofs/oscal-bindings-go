@@ -395,15 +395,23 @@ func runInsertControls(node *object, imported []*imported) []*object {
 				return compareIDs(a, b)
 			})
 		}
+		// One walk puts each selected control under its nearest selected ancestor.
+		var top []*object
+		nested := map[*object][]*object{}
+		for _, control := range item.selection.controls {
+			if !selected[control] {
+				continue
+			}
+			if parent := nearest(control); parent != nil {
+				nested[parent] = append(nested[parent], control)
+			} else {
+				top = append(top, control)
+			}
+		}
 		var build func(*object) *object
 		build = func(control *object) *object {
 			copy := cloneExcept(control, "controls")
-			var children []*object
-			for _, candidate := range item.selection.controls {
-				if selected[candidate] && nearest(candidate) == control {
-					children = append(children, candidate)
-				}
-			}
+			children := nested[control]
 			sortControls(children)
 			built := make([]*object, len(children))
 			for i, child := range children {
@@ -411,12 +419,6 @@ func runInsertControls(node *object, imported []*imported) []*object {
 			}
 			copy.setObjects("controls", built)
 			return copy
-		}
-		var top []*object
-		for _, control := range item.selection.controls {
-			if selected[control] && nearest(control) == nil {
-				top = append(top, control)
-			}
 		}
 		sortControls(top)
 		for _, control := range top {

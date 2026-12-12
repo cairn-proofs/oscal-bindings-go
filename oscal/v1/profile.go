@@ -29,14 +29,15 @@ import (
 // Each target gets the JSON read and the schema check, so the limit json-depth applies to it, and an error of that read
 // or check is the parse error of the target. The constraint manifest does not run on a target, so a target that fails
 // only the manifest resolves. The operation stops before each call of resolver when ctx is done, and gives the error
-// of ctx as an error of the resolver.
+// of ctx as an error of the resolver. It also stops at an embedded (base64) target when ctx is done, with [ErrRead].
 //
 // The operation reads a target once for each import that names it. Two imports of one target give two reads, and a
 // profile that two imports name at each level of a chain gives a number of reads that doubles with the depth. The
 // operation has no limit on the number of imports or on the length of the chain. A resolver can also give an endless
 // chain of new profiles. The resolver and the caller's context must stop these: the caller caps the number of calls of
-// resolver, and the bytes of each target. The cost of one read is linear in the size of the profile and its target, plus
-// the scan of references.
+// resolver, and the bytes of each target. An embedded target makes no call of resolver, so only the context stops
+// embedded profiles that two imports name at each level. The cost of one read is linear in the size of the profile and
+// its target, plus the scan of references.
 //
 // The result shares no memory with doc. The operation keeps no state between calls. It is safe for use from several
 // goroutines when resolver is safe.
@@ -59,7 +60,7 @@ func ResolveProfile(ctx context.Context, doc OscalDocument, baseURI string, reso
 	if err != nil {
 		return nil, err
 	}
-	result, err := profile.Resolve(tree, baseURI, timestamp, fetchProfileTarget(ctx, resolver), parseProfileTarget)
+	result, err := profile.Resolve(tree, baseURI, timestamp, fetchProfileTarget(ctx, resolver), parseProfileTarget, ctx.Err)
 	if err != nil {
 		return nil, err
 	}

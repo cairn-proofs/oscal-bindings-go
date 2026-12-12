@@ -113,7 +113,10 @@ documents, so the caller sets the limit before the parse. This note is not a lim
    the length of the import chain. Two imports of one target give two reads. A profile that two imports name at each
    level of a chain gives a number of reads that doubles with each level, and a resolver can give an endless chain of
    new profiles. The caller caps the number of calls of the resolver, for example with a counter in the resolver, and
-   cancels the context. The operation stops before each call of the resolver when the context is done.
+   cancels the context. The operation stops before each call of the resolver when the context is done. An embedded
+   (`base64`) target makes no call of the resolver, so a counter in the resolver does not limit it. Two imports of an
+   embedded profile at each level double the work too. The operation checks the context at each embedded target, so the
+   caller also gives a context with a deadline.
 
 The constraint check costs time in proportion to the input. [`performance.md`](performance.md) has the measures. For the
 NIST SP 800-53 rev5 catalog (10.4 MB, 184,785 nodes), `Parse` takes about 0.33 seconds. The check of

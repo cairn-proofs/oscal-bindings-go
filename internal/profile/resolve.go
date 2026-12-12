@@ -31,12 +31,15 @@ type bodyResult struct {
 type resolver struct {
 	fetch     reference.Fetch
 	parse     reference.Parse
+	done      func() error
 	timestamp string
 }
 
 // Resolve resolves the profile in root to a catalog tree [PRR-001]. An empty baseURI means no base URI. The result is
-// a JSON object with the member "catalog". The operation reads targets only through fetch.
-func Resolve(root jsontree.Value, baseURI, timestamp string, fetch reference.Fetch, parse reference.Parse) (jsontree.Value, error) {
+// a JSON object with the member "catalog". The operation reads targets only through fetch. An embedded target makes no
+// call of fetch, so the operation calls done for each one, and stops with a read error when done gives an error.
+func Resolve(root jsontree.Value, baseURI, timestamp string, fetch reference.Fetch, parse reference.Parse,
+	done func() error) (jsontree.Value, error) {
 	if err := reference.BaseURIError(baseURI); err != nil {
 		return nil, err
 	}
@@ -50,7 +53,7 @@ func Resolve(root jsontree.Value, baseURI, timestamp string, fetch reference.Fet
 	if baseURI != "" {
 		chain[0].uris[baseURI] = true
 	}
-	r := &resolver{fetch: fetch, parse: parse, timestamp: timestamp}
+	r := &resolver{fetch: fetch, parse: parse, done: done, timestamp: timestamp}
 	result, err := r.resolveBody(root, body, baseURI, chain)
 	if err != nil {
 		return nil, err
@@ -131,6 +134,11 @@ func (r *resolver) resolveImport(root jsontree.Value, importNode *object, index 
 		}
 		return nil, err
 	}
+	if requestURI == "" {
+		if err := r.done(); err != nil {
+			return nil, oscalerr.NewReadError(location, err)
+		}
+	}
 	key, targetBody, ok := documentBody(target.Tree)
 	if !ok {
 		return nil, oscalerr.NewParseError("the target has no OSCAL document")
@@ -180,7 +188,7 @@ func (r *resolver) resolveImport(root jsontree.Value, importNode *object, index 
 	if err != nil {
 		return nil, err
 	}
-	context := targetContext(targetBase, targetUUID)
+	context := targetContext(retrieval, targetUUID)
 	if _, err := assemble(child.body, context); err != nil {
 		return nil, err
 	}
