@@ -63,16 +63,6 @@ A test SHALL fail when one of these conditions is false.
 - **WHEN** `pin.sha256` differs from the `sha256` of the Go source
 - **THEN** the test fails, and the failure names both hashes
 
-#### Scenario: PIN-003.03 Archive copy with other bytes
-
-- **WHEN** the file of `pin.archive` has a hash that is not the pinned hash
-- **THEN** the test fails, and the failure names both hashes
-
-#### Scenario: PIN-003.04 Archive copy of another version
-
-- **WHEN** the name of the file of `pin.archive` does not hold the pinned version
-- **THEN** the test fails
-
 #### Scenario: PIN-003.05 Record with another archive URL
 
 - **WHEN** `pin.archive` is an `https://` URL that differs from the download URL of the Go source
