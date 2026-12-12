@@ -3,8 +3,8 @@
 ## Public API of oscal/v1
 
 The public API today is the model types, the OSCAL release, the error model, the document operations, the element
-operations, the builders, the reference resolution operations and profile resolution. Each generated struct type has
-`MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`.
+operations, the builders, the reference resolution operations, remote constraint checking and profile resolution.
+Each generated struct type has `MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`.
 
 | Identifier | Kind | Contract requirements (from `openspec/traceability.json`) |
 |---|---|---|
@@ -39,6 +39,7 @@ operations, the builders, the reference resolution operations and profile resolu
 | `Resolver` | function type `(ctx context.Context, uri string) ([]byte, string, error)` | REF-001 |
 | `ResolveImport` | function `(ctx, doc, reference, baseURI, resolver) (OscalDocument, string, error)` | REF-001 to REF-010, REF-013, REF-014, ERR-001, ERR-014, ERR-015 |
 | `ResolveDocumentLink` | function `(ctx, doc, link, baseURI, resolver) (OscalDocument, string, error)` | REF-001, REF-002, REF-003, REF-005 to REF-010, REF-014 to REF-016, ERR-001, ERR-014, ERR-015 |
+| `CheckRemoteConstraints` | function `(ctx, doc, baseURI, resolver, strict) ([]Failure, error)` | CNS-012, CNS-014, CNS-015, CNS-026 to CNS-030, REF-001, REF-002, REF-015, REF-016, ERR-001, ERR-014 |
 | `ResolveLink` | function `(doc, link) (BackMatterResource, error)` | REF-005, REF-011, ERR-001 |
 | `ResolveProfile` | function `(ctx, doc, baseURI, resolver, timestamp) (*CatalogDocument, error)` | PRR-001 to PRR-050, ERR-001, ERR-016 |
 | Generated types and enum constants | from `models_gen.go` | not in the record ([SRF-001] scenario SRF-001.03) |
@@ -72,6 +73,11 @@ Rules for callers:
     resolved catalog gets a schema check. A target gets the JSON read and the schema check, with no constraint
     manifest, so a target that fails the manifest still resolves. The operation reads a target once for each import
     that names it, and has no limit on the number of imports. The caller caps the calls of the resolver.
+12. `CheckRemoteConstraints` checks the document against the schema, resolves each selected
+    document link through the caller's `Resolver`, and returns the failures of the remote index
+    entries. With `strict` false, an unresolved link leaves its index incomplete. With `strict`
+    true, the first unresolved link gives its error. A target goes through the parse path. The
+    operation has no failure limit.
 
 Each new exported identifier of `oscal/v1` needs an entry in `openspec/traceability.json`. `TestTraceabilityRecord`
 fails otherwise. The test also fails for an entry that cites a requirement whose status is not `implemented`. The JSON
@@ -103,6 +109,7 @@ classDiagram
         ResolveDocumentLink(text, reference, baseURI, resolve) target, base, err
         ResolveProfile(text, baseURI, resolve, timestamp) catalog, err
         ResolveLink(text, reference) resource, err
+        CheckRemoteConstraints(text, baseURI, resolve, strict) failures, err
     }
     class adapter {
         oscal/v1 conformance_test.go

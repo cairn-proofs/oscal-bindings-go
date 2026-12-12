@@ -5,7 +5,7 @@
 // The code has the steps of the Dafny specification of the contract store [design decision 2]: the context nodes of an
 // entry, the target nodes of each context node, one node once, and one function for each group of kinds. The package
 // uses the document context queries for a document, and the element context queries of a type for an element
-// [CEV-010]. The `remote` member and the operation of [CNS-028] are not here.
+// [CEV-010].
 //
 // The requirements of this package are in openspec/specs/constraint-evaluation/spec.md.
 package constraint
@@ -51,6 +51,18 @@ type KeyField struct {
 	Prefix    string
 }
 
+// Remote holds the queries of the member remote of an index entry [CNS-027].
+type Remote struct {
+	// Link selects the link objects of a document that hold a target of the index. It runs on an array that holds only
+	// the context node. The first step $[0] denotes that context node.
+	Link query.Query
+	// LinkTexts are the query texts of Link. The reference table test compares them with the document link table.
+	LinkTexts []string
+	// Target selects the nodes that give the remote keys. It runs on an array that holds only the value of the root key
+	// of a target. The first step $[0] denotes that value.
+	Target query.Query
+}
+
 // Entry is an entry of the manifest, with its queries compiled. The fields that a kind does not use are zero.
 type Entry struct {
 	Kind Kind
@@ -59,6 +71,11 @@ type Entry struct {
 	// Partial is true for an index entry or an index-has-key entry whose index has a part in another document.
 	Partial   bool
 	IndexName string
+	// Remote holds the queries of the member remote. It is nil for an entry that has no remote member.
+	Remote *Remote
+	// RemoteKeys holds the keys that the resolved targets give for the index of this entry. Only CheckRemote fills this
+	// field. It is nil for an entry of the manifest, and for an entry that is not of the kind index [CNS-029].
+	RemoteKeys map[string]struct{}
 
 	AllowOther bool
 	Values     []string
@@ -109,6 +126,11 @@ type rawEntry struct {
 	} `json:"key-fields"`
 	Test    string `json:"test"`
 	Pattern string `json:"pattern"`
+	// Remote is the member remote of an index entry. The code accepts it only on an index entry [CNS-027].
+	Remote *struct {
+		Link   []string `json:"link"`
+		Target []string `json:"target"`
+	} `json:"remote"`
 }
 
 var (
@@ -146,6 +168,19 @@ func buildEntries(data []byte) []Entry {
 
 func buildEntry(i int, raw rawEntry) Entry {
 	e := Entry{Kind: raw.Kind, ID: raw.ID, Partial: raw.Partial, IndexName: raw.IndexName}
+	if raw.Remote != nil {
+		if raw.Kind != Index {
+			panic(fmt.Sprintf("constraint: entry %d has the member remote on the kind %q", i, raw.Kind))
+		}
+		e.Remote = &Remote{
+			Link:      compile(i, "remote.link", raw.Remote.Link),
+			LinkTexts: raw.Remote.Link,
+			Target:    compile(i, "remote.target", raw.Remote.Target),
+		}
+	} else if raw.Kind == Index && raw.Partial {
+		// A partial index has a part in another document. Without a remote member, no operation can complete it.
+		panic(fmt.Sprintf("constraint: entry %d is a partial index and has no member remote", i))
+	}
 	switch raw.Kind {
 	case AllowedValues:
 		e.AllowOther, e.Values = raw.AllowOther, raw.Values

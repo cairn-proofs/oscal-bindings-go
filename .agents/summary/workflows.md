@@ -39,6 +39,22 @@ wrapper call `parseDocument`. `Valid` calls `checkDocument` and builds no model.
 `readFile` first. A typed parser tests the type of the result and gives `ErrDocumentTypeMismatch` for another type.
 The conformance adapter calls the public operations only.
 
+## Check remote constraints (`CheckRemoteConstraints`)
+
+`CheckRemoteConstraints` writes the document, reads its JSON again and checks it against the
+schema. It then calls `constraint.CheckRemote` in `internal/constraint/remote.go`. That step
+selects the document links of the remote index entries, orders their locations, and calls the
+callback for each distinct location. `oscal/v1/remote.go` builds the callback from
+`reference.DocumentLink`, so each target goes through the parse path. The constraint package
+adds the keys of the target nodes to the indexes and evaluates the index-has-key entries of the
+complete remote indexes.
+
+A link that does not resolve leaves its index incomplete. In strict mode, the operation returns
+the error of the first such link in the order of locations. In non-strict mode, it returns no
+failure of that index. The operation does not read a document link of a target. It applies
+`constraint-work` to the link selection, the evaluation of the document and the key selection of
+each target. It has no failure limit. The conformance adapter calls the public operation only.
+
 ## Validate an element (`ValidateElement`)
 
 ```mermaid

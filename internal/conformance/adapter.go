@@ -79,4 +79,7 @@ type Adapter interface {
 	ResolveProfile(text string, baseURI *string, resolve Resolve, timestamp string) (catalog []byte, err error)
 	// ResolveLink returns the JSON of the back-matter resource that the link at reference names.
 	ResolveLink(text, reference string) (resource []byte, err error)
+	// CheckRemoteConstraints checks the constraints that read another document. A nil baseURI is no base URI. strict
+	// selects the error of the first unresolved link. It returns the failures of the remote index entries.
+	CheckRemoteConstraints(text string, baseURI *string, resolve Resolve, strict bool) (failures []oscalerr.Failure, err error)
 }

@@ -53,6 +53,11 @@
 //  9. [ResolveProfile] resolves a profile and its imports to a catalog. The caller gives a [Resolver] for the targets
 //     and the timestamp text for `last-modified`. The result has a schema check. A circular import or a resolved
 //     catalog that does not conform gives [ErrResolution].
+//  10. [CheckRemoteConstraints] checks the constraints that read another document [CNS-028]. It resolves the document
+//     links that the manifest selects through the caller's [Resolver], adds the keys of the target nodes to the index,
+//     and returns the failures of the index-has-key entries. With strict false, an unresolved link leaves its index
+//     incomplete and gives no failure. With strict true, the first unresolved link gives its error. The operation
+//     checks the document against the schema before it calls the resolver.
 //
 // The parse path checks a document that conforms to the schema against the constraint manifest. A document that fails a
 // constraint is a parse error with one entry for each failure. [Valid] returns false for it. The parse path uses the

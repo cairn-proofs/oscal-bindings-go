@@ -93,6 +93,13 @@ func keyedEntry(kind, id, name string, partial bool, ctx, target string, fields 
 		quote(kind), idMember(id), list(ctx), list(target), keyFields(fields...), extra)
 }
 
+// withRemote adds the member remote to a JSON entry. The queries are placeholders for tests that do not resolve a
+// link.
+func withRemote(entry string) string {
+	return strings.TrimSuffix(entry, "}") +
+		`,"remote":{"link":["$[0]['links'][*]"],"target":["$[0]['items'][*]"]}}`
+}
+
 // build compiles the entries that the JSON texts hold.
 func build(t testing.TB, entries ...string) []Entry {
 	t.Helper()

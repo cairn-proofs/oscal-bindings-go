@@ -18,15 +18,16 @@ Each entry gives four facts:
    first fault of the input. The depth of an array or an object is 1 plus the number of arrays and
    objects that hold it. A scalar has no depth.
 4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid`, `Serialize`,
-   `ValidateElement`, `ResolveImport`, `ResolveDocumentLink`, `ResolveLink`, `ResolveProfile` and the
-   `UnmarshalJSON` method of each document wrapper. Each parse operation runs the parse path, and
-   the JSON reader of `internal/jsontree` applies this limit. The encoder applies the same limit to
-   the arrays and objects that it writes.
+   `ValidateElement`, `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints`,
+   `ResolveLink`, `ResolveProfile`, and the `UnmarshalJSON` method of each document wrapper.
+   Each parse operation runs the parse path, and the JSON reader of `internal/jsontree` applies
+   this limit. The encoder applies the same limit to the arrays and objects that it writes.
 
-   For `ResolveImport`, `ResolveDocumentLink` and `ResolveLink`, the write of the document and the
-   read of its JSON apply the limit. For `ResolveImport` and `ResolveDocumentLink`, the parse of
-   each target applies the limit as well. For `ResolveProfile`, the write of the profile, the read
-   of its JSON, and the read of each target apply the limit.
+   For `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and `ResolveLink`, the
+   write of the document and the read of its JSON apply the limit. For `ResolveImport`,
+   `ResolveDocumentLink` and `CheckRemoteConstraints`, the parse of each target applies the limit
+   as well. For `ResolveProfile`, the write of the profile, the read of its JSON, and the read of
+   each target apply the limit.
 
    For `ValidateElement`, an element that nests deeper than the limit gives an error in the
    category `ErrLimitExceeded` with the limit property `json-depth`. It is not a parse error, and
@@ -45,14 +46,22 @@ Each entry gives four facts:
    the work passes the limit, the evaluation stops and gives no failure. The limit grows with the
    document, because a normal catalog uses about 300 units for each node. A deep document that
    nests controls costs more units for each node, and the limit stops it.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid`, `ValidateElement`, `NewHash`,
-   `NewRlink`, `NewResource`, `ResolveImport`, `ResolveDocumentLink` and the `UnmarshalJSON` method
-   of each document wrapper. Each of these runs the constraint evaluation after the schema check. The parse error
-   carries no entry. `Valid` returns false.
+4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `Valid`,
+   `ValidateElement`, `NewHash`, `NewRlink`, `NewResource`, `ResolveImport`,
+   `ResolveDocumentLink`, `CheckRemoteConstraints` and the `UnmarshalJSON` method of each
+   document wrapper. Each of these runs the constraint evaluation after the schema check. The
+   parse error carries no entry. `Valid` returns false.
 
-   For `ResolveImport` and `ResolveDocumentLink`, the parse of each target runs the constraint evaluation. The limit
-   applies to each target on its own. The error is the parse error of the target, and the operation returns no target
-   and the empty base URI.
+   For `ResolveImport`, `ResolveDocumentLink` and `CheckRemoteConstraints`, the parse of each
+   target runs the constraint evaluation. The limit applies to each target on its own. The error
+   is the parse error of the target, and the operation returns no target and the empty base URI.
+
+   `CheckRemoteConstraints` also applies this limit to the link selection and to the evaluation
+   on its document. The link selection, the evaluation of the document and the key selection of
+   each target each have their own limit. When the work passes the limit, the operation gives an
+   error in the category `ErrLimitExceeded` with the limit property `constraint-work`. It returns
+   no failure. The error is not a parse error. The operation has no failure limit, so it returns
+   every failure of its remote index entries.
 
    `ResolveProfile` does not run the constraint evaluation on a target or on the resolved catalog, so this limit does
    not apply to it. A target gets the JSON read and the schema check only.
@@ -79,12 +88,17 @@ Each entry gives four facts:
    measure is the number of failures of the constraints in the result. For a list, the limit counts
    the failures of all items together: an item has the budget that the earlier items leave, and the
    result is incomplete when an item has more failures than its budget.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `ValidateElement`, `NewHash`, `NewRlink`,
-   `NewResource`, `ResolveImport`, `ResolveDocumentLink` and the `UnmarshalJSON` method of each
-   document wrapper. `Valid` returns false for the document and reports no entry.
+4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `ValidateElement`,
+   `NewHash`, `NewRlink`, `NewResource`, `ResolveImport`, `ResolveDocumentLink`,
+   `CheckRemoteConstraints` and the `UnmarshalJSON` method of each document wrapper. `Valid`
+   returns false for the document and reports no entry.
 
-   For `ResolveImport` and `ResolveDocumentLink`, the limit applies to the parse of each target. The error is the
-   parse error of the target, and the operation returns no target and the empty base URI.
+   For `ResolveImport`, `ResolveDocumentLink` and `CheckRemoteConstraints`, the limit applies to
+   the parse of each target. The error is the parse error of the target, and the operation returns
+   no target and the empty base URI.
+
+   `CheckRemoteConstraints` has no failure limit. It returns every failure of its remote index
+   entries.
 
    `ValidateElement` gives no error for this limit. It gives a result with the first 1000 failures
    in the order of their locations, `Incomplete` true and `Limit` set to `constraint-failures`.
@@ -107,8 +121,9 @@ documents, so the caller sets the limit before the parse. This note is not a lim
    gap of this check.
 3. For a document wrapper that `encoding/json` fills, the caller caps the bytes or the stream
    before the call. `json.Decoder` buffers the whole value before it calls the wrapper.
-4. For `ResolveImport`, `ResolveDocumentLink` and `ResolveProfile`, the resolver gives the bytes of each target. The
-   caller caps those bytes in the resolver, for example with `io.LimitReader` or `http.MaxBytesReader`.
+4. For `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and `ResolveProfile`, the resolver
+   gives the bytes of each target. The caller caps those bytes in the resolver, for example with `io.LimitReader` or
+   `http.MaxBytesReader`.
 5. `ResolveProfile` reads a target once for each import that names it, and has no limit on the number of imports or on
    the length of the import chain. Two imports of one target give two reads. A profile that two imports name at each
    level of a chain gives a number of reads that doubles with each level, and a resolver can give an endless chain of

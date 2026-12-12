@@ -206,3 +206,65 @@ func TestEvaluateResolveLink(t *testing.T) {
 		t.Fatalf("result = %v (%s)", got.Status, got.Reason)
 	}
 }
+
+func TestEvaluateCheckRemoteConstraints(t *testing.T) {
+	const uri = "https://example.org/a"
+	t.Run("a pass", func(t *testing.T) {
+		corpus := smallCorpus(t)
+		cs := mustCase(t, `{"id":"r","operation":"check-remote-constraints","input":"documents/doc.json",
+			"strict":true,"expected-constraints":[{"id":"c","location":"$['x']"}],
+			"expected-requests":["`+uri+`"],
+			"resolver":{"https://example.org/a":{"input":"documents/doc.json"}}}`)
+		adapter := fakeAdapter{checkRemoteConstraints: func(text string, baseURI *string, resolve Resolve, strict bool) ([]oscalerr.Failure, error) {
+			if text != docText || baseURI != nil || !strict {
+				return nil, errors.New("the adapter got wrong arguments")
+			}
+			data, _, err := resolve(uri)
+			if err != nil || string(data) != docText {
+				return nil, errors.New("the resolver got the wrong input")
+			}
+			return []oscalerr.Failure{{Location: "$['x']", ConstraintID: "c"}}, nil
+		}}
+		if got := corpus.Evaluate(cs, adapter); got.Status != Passed {
+			t.Fatalf("result = %v (%s)", got.Status, got.Reason)
+		}
+	})
+	t.Run("the constraints differ", func(t *testing.T) {
+		corpus := smallCorpus(t)
+		cs := mustCase(t, `{"id":"r","operation":"check-remote-constraints","input":"documents/doc.json",
+			"expected-constraints":[{"id":"c","location":"$['x']"}]}`)
+		adapter := fakeAdapter{checkRemoteConstraints: func(string, *string, Resolve, bool) ([]oscalerr.Failure, error) {
+			return []oscalerr.Failure{{Location: "$['y']", ConstraintID: "c"}}, nil
+		}}
+		got := corpus.Evaluate(cs, adapter)
+		if got.Status != Failed || !strings.Contains(got.Reason, "constraint failures") {
+			t.Fatalf("result = %v (%s), want a constraint failure", got.Status, got.Reason)
+		}
+	})
+	t.Run("the category differs", func(t *testing.T) {
+		corpus := smallCorpus(t)
+		cs := mustCase(t, `{"id":"r","operation":"check-remote-constraints","input":"documents/doc.json",
+			"expected-category":"read-error"}`)
+		adapter := fakeAdapter{checkRemoteConstraints: func(string, *string, Resolve, bool) ([]oscalerr.Failure, error) {
+			return nil, oscalerr.NewParseError("x")
+		}}
+		got := corpus.Evaluate(cs, adapter)
+		if got.Status != Failed || !strings.Contains(got.Reason, "parse-error") {
+			t.Fatalf("result = %v (%s), want a category failure", got.Status, got.Reason)
+		}
+	})
+	t.Run("the requests differ", func(t *testing.T) {
+		corpus := smallCorpus(t)
+		cs := mustCase(t, `{"id":"r","operation":"check-remote-constraints","input":"documents/doc.json",
+			"expected-constraints":[],"expected-requests":["`+uri+`"],
+			"resolver":{"https://example.org/b":{"category":"read-error"}}}`)
+		adapter := fakeAdapter{checkRemoteConstraints: func(_ string, _ *string, resolve Resolve, _ bool) ([]oscalerr.Failure, error) {
+			_, _, _ = resolve("https://example.org/b")
+			return nil, nil
+		}}
+		got := corpus.Evaluate(cs, adapter)
+		if got.Status != Failed || !strings.Contains(got.Reason, "requests") {
+			t.Fatalf("result = %v (%s), want a request failure", got.Status, got.Reason)
+		}
+	})
+}

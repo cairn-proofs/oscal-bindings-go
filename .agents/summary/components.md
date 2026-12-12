@@ -35,7 +35,11 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
 11. `profile.go`: `ResolveProfile` [PRR-001] to [PRR-050]. It checks the arguments and the timestamp, writes the
     profile to a tree, calls `internal/profile`, and decodes the catalog. `internal/profile` applies the resolution
     steps and reads each target through the caller's resolver.
-12. Tests:
+12. `remote.go`: `CheckRemoteConstraints` [CNS-027] to [CNS-030]. It checks the document
+    against the schema, resolves the selected document links through `internal/reference`, and
+    calls `internal/constraint`. A target goes through the parse path. The operation applies
+    `constraint-work` and has no failure limit.
+13. Tests:
     1. `conformance_test.go`: the adapter and `TestConformance`.
     2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
        the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of
@@ -51,6 +55,8 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
        evaluator for the work limit.
     9. `resolve_test.go` and `ExampleResolveImport`: the scenarios of the reference operations, the hash algorithm
        list and the absolute href cases.
+    10. `remote_test.go`: the scenarios of `CheckRemoteConstraints`, including the schema
+        check, the strict mode, the work limit and a context that ends during the resolver call.
 
 ## internal/oscalerr
 
@@ -131,12 +137,13 @@ Evaluates the constraint manifest on a tree that passed the schema check. Spec:
 2. `manifest.go`: `Entry`, `Kind` and `Entries()`. It reads the copy once, compiles each query and each
    `matches` pattern, and panics for a kind or a format that it does not know. It reads `context.elements` as text
    into `Entry.ElementTexts`. `ElementEntries(typeName)` builds the entries of one element type on first use, with
-   the element context queries of the type, and leaves out `index` and `index-has-key` entries [CEV-010].
+   the element context queries of the type, and leaves out `index` and `index-has-key` entries [CEV-010]. An index
+   entry can hold `Remote` queries and `RemoteKeys` [CNS-027].
 3. `nodes.go`: the steps of the Dafny specification: `contextNodes`, `targetNodes`, the set of seen keys
    and the key of a node ([CNS-012]).
 4. `groups.go`: one function for each of six groups of kinds (`allowed-values`, `has-cardinality`,
    `is-unique`, `index` with `index-has-key`, `expect`, `matches`). A group adds short records and builds
-   no location.
+   no location. An index also holds the remote keys of its entries, and a remote key gives no failure [CNS-029].
 5. `element.go`: `CheckElement` runs the entries of a type on the array that holds only the element. `CheckList` runs
    the entries of the item type on each item of a list on its own array, rewrites the locations to `$[0][i]...`, and
    gives each item the failure budget that is left [CEV-011], [CEV-012].
@@ -146,7 +153,12 @@ Evaluates the constraint manifest on a tree that passed the schema check. Spec:
    six groups, removes duplicates, sorts by location and entry, and builds the locations of the first 1,000
    failures. The limits `constraint-work` (2,000 units for each node) and `constraint-failures` (1,000)
    are in `docs/limits.md`.
-8. Tests include the scale tests of the work and of the memory (`scale_test.go`), the benchmarks
+8. `remote.go`: `ResolveLink`, `CheckRemote` and `checkRemote` [CNS-027] to [CNS-030].
+   The package receives the resolution of a document link as a function, so it keeps no reference
+   to `internal/reference`. It resolves each distinct link once, adds the keys of the remote target
+   nodes to the indexes, and evaluates only the complete remote indexes.
+   `CheckRemoteConstraints` in `oscal/v1` calls it.
+9. Tests include the scale tests of the work and of the memory (`scale_test.go`), the benchmarks
    (`bench_test.go`), the measure of the work (`TestMeasureTheWork`) and the differential test of the element path
    against the document path on the corpus (`TestElementDifferentialWithTheDocument`).
 
