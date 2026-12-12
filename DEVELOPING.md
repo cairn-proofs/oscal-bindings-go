@@ -10,8 +10,8 @@
 The binding uses one version of the spec artifact of `cairn-proofs/oscal-bindings-specs`. The pin is in
 `internal/specpin/specpin.go`. The member `pin` of `openspec/traceability.json` repeats the hash in `pin.sha256` and the
 download URL in `pin.archive`. The test `TestRecordRepeatsThePin` fails when the record and the constants differ, or
-when `pin.archive` is not an `https://` URL ([PIN-003](openspec/specs/spec-pin/spec.md)). No other file holds the
-version or the hash. The repository holds no copy of the archive.
+when `pin.archive` is not an `https://` URL ([PIN-003](openspec/specs/spec-pin/spec.md)). The tools and the hook take the
+pin only from these two places. The repository holds no copy of the archive.
 
 1. `Version` is the pinned version of the spec artifact: `0.12.0+oscal.1.2.3`.
 2. `SHA256` is the hash of the release archive of that version.
@@ -25,8 +25,9 @@ checked archive from the cache of the Go tools to that file.
 
 1. Run `mise run archive` once in each clone and in each worktree, and again after a switch to a branch that has
    another pin. The hook fails and names both hashes when the file has other bytes than the pin.
-2. A shell or an IDE that does not load the mise environment must set `OSCAL_SPECS_ARCHIVE` itself. The hook fails and
-   names the variable and the `pin.archive` URL when the variable is not set or names no file.
+2. A shell or an IDE that does not load the mise environment must set `OSCAL_SPECS_ARCHIVE` itself. Set it to the
+   absolute path of `.cache/oscal-bindings-specs.tar.gz` of the clone, because `mise run archive` writes only that file.
+   The hook fails and names the variable and the `pin.archive` URL when the variable is not set or names no file.
 
 To change the pin, do these steps in order:
 
@@ -40,8 +41,9 @@ To change the pin, do these steps in order:
    the file of `OSCAL_SPECS_ARCHIVE` by `pin.sha256`. It writes `pin.archive`, `openspec/config.yaml`,
    `.githooks/pre-commit`, `AGENTS.md` above the section "Binding notes", and `badge` in the record. It reports each
    requirement that has no status in the record.
-5. Compare `openspec/config.yaml` with `git diff`, and restore the entries of this binding that the script removed.
-6. Give a status to each new requirement in the record, and run the script again so that `badge` counts it.
+5. Give a status to each new requirement in the record, and run the script again so that `badge` counts it.
+6. Compare `openspec/config.yaml` with `git diff`, and restore the entries of this binding that the script removed. Do
+   this after the last run of the script, because each run overwrites the file.
 7. Copy three files of the new archive into the binding without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
    2. `manifest/<release>/names.json` to `internal/schemacheck/names.json`.
@@ -53,7 +55,10 @@ To change the pin, do these steps in order:
    `internal/constraint` fails when `constraints.json` differs from the archive. The test
    `TestEntriesOfThePinnedManifest` fails when the new manifest has another number of entries or a kind that
    the code does not know.
-9. Run the checks of the section "Commands".
+9. Move the contract links in `openspec/specs/` and `docs/` to the tag of the new release. Change the version in item 1
+   of this section and in `.agents/summary/`. `docs/performance.md` names the version of its measurements, so change it
+   only with new measurements.
+10. Run the checks of the section "Commands".
 
 ## The archive cache
 

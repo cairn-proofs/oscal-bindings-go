@@ -139,9 +139,10 @@ Source: decision 4 and gotcha 2 of the [decision comment], and the order in the 
    `pin.sha256`, writes `pin.archive`, the hook, `AGENTS.md` above "Binding notes" and
    `openspec/config.yaml`. Its checker run fails for each new requirement with no status. For this
    move, the failure names SRF-021.
-5. Compare `openspec/config.yaml` with `git diff`, and restore the entries of this binding. For this
-   move, the entry is `operations.apply`.
-6. Give each new requirement a status, and run the script again so that `badge` counts it.
+5. Give each new requirement a status, and run the script again so that `badge` counts it.
+6. Compare `openspec/config.yaml` with `git diff`, and restore the entries of this binding. Do this
+   after the last run of the script, because each run overwrites the file. For this move, the entry
+   is `operations.apply`.
 7. Copy the three byte copies of the archive, and run the tests of section "Commands".
 
 For this move, step 4 also changes `pin.archive` from the path to the URL. Then `spec-archive/` is
@@ -201,7 +202,7 @@ repository.
    The hook message names the variable.
 2. [The file of `OSCAL_SPECS_ARCHIVE` is stale after a branch switch] → The hook verifies the hash
    and names both hashes. `mise run archive` fixes it.
-3. [The install script drops the entries of this binding in `openspec/config.yaml`] → Step 5 of
+3. [The install script drops the entries of this binding in `openspec/config.yaml`] → Step 6 of
    decision 4 restores them, and `git diff` shows the result. Issue
    [cairn-proofs/oscal-bindings-specs#222] tracks the contract side ([second comment]).
 4. [The delta holds two scenarios that the new rule does not meet] → Decision 2 removes them in the
