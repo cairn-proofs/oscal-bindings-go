@@ -168,7 +168,7 @@ func CompareCorpus(recorded *CorpusResult, run CorpusResult) error {
 	lines = append(lines, repeated("failed", recorded.Failed)...)
 	recordedExpected, runExpected := idSet(recorded.Expected), idSet(run.Expected)
 	recordedFailed, runFailed := idSet(recorded.Failed), idSet(run.Failed)
-	for _, id := range recorded.Expected {
+	for id := range recordedExpected {
 		if recordedFailed[id] {
 			lines = append(lines, fmt.Sprintf("corpus holds %q in expected and in failed", id))
 		}

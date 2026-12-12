@@ -415,6 +415,10 @@ type corpusResultsFile struct {
 // refreshCorpusHint ends the failure of the comparison of the member corpus.
 const refreshCorpusHint = `Refresh corpus with the steps in DEVELOPING.md, section "The corpus result".`
 
+// failedCasesHint comes before refreshCorpusHint when the run has a failed case that is not expected. A refresh alone
+// records the case in corpus.failed, and the run still fails [CFR-002].
+const failedCasesHint = `First repair each failed case, or list it in ` + expectedFailures + `.`
+
 // TestConformance runs each case of the corpus of the pinned archive as a subtest [CFR-001]. The record of expected
 // failures decides the result of the run [CFR-002]. When the run has the result of each case, the test compares the
 // member corpus of the traceability record with the run [CFR-003]. A -run pattern that selects only some cases skips
@@ -456,6 +460,10 @@ func TestConformance(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// A clone has no .cache directory until mise run archive makes it.
+		if err := os.MkdirAll(filepath.Dir(*corpusResults), 0o755); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(*corpusResults, append(out, '\n'), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -471,7 +479,11 @@ func TestConformance(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := conformance.CompareCorpus(recorded.Corpus, result); err != nil {
-		t.Error(err.Error() + "\n" + refreshCorpusHint)
+		hint := refreshCorpusHint
+		if len(result.Failed) > 0 {
+			hint = failedCasesHint + " " + hint
+		}
+		t.Error(err.Error() + "\n" + hint)
 	}
 }
 
@@ -510,5 +522,9 @@ func TestConformancePartialRunSkipsCorpusComparison(t *testing.T) {
 	const skippedComparison = "the run has no result for each case, so the corpus result of the record is not compared"
 	if !strings.Contains(string(output), skippedComparison) {
 		t.Errorf("the partial corpus run did not report that it skipped the comparison:\n%s", output)
+	}
+	// Without this line, a pattern that selects no case also passes.
+	if !strings.Contains(string(output), "=== RUN   TestConformance/parse-") {
+		t.Errorf("the partial corpus run ran no corpus case:\n%s", output)
 	}
 }

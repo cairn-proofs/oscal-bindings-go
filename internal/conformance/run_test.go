@@ -307,6 +307,16 @@ func TestCompareCorpus(t *testing.T) {
 			},
 		},
 		{
+			name:     "a repeated id in both arrays gives one line for the common id",
+			scenario: "CFR-003.04",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"c", "d", "a"}, Expected: []string{"a", "b", "a"}},
+			want: []string{
+				`corpus holds "a" in expected and in failed`,
+				`corpus.expected holds "a" more than once`,
+				`corpus.failed holds "a", which is not a failed or not run case of the run`,
+			},
+		},
+		{
 			name:     "two differences give two sorted lines",
 			scenario: "CFR-003.02",
 			recorded: &CorpusResult{Cases: 1, Failed: []string{"c", "d"}, Expected: []string{"a"}},

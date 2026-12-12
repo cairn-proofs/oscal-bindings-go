@@ -153,8 +153,8 @@ Follow the order in `DEVELOPING.md`, section "The spec pin":
 2. Copy `schemas/<release>/oscal_complete_schema.json` and `manifest/<release>/names.json` from the new archive into
    `internal/schemacheck/` without change. Copy `manifest/<release>/constraints.json` into `internal/constraint/`
    without change.
-3. Run `go test ./internal/schemacheck ./internal/constraint`, then refresh `corpus` (`DEVELOPING.md`, section
-   "The corpus result"), regenerate the model and run all checks.
+3. Run `go test ./internal/schemacheck ./internal/constraint`, then regenerate the model, refresh `corpus`
+   (`DEVELOPING.md`, section "The corpus result") and run all checks.
 4. If the new release ships `templates/binding`, run its `bin/install.sh` (see AGENTS.md "Where a change goes").
 
 ## Change workflow

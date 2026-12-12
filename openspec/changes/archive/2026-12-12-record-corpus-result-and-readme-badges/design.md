@@ -207,8 +207,8 @@ change, because no operation entry cites SRF-019.
    `failed` fails the test.
 
 [#51]: https://github.com/cairn-proofs/oscal-bindings-go/issues/51
-[CFR-001]: ../../specs/conformance-run/spec.md#requirement-cfr-001-go-test-runs-each-corpus-case-as-a-subtest
-[CFR-002]: ../../specs/conformance-run/spec.md#requirement-cfr-002-the-expected-failure-record-decides-the-result-of-the-run
+[CFR-001]: ../../../specs/conformance-run/spec.md#requirement-cfr-001-go-test-runs-each-corpus-case-as-a-subtest
+[CFR-002]: ../../../specs/conformance-run/spec.md#requirement-cfr-002-the-expected-failure-record-decides-the-result-of-the-run
 [CFR-003]: specs/conformance-run/spec.md#requirement-cfr-003-go-test-checks-the-corpus-result-of-the-traceability-record
 [CFR-003.07]: specs/conformance-run/spec.md#scenario-cfr-00307-a-run-of-part-of-the-corpus
 [SRF-017]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/binding-surface/spec.md#requirement-srf-017-the-badge-text-states-the-version-the-implemented-share-and-the-pass-share
