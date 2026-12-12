@@ -2,7 +2,9 @@ package specpin
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -114,6 +116,87 @@ func TestRecordCheckFailures(t *testing.T) {
 		err := checkRecord(writeRecord(t, good, path), good, path)
 		if err == nil || !strings.Contains(err.Error(), path) {
 			t.Fatalf("err = %v, want a failure that names the value of pin.archive", err)
+		}
+	})
+}
+
+func TestRecordCheckEmptyHash(t *testing.T) { // PIN-003.02
+	good := strings.Repeat("a", 64)
+	const url = "https://example.test/release.tar.gz"
+	err := checkRecord(writeRecord(t, "", url), good, url)
+	want := fmt.Sprintf("pin.sha256 of the record is %s, the sha256 of the Go source is %s", "", good)
+	if err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want %q", err, want)
+	}
+}
+
+func TestRecordCheckWrongHashPrecedesArchiveURLFailure(t *testing.T) { // PIN-003.02
+	good := strings.Repeat("a", 64)
+	other := strings.Repeat("0", 64)
+	path := "spec-archive/oscal-bindings-specs-0.12.0+oscal.1.2.3.tar.gz"
+	err := checkRecord(writeRecord(t, other, path), good, "https://example.test/release.tar.gz")
+	want := fmt.Sprintf("pin.sha256 of the record is %s, the sha256 of the Go source is %s", other, good)
+	if err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want the hash failure %q", err, want)
+	}
+}
+
+func TestRecordCheckEmptyArchiveURL(t *testing.T) { // PIN-003.06
+	good := strings.Repeat("a", 64)
+	err := checkRecord(writeRecord(t, good, ""), good, "https://example.test/release.tar.gz")
+	const want = "pin.archive of the record is , not an https:// URL"
+	if err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want %q", err, want)
+	}
+}
+
+func TestRecordCheckReadFailure(t *testing.T) {
+	root := t.TempDir()
+	err := checkRecord(root, strings.Repeat("a", 64), "https://example.test/release.tar.gz")
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("err = %v, want an error that matches fs.ErrNotExist", err)
+	}
+	if !strings.Contains(err.Error(), filepath.Join(root, recordPath)) {
+		t.Fatalf("err = %v, want the path of the missing record", err)
+	}
+}
+
+func TestRecordCheckDecodeFailures(t *testing.T) {
+	writeRecordText := func(t *testing.T, text string) string {
+		t.Helper()
+		root := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(root, "openspec"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, recordPath), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return root
+	}
+
+	t.Run("malformed JSON", func(t *testing.T) {
+		root := writeRecordText(t, `{"pin":`)
+		err := checkRecord(root, strings.Repeat("a", 64), "https://example.test/release.tar.gz")
+		if err == nil || !strings.HasPrefix(err.Error(), recordPath+": ") {
+			t.Fatalf("err = %v, want a decode failure that names %s", err, recordPath)
+		}
+		var syntaxErr *json.SyntaxError
+		if !errors.As(err, &syntaxErr) {
+			t.Fatalf("err = %v, want a wrapped *json.SyntaxError", err)
+		}
+	})
+	t.Run("non-string pin member", func(t *testing.T) {
+		root := writeRecordText(t, `{"format":2,"pin":{"archive":"https://example.test/release.tar.gz","sha256":7}}`)
+		err := checkRecord(root, strings.Repeat("a", 64), "https://example.test/release.tar.gz")
+		if err == nil || !strings.HasPrefix(err.Error(), recordPath+": ") {
+			t.Fatalf("err = %v, want a decode failure that names %s", err, recordPath)
+		}
+		var typeErr *json.UnmarshalTypeError
+		if !errors.As(err, &typeErr) {
+			t.Fatalf("err = %v, want a wrapped *json.UnmarshalTypeError", err)
+		}
+		if typeErr.Field != "pin.sha256" {
+			t.Fatalf("error field = %q, want pin.sha256", typeErr.Field)
 		}
 	})
 }
