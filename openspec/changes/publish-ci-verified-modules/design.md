@@ -89,7 +89,8 @@ and exits with status 1 for a failure and 2 for a usage error.
    This is a Go module rule, not a version policy. With no check, the workflow creates a tag that
    the proxy rejects, and the tag then stays for good.
 2. `zip -repo DIR -rev SHA -version TAG -out FILE`. It does these steps in order:
-   1. It reads the module path from `DIR/go.mod` with `modfile.ModulePath`.
+   1. It reads `go.mod` from the Git tree of SHA with `git show`, and takes the module path from it
+      with `modfile.ModulePath`. The path therefore belongs to the same commit as the zip.
    2. It calls `zip.CreateFromVCS(w, module.Version{Path, TAG}, DIR, SHA, "")`. This function
       reads the files of the Git tree of SHA with `git archive`, so an untracked file or a file of
       `.gitignore` is not in the zip. The proxy also reads the Git tree of the tag.

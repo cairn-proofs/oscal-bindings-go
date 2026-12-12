@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
@@ -55,8 +56,8 @@ func runZip(args []string, stdout io.Writer) error {
 //	h1=<h1: hash of the module, as in a go.sum line>
 //	gomod_h1=<h1: hash of go.mod, as in a go.sum line with the /go.mod suffix>
 //
-// The module path comes from go.mod in a.repo. The zip holds the files of the
-// Git tree of a.rev, filtered by the Go module zip rules, so it holds no
+// The module path comes from go.mod of the Git tree of a.rev. The zip holds the
+// files of that tree, filtered by the Go module zip rules, so it holds no
 // untracked file, no ignored file and no nested module. This is the tree that
 // the Go module proxy reads for the tag. When any step fails, buildZip removes
 // a.out, so the caller never finds a partial zip.
@@ -67,7 +68,7 @@ func buildZip(a zipArgs) (lines string, err error) {
 		}
 	}()
 
-	gomod, err := os.ReadFile(a.repo + "/go.mod")
+	gomod, err := gitShowBlob(a.repo, a.rev, "go.mod")
 	if err != nil {
 		return "", err
 	}
@@ -102,6 +103,17 @@ func buildZip(a zipArgs) (lines string, err error) {
 		return "", err
 	}
 	return fmt.Sprintf("sha256=%s\nh1=%s\ngomod_h1=%s\n", sum, h1, gomodH1), nil
+}
+
+// gitShowBlob reads name from the Git tree of rev in repo. It uses Git, not the
+// working tree, so the result belongs to the same revision as the zip.
+func gitShowBlob(repo, rev, name string) ([]byte, error) {
+	cmd := exec.Command("git", "-C", repo, "show", rev+":"+name)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return nil, fmt.Errorf("git show %s:%s: %w: %s", rev, name, err, out)
+	}
+	return out, nil
 }
 
 // fileSHA256 returns the lowercase hex SHA-256 hash of the file at path.
