@@ -34,6 +34,7 @@ func TestConstructorsGiveTheirCategory(t *testing.T) {
 		{"NewUnknownElementType", NewUnknownElementType("x"), ErrUnknownElementType},
 		{"NewBuilderError", NewBuilderError("x"), ErrBuilder},
 		{"NewReferenceError", NewReferenceError("x"), ErrReference},
+		{"NewResolutionError", NewResolutionError("x"), ErrResolution},
 		{"NewIntegrityError", NewIntegrityError("x"), ErrIntegrity},
 	}
 	for _, tt := range tests {

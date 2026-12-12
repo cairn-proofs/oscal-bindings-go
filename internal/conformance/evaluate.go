@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 )
 
@@ -65,6 +66,7 @@ var operationFields = map[string][]string{
 	"facade":                {"expected", "expected-category"},
 	"resolve-import":        {"expected", "expected-base-uri", "expected-category", "expected-requests"},
 	"resolve-document-link": {"expected", "expected-base-uri", "expected-category", "expected-requests"},
+	"resolve-profile":       {"expected", "expected-category", "expected-requests"},
 	"resolve-link":          {"expected-category", "expected-element"},
 }
 
@@ -140,6 +142,8 @@ func (c *Corpus) run(cs Case, a Adapter) error {
 		return c.resolveImport(cs, a, in)
 	case "resolve-document-link":
 		return c.resolveDocumentLink(cs, a, in)
+	case "resolve-profile":
+		return c.resolveProfile(cs, a, in)
 	case "resolve-link":
 		return c.resolveLink(cs, a, in)
 	}
@@ -280,7 +284,7 @@ func sameBound(name string, got, want *string) error {
 	case want == nil:
 		return fmt.Errorf("%s is %q, want an empty bound", name, *got)
 	}
-	if normalized := NormalizeDateTime(*got); normalized != *want {
+	if normalized := canonical.NormalizeDateTime(*got); normalized != *want {
 		return fmt.Errorf("%s is %q (normalized %q), want %q", name, *got, normalized, *want)
 	}
 	return nil
@@ -473,11 +477,11 @@ func (c *Corpus) facade(cs Case, a Adapter, in Input) error {
 
 // sameCanonical checks that two JSON values have the same canonical form.
 func sameCanonical(what string, got, want []byte) error {
-	g, err := Canonical(got)
+	g, err := canonical.JSON(got)
 	if err != nil {
 		return fmt.Errorf("the %s: %w", what, err)
 	}
-	w, err := Canonical(want)
+	w, err := canonical.JSON(want)
 	if err != nil {
 		return fmt.Errorf("the expected %s: %w", what, err)
 	}

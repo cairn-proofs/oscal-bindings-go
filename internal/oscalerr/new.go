@@ -108,6 +108,11 @@ func NewReferenceError(msg string) *Error {
 	return &Error{Category: ErrReference, msg: msg}
 }
 
+// NewResolutionError makes a resolution error [ERR-016].
+func NewResolutionError(msg string) *Error {
+	return &Error{Category: ErrResolution, msg: msg}
+}
+
 // NewIntegrityError makes an integrity error [ERR-015].
 func NewIntegrityError(msg string) *Error {
 	return &Error{Category: ErrIntegrity, msg: msg}

@@ -1,6 +1,7 @@
 package conformance
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -108,6 +109,47 @@ func (c *Corpus) resolveDocument(cs Case, a Adapter, in Input, operation string)
 		return fmt.Errorf("requests = %v, want %v", requests, cs.ExpectedRequests)
 	}
 	return nil
+}
+
+// resolveProfile runs a resolve-profile case: the category, or the canonical form of the catalog, and the requests.
+func (c *Corpus) resolveProfile(cs Case, a Adapter, in Input) error {
+	var requests []string
+	resolve, err := c.resolverFor(cs, &requests)
+	if err != nil {
+		return err
+	}
+	out, err := a.ResolveProfile(in.Text, cs.BaseURI, resolve, cs.Timestamp)
+	var resultErr error
+	if cs.ExpectedCategory != "" {
+		resultErr = c.expectError(cs, err)
+	} else if resultErr = noError(err); resultErr == nil {
+		var body, want []byte
+		if body, resultErr = catalogBody(out); resultErr == nil {
+			if want, resultErr = c.readExpected(cs); resultErr == nil {
+				resultErr = sameCanonical("catalog", body, want)
+			}
+		}
+	}
+	if resultErr != nil {
+		return resultErr
+	}
+	if cs.ExpectedRequests != nil && !slices.Equal(requests, cs.ExpectedRequests) {
+		return fmt.Errorf("requests = %v, want %v", requests, cs.ExpectedRequests)
+	}
+	return nil
+}
+
+// catalogBody returns the catalog member of the JSON document in data.
+func catalogBody(data []byte) ([]byte, error) {
+	var wrapper map[string]json.RawMessage
+	if err := json.Unmarshal(data, &wrapper); err != nil {
+		return nil, fmt.Errorf("the catalog is not JSON: %w", err)
+	}
+	body, ok := wrapper["catalog"]
+	if !ok {
+		return nil, errors.New("the result has no catalog member")
+	}
+	return body, nil
 }
 
 // sameBaseURI checks the base URI of a target. The case must have expected-base-uri; null means no base URI.

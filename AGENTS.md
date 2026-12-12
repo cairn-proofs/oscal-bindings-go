@@ -108,7 +108,8 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    `ParseFacadeFile`, and the method `AssessmentPeriod`, in `oscal/v1/facade.go`. The builder operations are
    `NewHash`, `NewRlink` and `NewResource`, with their option types and the `With*` options, in
    `oscal/v1/backmatter.go`. The resolve operations are `Resolver`, `ResolveImport`, `ResolveDocumentLink` and
-   `ResolveLink`, in `oscal/v1/resolve.go`. They read a target only through the caller's resolver.
+   `ResolveLink`, in `oscal/v1/resolve.go`. They read a target only through the caller's resolver. The profile
+   operation is `ResolveProfile`, in `oscal/v1/profile.go`. It resolves a profile and its imports to a catalog.
 2. `internal/oscalerr` holds the error model. `oscal/v1/errors.go` exports it again as aliases, because an internal
    package cannot import `oscal/v1`.
 3. `internal/jsontree` is the JSON reader. It keeps the member order and the number text, and has the `json-depth`
@@ -119,7 +120,7 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    `uri-reference`.
 5. `internal/gen` and `internal/cmd/gen` generate `oscal/v1/models_gen.go`.
 6. `internal/conformance` runs the corpus through the `Adapter` interface. It has no reference to `oscal/v1`. The
-   adapter is in `oscal/v1/conformance_test.go`.
+   adapter is in `oscal/v1/conformance_test.go`. The canonical JSON helper moved to `internal/canonical`.
 7. `internal/specartifact` and `internal/specpin` hold the pin and give hash-checked access to the archive.
 8. `internal/cmd/specfetch` fills the archive cache and prints its path. Use that path for the binding checker.
 9. `internal/query` compiles the RFC 9535 queries of the constraint manifest and selects nodes from
@@ -151,6 +152,11 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 16. `internal/reference` runs the steps of reference resolution on a JSON tree. It exports `Fetch`, `Parse`, `Target`,
     `HashAlgorithms`, `Import`, `DocumentLink`, `Link` and `BaseURIError`. It reads a target only through `Fetch`, and
     it has no reference to `oscal/v1`. `oscal/v1/resolve.go` calls it.
+17. `internal/profile` resolves an OSCAL profile to a catalog. It has the mutable tree, the selection, the three
+    merges, the modify phase, the metadata, the back-matter, the pruning and the import chain. It has no reference to
+    `oscal/v1` and reads a target only through `internal/reference`.
+18. `internal/canonical` gives the canonical JSON form. `JSON` reads JSON text, `Tree` reads a `jsontree` tree, and
+    `NormalizeDateTime` normalizes a datetime. `internal/conformance` and `internal/profile` call it.
 
 ### Gotchas
 

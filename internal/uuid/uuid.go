@@ -16,6 +16,12 @@ var ResourceKeyNamespace = UUID{
 	0x9c, 0x6f, 0xee, 0xb9, 0x7e, 0xca, 0xbe, 0x77,
 }
 
+// ResolvedCatalogNamespace is the UUID version 5 namespace of a resolved catalog [PRR-026].
+var ResolvedCatalogNamespace = UUID{
+	0x97, 0x16, 0x3b, 0x2a, 0xfc, 0x30, 0x54, 0x74,
+	0xbe, 0xff, 0x01, 0x06, 0x84, 0x38, 0x97, 0x9c,
+}
+
 // String returns the lowercase text form xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.
 func (u UUID) String() string {
 	const digits = "0123456789abcdef"

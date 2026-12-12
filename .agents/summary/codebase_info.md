@@ -12,8 +12,9 @@
 4. State: early. The public package `oscal/v1` has the generated model types, the error model and the document
    operations: `Parse`, `ParseString`, `ParseFile`, the eight typed parsers, `Valid`, `Serialize`, `ElementTypes`,
    `ValidateElement`, the builders `NewHash`, `NewRlink` and `NewResource`, the facade operations `NewFacade`,
-   `ParseFacade`, `ParseFacadeString` and `ParseFacadeFile`, and the reference operations `Resolver`, `ResolveImport`,
-   `ResolveDocumentLink` and `ResolveLink`. The generated types read and write OSCAL JSON through
+   `ParseFacade`, `ParseFacadeString` and `ParseFacadeFile`, the reference operations `Resolver`, `ResolveImport`,
+   `ResolveDocumentLink` and `ResolveLink`, and profile resolution with `ResolveProfile`. The generated types read
+   and write OSCAL JSON through
    `encoding/json`: `MarshalJSON` on each struct type and `UnmarshalJSON` on the eight document wrappers. The parse
    path checks the constraint manifest after the schema check. Each builder checks its result with the schema and the
    element constraints. The conformance run lists each case of an unimplemented operation in
@@ -50,11 +51,14 @@ graph TD
     internal --> jsontree[jsontree<br/>JSON reader and tree]
     internal --> uri[uri<br/>RFC 3986 grammar and resolution]
     internal --> reference[reference<br/>reference resolution steps]
+    internal --> profile[profile<br/>profile resolution]
     internal --> schemacheck[schemacheck<br/>schema check, failure entries]
     internal --> constraint[constraint<br/>constraint manifest evaluation]
     internal --> oscalerr[oscalerr<br/>error model]
     internal --> uuid[uuid<br/>UUID versions 4 and 5]
     internal --> conformance[conformance<br/>corpus runner]
+    internal --> canonical[canonical<br/>canonical JSON form]
+    internal --> profile[profile<br/>profile resolution]
     internal --> specartifact[specartifact<br/>hash-checked archive access]
     internal --> specpin[specpin<br/>the one pin]
 ```
@@ -76,5 +80,5 @@ graph TD
    pinned archive. A test fails if they differ from the archive.
 3. Tests that need the archive download it on first use into the Go user cache directory, `oscal-bindings-go/`.
 4. Comments and specs cite requirement ids in brackets. Store prefixes (`PRS`, `ERR`, `VER`, `SRF`, `NAM` and others)
-   resolve in the pinned archive. Binding prefixes (`CFR`, `ERM`, `GEN`, `JTR`, `PIN`, `SCC`) resolve in
+   resolve in the pinned archive. Binding prefixes (`CFR`, `ERM`, `GEN`, `JTR`, `PIN`, `PRO`, `SCC`) resolve in
    `openspec/specs/`.

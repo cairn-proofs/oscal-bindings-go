@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/conformance"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 )
@@ -77,11 +78,11 @@ func TestValidCorpusDocuments(t *testing.T) { // JCD-001, JCD-006, JCD-007
 			if err != nil {
 				t.Fatalf("encode pretty: %v", err)
 			}
-			cp, err := conformance.Canonical(pretty)
+			cp, err := canonical.JSON(pretty)
 			if err != nil {
 				t.Fatal(err)
 			}
-			cc, err := conformance.Canonical(compact)
+			cc, err := canonical.JSON(compact)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -103,7 +104,7 @@ func TestValidCorpusDocuments(t *testing.T) { // JCD-001, JCD-006, JCD-007
 			if err != nil {
 				t.Fatalf("json.Marshal: %v", err)
 			}
-			cm, err := conformance.Canonical(marshaled)
+			cm, err := canonical.JSON(marshaled)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -237,3 +237,42 @@ func ExampleNewResource() {
 	// https://example.org/policies/access-control.pdf
 	// SHA-256
 }
+
+// ResolveProfile resolves a profile with a resolver over a map. The result is a catalog that the profile selects.
+func ExampleResolveProfile() {
+	const catalogURI = "https://example.org/catalog.json"
+	documents := map[string][]byte{
+		catalogURI: []byte(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
+			`"title": "Example catalog", "last-modified": "2024-01-02T03:04:05Z", ` +
+			`"version": "1", "oscal-version": "1.2.3"}, ` +
+			`"controls": [{"id": "ac-1", "title": "AC-1"}]}}`),
+	}
+	profile, err := oscal.ParseString(`{"profile": {"uuid": "22222222-2222-4222-8222-222222222222", "metadata": {` +
+		`"title": "Example profile", "last-modified": "2024-01-02T03:04:05Z", ` +
+		`"version": "1", "oscal-version": "1.2.3"}, "imports": [{"href": "` + catalogURI + `", ` +
+		`"include-all": {}}]}}`)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	resolver := func(_ context.Context, uri string) ([]byte, string, error) {
+		data, ok := documents[uri]
+		if !ok {
+			return nil, "", fmt.Errorf("no document at %s: %w", uri, oscal.ErrNotFound)
+		}
+		return data, uri, nil
+	}
+	catalog, err := oscal.ResolveProfile(context.Background(), profile, "https://example.org/profile.json",
+		resolver, "2026-01-02T00:00:00Z")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(catalog.Catalog.Metadata.Title)
+	fmt.Println(catalog.Catalog.Controls[0].Id)
+	fmt.Println(catalog.Catalog.Metadata.LastModified)
+	// Output:
+	// Example profile
+	// ac-1
+	// 2026-01-02T00:00:00Z
+}

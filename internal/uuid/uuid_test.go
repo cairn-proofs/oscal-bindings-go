@@ -11,6 +11,12 @@ func TestV5RFC9562(t *testing.T) {
 }
 
 // TestV5ResourceKeys checks BMB-004.01 and BMB-004.03.
+func TestResolvedCatalogNamespace(t *testing.T) {
+	if got := ResolvedCatalogNamespace.String(); got != "97163b2a-fc30-5474-beff-01068438979c" {
+		t.Errorf("ResolvedCatalogNamespace = %s", got)
+	}
+}
+
 func TestV5ResourceKeys(t *testing.T) {
 	for key, want := range map[string]string{
 		"https://example.org/policies/access-control": "51beb3e9-30bb-535f-ba49-e68d4661aaa9",

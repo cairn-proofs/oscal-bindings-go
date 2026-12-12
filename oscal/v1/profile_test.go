@@ -1,0 +1,223 @@
+package oscal
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+)
+
+const (
+	profileTestURI       = "https://example.org/c/catalog.json"
+	profileTestTimestamp = "2026-01-02T00:00:00Z"
+	profileTestCatalog   = `{"catalog":{"uuid":"11111111-1111-4111-8111-111111111111","metadata":{` +
+		`"title":"C","last-modified":"2024-01-02T03:04:05Z","version":"1","oscal-version":"1.2.3"},` +
+		`"controls":[{"id":"ac-1","title":"AC-1"}]}}`
+	profileTestProfileB = `{"profile":{"uuid":"33333333-3333-4333-8333-333333333333","metadata":{` +
+		`"title":"B","last-modified":"2024-01-02T03:04:05Z","version":"1","oscal-version":"1.2.3"},` +
+		`"imports":[{"href":"c.json","include-all":{}}]}}`
+)
+
+func profileTestResolver(uri string, data []byte) Resolver {
+	return func(context.Context, string) ([]byte, string, error) {
+		return data, uri, nil
+	}
+}
+
+func TestResolveProfileImportsCatalog(t *testing.T) { // PRO-001.01
+	doc := resolveProfile(t, profileTestURI)
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		profileTestResolver(profileTestURI, []byte(profileTestCatalog)), profileTestTimestamp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(catalog.Catalog.Controls) != 1 || catalog.Catalog.Controls[0].Id != "ac-1" {
+		t.Fatalf("controls = %+v, want ac-1", catalog.Catalog.Controls)
+	}
+}
+
+func TestResolveProfileResultIsCopy(t *testing.T) { // PRO-001.02
+	doc := resolveProfile(t, profileTestURI)
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		profileTestResolver(profileTestURI, []byte(profileTestCatalog)), profileTestTimestamp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog.Catalog.Metadata.Title = "changed"
+	if doc.Profile.Metadata.Title != "T" {
+		t.Fatalf("the profile title changed to %q", doc.Profile.Metadata.Title)
+	}
+}
+
+func TestResolveProfileWrappedReadError(t *testing.T) { // PRO-001.03
+	doc := resolveProfile(t, profileTestURI)
+	resolver := func(context.Context, string) ([]byte, string, error) {
+		return nil, "", fmt.Errorf("denied: %w", ErrRead)
+	}
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json", resolver, profileTestTimestamp)
+	if catalog != nil || !errors.Is(err, ErrRead) || !strings.Contains(err.Error(), "denied") {
+		t.Fatalf("catalog = %v, error = %v, want a read error that names denied", catalog, err)
+	}
+}
+
+func TestResolveProfilePassesContext(t *testing.T) { // PRO-001.04
+	type contextKey struct{}
+	ctx := context.WithValue(context.Background(), contextKey{}, "value")
+	doc := resolveProfile(t, "b.json")
+	calls := 0
+	resolver := func(got context.Context, uri string) ([]byte, string, error) {
+		if got.Value(contextKey{}) != "value" {
+			t.Errorf("resolver context lacks the caller's value")
+		}
+		calls++
+		switch uri {
+		case "https://example.org/a/b.json":
+			return []byte(profileTestProfileB), uri, nil
+		case "https://example.org/a/c.json":
+			return []byte(profileTestCatalog), uri, nil
+		default:
+			return nil, "", fmt.Errorf("unexpected URI %s", uri)
+		}
+	}
+	catalog, err := ResolveProfile(ctx, doc, "https://example.org/a/profile.json", resolver, profileTestTimestamp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls != 2 || len(catalog.Catalog.Controls) != 1 {
+		t.Fatalf("calls = %d, controls = %d, want 2 and 1", calls, len(catalog.Catalog.Controls))
+	}
+}
+
+func TestResolveProfileNilResolver(t *testing.T) { // PRO-002.01
+	doc := resolveProfile(t, profileTestURI)
+	catalog, err := ResolveProfile(context.Background(), doc, "p/profile.json", nil, profileTestTimestamp)
+	if catalog != nil {
+		t.Fatal("the catalog is not nil")
+	}
+	resolveNoCategory(t, err)
+}
+
+func TestResolveProfileNilDocument(t *testing.T) { // PRO-002.02
+	var doc *ProfileDocument
+	resolver := profileTestResolver(profileTestURI, []byte(profileTestCatalog))
+	catalog, err := ResolveProfile(context.Background(), doc, "", resolver, profileTestTimestamp)
+	if catalog != nil {
+		t.Fatal("the catalog is not nil")
+	}
+	resolveNoCategory(t, err)
+}
+
+func TestResolveProfileTimestampWithoutTimezone(t *testing.T) { // PRO-003.01
+	doc := resolveProfile(t, profileTestURI)
+	calls := 0
+	resolver := func(context.Context, string) ([]byte, string, error) {
+		calls++
+		return []byte(profileTestCatalog), profileTestURI, nil
+	}
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json", resolver,
+		"2026-01-02T00:00:00")
+	if catalog != nil || !errors.Is(err, ErrResolution) || calls != 0 {
+		t.Fatalf("catalog = %v, error = %v, resolver calls = %d", catalog, err, calls)
+	}
+}
+
+func TestResolveProfileTimestampText(t *testing.T) { // PRO-003.02
+	doc := resolveProfile(t, profileTestURI)
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		profileTestResolver(profileTestURI, []byte(profileTestCatalog)), "2026-01-02T00:00:00.500+00:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := catalog.Catalog.Metadata.LastModified; got != "2026-01-02T00:00:00.500+00:00" {
+		t.Fatalf("last-modified = %q", got)
+	}
+}
+
+func TestResolveProfileBaseURICheckComesFirst(t *testing.T) { // PRO-003.03
+	doc := resolveProfile(t, profileTestURI)
+	calls := 0
+	resolver := func(context.Context, string) ([]byte, string, error) {
+		calls++
+		return nil, "", nil
+	}
+	catalog, err := ResolveProfile(context.Background(), doc, "p/profile.json", resolver, "2026-01-02")
+	if catalog != nil || !errors.Is(err, ErrReference) || calls != 0 {
+		t.Fatalf("catalog = %v, error = %v, resolver calls = %d", catalog, err, calls)
+	}
+}
+
+func TestResolveProfileImportNotJSON(t *testing.T) { // PRO-004.01
+	doc := resolveProfile(t, profileTestURI)
+	resolver := profileTestResolver(profileTestURI, []byte("not json"))
+	_, _, importErr := ResolveImport(context.Background(), doc,
+		"$['profile']['imports'][0]['href']", "https://example.org/p/profile.json", resolver)
+	catalog, profileErr := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		resolver, profileTestTimestamp)
+	if catalog != nil || !errors.Is(profileErr, ErrParse) {
+		t.Fatalf("catalog = %v, error = %v, want ErrParse", catalog, profileErr)
+	}
+	if importErr == nil || profileErr.Error() != importErr.Error() {
+		t.Fatalf("ResolveProfile error = %q, ResolveImport error = %q", profileErr, importErr)
+	}
+}
+
+func TestResolveProfileCancelledImportedProfile(t *testing.T) { // PRO-004.02
+	doc := resolveProfile(t, "b.json")
+	resolver := func(_ context.Context, uri string) ([]byte, string, error) {
+		switch uri {
+		case "https://example.org/a/b.json":
+			return []byte(profileTestProfileB), uri, nil
+		case "https://example.org/a/c.json":
+			return nil, "", context.Canceled
+		default:
+			return nil, "", fmt.Errorf("unexpected URI %s", uri)
+		}
+	}
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/a/profile.json", resolver, profileTestTimestamp)
+	if catalog != nil || !errors.Is(err, ErrRead) || !errors.Is(err, context.Canceled) {
+		t.Fatalf("catalog = %v, error = %v, want ErrRead that wraps context.Canceled", catalog, err)
+	}
+}
+
+func TestResolveProfileTargetThatFailsOnlyTheManifest(t *testing.T) { // PRO-004.03
+	// profileTestCatalog passes the schema and fails the constraint manifest, so ResolveImport gives ErrParse for it.
+	doc := resolveProfile(t, profileTestURI)
+	resolver := profileTestResolver(profileTestURI, []byte(profileTestCatalog))
+	_, _, importErr := ResolveImport(context.Background(), doc,
+		"$['profile']['imports'][0]['href']", "https://example.org/p/profile.json", resolver)
+	if !errors.Is(importErr, ErrParse) {
+		t.Fatalf("ResolveImport error = %v, want ErrParse (the fixture must fail the manifest)", importErr)
+	}
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		resolver, profileTestTimestamp)
+	if err != nil || catalog == nil {
+		t.Fatalf("catalog = %v, error = %v, want a catalog", catalog != nil, err)
+	}
+}
+
+func TestResolveProfileTargetThatFailsTheSchema(t *testing.T) { // PRO-004.04
+	doc := resolveProfile(t, profileTestURI)
+	resolver := profileTestResolver(profileTestURI, []byte(`{"catalog":{"uuid":"not a uuid"}}`))
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		resolver, profileTestTimestamp)
+	if catalog != nil || !errors.Is(err, ErrParse) {
+		t.Fatalf("catalog = %v, error = %v, want ErrParse", catalog != nil, err)
+	}
+}
+
+func TestResolveProfileStopsWhenTheContextIsDone(t *testing.T) { // PRO-004.05
+	doc := resolveProfile(t, profileTestURI)
+	calls := 0
+	resolver := func(context.Context, string) ([]byte, string, error) {
+		calls++
+		return []byte(profileTestCatalog), profileTestURI, nil
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	catalog, err := ResolveProfile(ctx, doc, "https://example.org/p/profile.json", resolver, profileTestTimestamp)
+	if catalog != nil || !errors.Is(err, ErrRead) || !errors.Is(err, context.Canceled) || calls != 0 {
+		t.Fatalf("catalog = %v, error = %v, calls = %d, want ErrRead that wraps context.Canceled and no call",
+			catalog != nil, err, calls)
+	}
+}

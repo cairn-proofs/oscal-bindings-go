@@ -74,6 +74,9 @@ type Adapter interface {
 	ResolveImport(text, reference string, baseURI *string, resolve Resolve) (target []byte, targetBaseURI *string, err error)
 	// ResolveDocumentLink resolves the document link at reference, with the form of ResolveImport.
 	ResolveDocumentLink(text, reference string, baseURI *string, resolve Resolve) (target []byte, targetBaseURI *string, err error)
+	// ResolveProfile resolves the profile at text to a catalog. A nil baseURI is no base URI. The timestamp is the
+	// last-modified text of the result. The method returns the JSON of the catalog.
+	ResolveProfile(text string, baseURI *string, resolve Resolve, timestamp string) (catalog []byte, err error)
 	// ResolveLink returns the JSON of the back-matter resource that the link at reference names.
 	ResolveLink(text, reference string) (resource []byte, err error)
 }
