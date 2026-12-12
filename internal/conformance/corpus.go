@@ -31,6 +31,8 @@ type Case struct {
 	Reference string
 	// BaseURI is the base URI of the input document. Nil is no base URI.
 	BaseURI *string
+	// Timestamp is the timestamp of a resolve-profile case.
+	Timestamp string
 	// Resolver maps a target URI to the input or the error that the resolver gives for it.
 	Resolver map[string]ResolverEntry
 
@@ -98,6 +100,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		Arguments           json.RawMessage          `json:"arguments"`
 		Reference           string                   `json:"reference"`
 		BaseURI             *string                  `json:"base-uri"`
+		Timestamp           string                   `json:"timestamp"`
 		Resolver            map[string]ResolverEntry `json:"resolver"`
 		Expected            string                   `json:"expected"`
 		ExpectedCategory    string                   `json:"expected-category"`
@@ -130,6 +133,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		Arguments:           raw.Arguments,
 		Reference:           raw.Reference,
 		BaseURI:             raw.BaseURI,
+		Timestamp:           raw.Timestamp,
 		Resolver:            raw.Resolver,
 		Expected:            raw.Expected,
 		ExpectedCategory:    raw.ExpectedCategory,

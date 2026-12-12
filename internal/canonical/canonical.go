@@ -1,7 +1,5 @@
-// Package conformance runs the conformance corpus of the pinned spec artifact against a binding. It holds the case
-// model, the adapter interface, the checks of each operation, the category tree check, the canonical-form helper and
-// the verdict of a run. It has no reference to oscal/v1.
-package conformance
+// Package canonical gives the canonical form of a JSON value. It has no reference to oscal/v1.
+package canonical
 
 import (
 	"bytes"
@@ -16,6 +14,8 @@ import (
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 )
 
 // datetimeKeys are the object keys whose string values are datetimes. See "Datetimes" in docs/canonical-json.md.
@@ -34,10 +34,10 @@ var datetimeKeys = map[string]bool{
 // no timezone.
 var dateTimePattern = regexp.MustCompile(`^(-?\d{4,}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})?$`)
 
-// Canonical returns the canonical form of the JSON document in data, as docs/canonical-json.md of the spec artifact
+// JSON returns the canonical form of the JSON document in data, as docs/canonical-json.md of the spec artifact
 // defines it: the datetime values are normalized, and the result is written as JCS (RFC 8785). It returns an error when
 // data is not valid JSON, is not valid UTF-8, or has an object with a duplicate key.
-func Canonical(data []byte) ([]byte, error) {
+func JSON(data []byte) ([]byte, error) {
 	if !utf8.Valid(data) {
 		return nil, errors.New("canonical form: input is not valid UTF-8")
 	}
@@ -55,6 +55,67 @@ func Canonical(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("canonical form: %w", err)
 	}
 	return out.Bytes(), nil
+}
+
+// Tree returns the canonical form of a JSON tree, with the same datetime normalization and JCS rules as JSON.
+func Tree(root jsontree.Value) ([]byte, error) {
+	value, err := fromTree(root, "")
+	if err != nil {
+		return nil, fmt.Errorf("canonical form: %w", err)
+	}
+	var out bytes.Buffer
+	if err := writeValue(&out, value); err != nil {
+		return nil, fmt.Errorf("canonical form: %w", err)
+	}
+	return out.Bytes(), nil
+}
+
+// fromTree converts a jsontree value to the value model of the writer. key is the member name of the value.
+func fromTree(v jsontree.Value, key string) (any, error) {
+	switch v := v.(type) {
+	case nil, jsontree.Null:
+		return nil, nil
+	case jsontree.Bool:
+		return bool(v), nil
+	case jsontree.Number:
+		return json.Number(string(v)), nil
+	case jsontree.String:
+		s := string(v)
+		if !utf8.ValidString(s) {
+			return nil, errors.New("a string is not valid UTF-8")
+		}
+		if datetimeKeys[key] {
+			s = NormalizeDateTime(s)
+		}
+		return s, nil
+	case jsontree.Array:
+		items := make([]any, len(v))
+		for i, item := range v {
+			value, err := fromTree(item, "")
+			if err != nil {
+				return nil, err
+			}
+			items[i] = value
+		}
+		return items, nil
+	case jsontree.Object:
+		obj := &object{values: map[string]any{}}
+		for _, member := range v {
+			if _, duplicate := obj.values[member.Key]; duplicate {
+				return nil, fmt.Errorf("duplicate object key %q", member.Key)
+			}
+			value, err := fromTree(member.Value, member.Key)
+			if err != nil {
+				return nil, err
+			}
+			obj.values[member.Key] = value
+			obj.keys = append(obj.keys, member.Key)
+		}
+		sortKeys(obj.keys)
+		return obj, nil
+	default:
+		return nil, fmt.Errorf("unexpected value of type %T", v)
+	}
 }
 
 // NormalizeDateTime returns the canonical form of an xs:dateTime value. A string that does not match the lexical form is

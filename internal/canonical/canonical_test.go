@@ -1,4 +1,4 @@
-package conformance
+package canonical
 
 import (
 	"io/fs"
@@ -31,12 +31,12 @@ func TestCanonicalExamplesOfTheDocument(t *testing.T) {
 		if !strings.Contains(string(doc), "`"+ex.in+"`") || !strings.Contains(string(doc), "`"+ex.want+"`") {
 			t.Errorf("the document has no example %q -> %q: update the test", ex.in, ex.want)
 		}
-		got, err := Canonical([]byte(`{"start":"` + ex.in + `"}`))
+		got, err := JSON([]byte(`{"start":"` + ex.in + `"}`))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if want := `{"start":"` + ex.want + `"}`; string(got) != want {
-			t.Errorf("Canonical(%q) = %s, want %s", ex.in, got, want)
+			t.Errorf("JSON(%q) = %s, want %s", ex.in, got, want)
 		}
 	}
 	if !strings.Contains(string(doc), "`0.50` and `0.5`") {
@@ -44,7 +44,7 @@ func TestCanonicalExamplesOfTheDocument(t *testing.T) {
 	}
 }
 
-func TestCanonical(t *testing.T) {
+func TestJSON(t *testing.T) {
 	tests := []struct {
 		name, in, want string
 	}{
@@ -64,7 +64,7 @@ func TestCanonical(t *testing.T) {
 		{"utf-16 key order", "{\"～\":1,\"\U0001f600\":2,\"a\":3}", "{\"a\":3,\"\U0001f600\":2,\"～\":1}"},
 	}
 	for _, tt := range tests {
-		got, err := Canonical([]byte(tt.in))
+		got, err := JSON([]byte(tt.in))
 		if err != nil {
 			t.Errorf("%s: %v", tt.name, err)
 			continue
@@ -85,7 +85,7 @@ func TestCanonicalErrors(t *testing.T) {
 		{"number out of range", `1e999`},
 	}
 	for _, tt := range tests {
-		if got, err := Canonical([]byte(tt.in)); err == nil {
+		if got, err := JSON([]byte(tt.in)); err == nil {
 			t.Errorf("%s: got %s, want an error", tt.name, got)
 		}
 	}

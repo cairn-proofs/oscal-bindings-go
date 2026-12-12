@@ -315,6 +315,27 @@ func (adapter) ResolveDocumentLink(text, reference string, baseURI *string, reso
 	return resolveDocument(doc, reference, base, resolve, false)
 }
 
+// ResolveProfile parses the text, calls the public operation with a resolver that ignores the context, and returns
+// the serialization of the catalog. It uses only the public API.
+func (adapter) ResolveProfile(text string, baseURI *string, resolve conformance.Resolve, timestamp string) ([]byte, error) {
+	doc, err := oscal.ParseString(text)
+	if err != nil {
+		return nil, err
+	}
+	base := ""
+	if baseURI != nil {
+		base = *baseURI
+	}
+	resolver := oscal.Resolver(func(_ context.Context, uri string) ([]byte, string, error) {
+		return resolve(uri)
+	})
+	catalog, err := oscal.ResolveProfile(context.Background(), doc, base, resolver, timestamp)
+	if err != nil {
+		return nil, err
+	}
+	return oscal.Serialize(catalog)
+}
+
 // resolveDocument is the common body of ResolveImport and ResolveDocumentLink. It uses only the public API.
 func resolveDocument(doc oscal.OscalDocument, reference, base string, resolve conformance.Resolve, importReference bool) ([]byte, *string, error) {
 	resolver := oscal.Resolver(func(_ context.Context, uri string) ([]byte, string, error) {

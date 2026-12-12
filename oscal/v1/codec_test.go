@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cairn-proofs/oscal-bindings-go/internal/conformance"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 )
 
@@ -238,11 +238,11 @@ func TestRenderFormsHaveOneCanonicalForm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cc, err := conformance.Canonical(compact)
+	cc, err := canonical.JSON(compact)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cp, err := conformance.Canonical(pretty)
+	cp, err := canonical.JSON(pretty)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -477,11 +477,11 @@ func TestMarshalJSONEscapesHTMLAndStaysEquivalent(t *testing.T) { // JCD-007
 	if err != nil {
 		t.Fatal(err)
 	}
-	cw, err := conformance.Canonical([]byte(want))
+	cw, err := canonical.JSON([]byte(want))
 	if err != nil {
 		t.Fatal(err)
 	}
-	cg, err := conformance.Canonical(got)
+	cg, err := canonical.JSON(got)
 	if err != nil {
 		t.Fatal(err)
 	}

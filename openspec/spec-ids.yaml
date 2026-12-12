@@ -44,6 +44,9 @@ prefixes:
   PIN:
     capability: spec-pin
     next: 4
+  PRO:
+    capability: profile-operations
+    next: 5
   QRY:
     capability: query-engine
     next: 14

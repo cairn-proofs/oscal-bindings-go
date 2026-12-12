@@ -45,6 +45,8 @@ type checker struct {
 	schema any
 	// elements maps an element-type name to the compiled schema of the type [SCC-006].
 	elements map[string]*elementSchema
+	// dateTime is the compiled DateTimeWithTimezoneDatatype definition.
+	dateTime *jsonschema.Schema
 }
 
 // loaded compiles the schema on first use and keeps the result. A failure is a bug of the binding, because the
@@ -76,6 +78,11 @@ func load(schemaBytes, namesBytes []byte) (*checker, error) {
 		return nil, fmt.Errorf("add the schema: %w", err)
 	}
 	ck := &checker{model: m, wrappers: map[int]*jsonschema.Schema{}, schema: raw}
+	dateTime, err := compiler.Compile(schemaResource + "#/definitions/DateTimeWithTimezoneDatatype")
+	if err != nil {
+		return nil, fmt.Errorf("compile DateTimeWithTimezoneDatatype: %w", err)
+	}
+	ck.dateTime = dateTime
 	for _, n := range m.wrappers {
 		compiled, err := compiler.Compile(schemaResource + "#/oneOf/" + strconv.Itoa(n))
 		if err != nil {
@@ -87,6 +94,11 @@ func load(schemaBytes, namesBytes []byte) (*checker, error) {
 		return nil, err
 	}
 	return ck, nil
+}
+
+// IsDateTimeWithTimezone reports whether s conforms to DateTimeWithTimezoneDatatype of the vendored schema.
+func IsDateTimeWithTimezone(s string) bool {
+	return loaded().dateTime.Validate(s) == nil
 }
 
 // Check checks root against the schema. It returns nil for a tree that conforms to the schema. For another tree it

@@ -32,7 +32,10 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
 10. `resolve.go`: `Resolver`, `ResolveImport`, `ResolveDocumentLink` and `ResolveLink` [REF-001] to [REF-016]. The
     public layer writes the document to a tree, calls `internal/reference`, and decodes the target. `ErrReference` and
     `ErrIntegrity` name the operations that report them.
-11. Tests:
+11. `profile.go`: `ResolveProfile` [PRR-001] to [PRR-050]. It checks the arguments and the timestamp, writes the
+    profile to a tree, calls `internal/profile`, and decodes the catalog. `internal/profile` applies the resolution
+    steps and reads each target through the caller's resolver.
+12. Tests:
     1. `conformance_test.go`: the adapter and `TestConformance`.
     2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
        the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of
@@ -66,6 +69,7 @@ Makes UUID versions 4 and 5 of RFC 9562. It has no reference to `oscal/v1`, and 
 
 1. `uuid.go`: `UUID`, `String`, `V5` and `V4`. `V5` hashes the namespace bytes and then the name bytes with SHA-1.
    `V4` reads random bytes. The builders use the package for resource identifiers [BMB-003], [BMB-004].
+   `ResolvedCatalogNamespace` is the namespace of the resolved catalog [PRR-026].
 2. `uuid_test.go`: the RFC 9562 vector, the resource-key vectors and the version and variant checks of 1,000 random
    identifiers.
 
@@ -158,8 +162,8 @@ Checks a tree against the complete OSCAL JSON Schema and builds the failure entr
 `openspec/specs/schema-conformance`.
 
 1. `schemacheck.go`: embeds the two archive copies, compiles each document wrapper and the schema of each of the
-   244 element types once (`sync.OnceValue`), and exposes `Check(root jsontree.Value) error`. Safe for concurrent
-   use.
+   244 element types once (`sync.OnceValue`), and exposes `Check(root jsontree.Value) error` and
+   `IsDateTimeWithTimezone(s string) bool`. Safe for concurrent use.
 2. `model.go`: reads from `names.json` the wrapper indexes and the kind of each `anyOf` (union, open enum,
    single-or-many).
 3. `entries.go`: walks the library's validation error tree and builds one entry for each fault, in tree pre-order.
@@ -229,8 +233,31 @@ Runs the corpus of the archive against any binding through `Adapter`. It has no 
 4. `run.go`: `Record`, `Verdict`, `Run`, `WrapT`.
 5. `category.go`: checks the category tree with `errors.Is` against the corpus category names. The runner holds its
    own copy of the tree because it is the oracle.
-6. `canonical.go`: canonical JSON form for comparing round-trip output, following `docs/canonical-json.md` of the
-   archive.
+6. `canonical.go`: the canonical JSON form for comparing round-trip output, following
+   `docs/canonical-json.md` of the archive. It moved to `internal/canonical` so that profile resolution can use it.
+
+## internal/canonical
+
+The canonical JSON form of `docs/canonical-json.md` of the archive. It has no reference to `oscal/v1`.
+
+1. `canonical.go`: `JSON(data []byte)` reads JSON text, normalizes the datetime members, and writes JCS (RFC 8785).
+   `NormalizeDateTime` gives the canonical datetime text. `Tree(v jsontree.Value)` writes a tree in the same canonical
+   form without a JSON text between the tree and the writer.
+2. The tests compare `Tree` with `JSON` on each valid corpus document and check a number that is not an IEEE 754
+   double.
+
+## internal/profile
+
+Resolves an OSCAL profile to a catalog on JSON trees. It has no reference to `oscal/v1`, and it reads a target only
+through `internal/reference`. Spec: the store contract `profile-resolution` [PRR-001] to [PRR-050].
+
+1. `tree.go`: the mutable object with identity, `fromTree`, `toTree`, `clone`, and `cloneExcept`.
+2. `merge.go`: the index, the selection, the glob, and the flat, as-is, and custom merges.
+3. `modify.go`: `set-parameters`, `alters`, the document order, and the remove criteria.
+4. `assemble.go`: the metadata, the versions, the back-matter, the pruning, and the assembly with the UUIDv5 of the
+   canonical form.
+5. `resolve.go`: `Resolve`, the import chain, the circular-import checks, and the schema check of each resolved
+   catalog.
 
 ## internal/specartifact
 

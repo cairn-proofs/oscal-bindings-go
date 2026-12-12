@@ -133,6 +133,22 @@ target, baseURI, err := oscal.ResolveImport(context.Background(), doc,
 	"$['profile']['imports'][0]['href']", "", resolver)
 ```
 
+**Resolve a profile.** `ResolveProfile` resolves a profile and its imports to a catalog. It takes the
+profile, a base URI or none, a `Resolver`, and the timestamp text for `last-modified`. The resolver of
+the preceding example reads each target. The timestamp must include a timezone. The result is a new
+`*CatalogDocument`. The operation checks each target against the schema and not against the constraint manifest, so a
+target that fails the manifest still resolves. The operation has no limit on the number of imports, so the caller caps
+the number of calls of the resolver.
+
+```go
+catalog, err := oscal.ResolveProfile(context.Background(), doc,
+	"https://example.org/p/profile.json", resolver, "2026-01-02T00:00:00Z")
+if err != nil {
+	return err
+}
+fmt.Println(catalog.Catalog.Metadata.Title)
+```
+
 **Test an error** by its category. The test also holds for an error that the caller wraps with `%w`.
 
 ```go
@@ -146,7 +162,7 @@ if errors.Is(err, oscal.ErrParse) {
 }
 ```
 
-The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse error), `ErrNotFound`, `ErrAccess`, `ErrUnknownElementType`, `ErrLimitExceeded`, `ErrRead`, `ErrBuilder`, `ErrReference`, `ErrIntegrity` and `ErrResolution`. `ErrResolution` is the only category that no operation reports yet.
+The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse error), `ErrNotFound`, `ErrAccess`, `ErrUnknownElementType`, `ErrLimitExceeded`, `ErrRead`, `ErrBuilder`, `ErrReference`, `ErrIntegrity` and `ErrResolution`. `ErrResolution` is the category of a profile that cannot be resolved, such as a circular import or a resolved catalog that does not conform to the schema.
 
 ## Not yet available
 

@@ -1,0 +1,137 @@
+package profile
+
+import (
+	"encoding/base64"
+	"errors"
+	"testing"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+)
+
+const (
+	testUUIDA = "00000000-0000-4000-8000-000000000001"
+	testUUIDB = "00000000-0000-4000-8000-000000000002"
+	testBaseA = "https://example.org/a.json"
+	testBaseB = "https://example.org/b.json"
+)
+
+func resolveTest(t *testing.T, profile, base, timestamp string, fetch *fakeFetch) (jsontree.Value, error) {
+	t.Helper()
+	tree, err := testParse([]byte(profile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Resolve(tree, base, timestamp, fetch.fetch, testParse)
+}
+
+func TestResolveSelfTrackedURI(t *testing.T) { // PRR-042.01
+	profile := profileJSON(testUUIDA, `{"href":"`+testBaseA+`","include-all":{}}`, "")
+	fetch := &fakeFetch{}
+	_, err := resolveTest(t, profile, testBaseA, "2026-01-02T00:00:00Z", fetch)
+	if !errors.Is(err, oscalerr.ErrResolution) {
+		t.Fatalf("error = %v, want ErrResolution", err)
+	}
+	if len(fetch.requests) != 0 {
+		t.Fatalf("requests = %v, want none", fetch.requests)
+	}
+}
+
+func TestResolveRlinkTrackedURI(t *testing.T) { // PRR-042.02
+	profile := profileJSON(testUUIDA, `{"href":"#00000000-0000-4000-8000-000000000010","include-all":{}}`,
+		`"back-matter":{"resources":[{"uuid":"00000000-0000-4000-8000-000000000010","rlinks":[{"href":"`+testBaseA+`"}]}]}`)
+	fetch := &fakeFetch{}
+	_, err := resolveTest(t, profile, testBaseA, "2026-01-02T00:00:00Z", fetch)
+	if !errors.Is(err, oscalerr.ErrResolution) {
+		t.Fatalf("error = %v, want ErrResolution", err)
+	}
+	if len(fetch.requests) != 0 {
+		t.Fatalf("requests = %v, want none", fetch.requests)
+	}
+}
+
+func TestResolveProfileAlreadyOnChain(t *testing.T) { // PRR-040.01
+	target := profileJSON(testUUIDA, `{"href":"`+testBaseA+`","include-all":{}}`, "")
+	profile := profileJSON(testUUIDA, `{"href":"`+testBaseB+`","include-all":{}}`, "")
+	fetch := &fakeFetch{documents: map[string]string{testBaseB: target}}
+	_, err := resolveTest(t, profile, testBaseA, "2026-01-02T00:00:00Z", fetch)
+	if !errors.Is(err, oscalerr.ErrResolution) {
+		t.Fatalf("error = %v, want ErrResolution", err)
+	}
+	if len(fetch.requests) != 1 || fetch.requests[0] != testBaseB {
+		t.Fatalf("requests = %v, want [%s]", fetch.requests, testBaseB)
+	}
+}
+
+func TestResolveEmbeddedProfile(t *testing.T) { // PRR-040.02
+	catalog := catalogJSON("C", `"controls":[{"id":"ac-1","title":"AC-1"}]`)
+	child := profileJSON(testUUIDB, `{"href":"catalog.json","include-all":{}}`, "")
+	encoded := base64.StdEncoding.EncodeToString([]byte(child))
+	profile := profileJSON(testUUIDA, `{"href":"#00000000-0000-4000-8000-000000000011","include-all":{}}`,
+		`"back-matter":{"resources":[{"uuid":"00000000-0000-4000-8000-000000000011","base64":{"media-type":"application/json","value":"`+encoded+`"}}]}`)
+	fetch := &fakeFetch{documents: map[string]string{"https://example.org/p/catalog.json": catalog}}
+	result, err := resolveTest(t, profile, "https://example.org/p/profile.json", "2026-01-02T00:00:00Z", fetch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result == nil {
+		t.Fatal("no catalog")
+	}
+	if len(fetch.requests) != 1 || fetch.requests[0] != "https://example.org/p/catalog.json" {
+		t.Fatalf("requests = %v, want the catalog only", fetch.requests)
+	}
+}
+
+func TestResolveCycleChain(t *testing.T) { // PRR-004.01
+	profileA := profileJSON(testUUIDA, `{"href":"`+testBaseB+`","include-all":{}}`, "")
+	profileB := profileJSON(testUUIDB, `{"href":"`+testBaseA+`","include-all":{}}`, "")
+	fetch := &fakeFetch{documents: map[string]string{testBaseB: profileB}}
+	_, err := resolveTest(t, profileA, testBaseA, "2026-01-02T00:00:00Z", fetch)
+	if !errors.Is(err, oscalerr.ErrResolution) {
+		t.Fatalf("error = %v, want ErrResolution", err)
+	}
+	if len(fetch.requests) != 1 || fetch.requests[0] != testBaseB {
+		t.Fatalf("requests = %v, want only the first target", fetch.requests)
+	}
+}
+
+func TestResolvedCatalogUUID(t *testing.T) { // PRR-026.04
+	catalog := catalogJSON("C", `"controls":[{"id":"ac-1","title":"AC-1"}]`)
+	profile := profileJSON(testUUIDA, `{"href":"https://example.org/c.json","include-all":{}}`, "")
+	fetch := &fakeFetch{documents: map[string]string{"https://example.org/c.json": catalog}}
+	result, err := resolveTest(t, profile, "https://example.org/p/profile.json", "2026-01-02T00:00:00Z", fetch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrapped, ok := result.(jsontree.Object)
+	if !ok {
+		t.Fatalf("result is %T", result)
+	}
+	body := fromTree(wrapped[0].Value).(*object)
+	if got, _ := body.str("uuid"); got != "5baeecf4-8287-5d31-8cdf-cba771b23982" {
+		t.Fatalf("uuid = %q, want 5baeecf4-8287-5d31-8cdf-cba771b23982", got)
+	}
+}
+
+func TestResolveSameInputGivesSameBytes(t *testing.T) {
+	catalog := catalogJSON("C", `"controls":[{"id":"ac-1","title":"AC-1"}]`)
+	profile := profileJSON(testUUIDA, `{"href":"https://example.org/c.json","include-all":{}}`, "")
+	resolve := func() []byte {
+		fetch := &fakeFetch{documents: map[string]string{"https://example.org/c.json": catalog}}
+		result, err := resolveTest(t, profile, "https://example.org/p/profile.json", "2026-01-02T00:00:00Z", fetch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bytes, err := canonical.Tree(result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return bytes
+	}
+	first := resolve()
+	second := resolve()
+	if string(first) != string(second) {
+		t.Fatal("two resolutions of one input differ")
+	}
+}

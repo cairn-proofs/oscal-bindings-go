@@ -69,7 +69,6 @@ const (
 	// it.
 	ErrIntegrity = oscalerr.ErrIntegrity
 	// ErrResolution is the category of a profile that cannot be resolved, for example a profile that imports itself. It
-	// has no parent category: it is not a parse error and not a reference error. No operation of this package reports
-	// it yet.
+	// has no parent category: it is not a parse error and not a reference error. ResolveProfile reports it.
 	ErrResolution = oscalerr.ErrResolution
 )

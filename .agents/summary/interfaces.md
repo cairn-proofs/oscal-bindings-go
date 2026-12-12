@@ -3,8 +3,8 @@
 ## Public API of oscal/v1
 
 The public API today is the model types, the OSCAL release, the error model, the document operations, the element
-operations, the builders and the reference resolution operations. Each generated struct type has `MarshalJSON`, and each of the eight document wrappers has
-`UnmarshalJSON`.
+operations, the builders, the reference resolution operations and profile resolution. Each generated struct type has
+`MarshalJSON`, and each of the eight document wrappers has `UnmarshalJSON`.
 
 | Identifier | Kind | Contract requirements (from `openspec/traceability.json`) |
 |---|---|---|
@@ -40,6 +40,7 @@ operations, the builders and the reference resolution operations. Each generated
 | `ResolveImport` | function `(ctx, doc, reference, baseURI, resolver) (OscalDocument, string, error)` | REF-001 to REF-010, REF-013, REF-014, ERR-001, ERR-014, ERR-015 |
 | `ResolveDocumentLink` | function `(ctx, doc, link, baseURI, resolver) (OscalDocument, string, error)` | REF-001, REF-002, REF-003, REF-005 to REF-010, REF-014 to REF-016, ERR-001, ERR-014, ERR-015 |
 | `ResolveLink` | function `(doc, link) (BackMatterResource, error)` | REF-005, REF-011, ERR-001 |
+| `ResolveProfile` | function `(ctx, doc, baseURI, resolver, timestamp) (*CatalogDocument, error)` | PRR-001 to PRR-050, ERR-001, ERR-016 |
 | Generated types and enum constants | from `models_gen.go` | not in the record ([SRF-001] scenario SRF-001.03) |
 
 Rules for callers:
@@ -66,6 +67,11 @@ Rules for callers:
 10. `ResolveImport` and `ResolveDocumentLink` read a target only through the caller's `Resolver`. A location is an
     RFC 9535 Normalized Path in the JSON that `Serialize` writes. An empty base URI is no base URI. A target goes
     through the parse path, and its limits apply. `ResolveLink` reads no target and returns a copy of the resource.
+11. `ResolveProfile` writes the profile, resolves each import through the caller's `Resolver`, and applies the
+    selection, merge, modify, metadata, back-matter and pruning rules. It returns a new `*CatalogDocument`. The
+    resolved catalog gets a schema check. A target gets the JSON read and the schema check, with no constraint
+    manifest, so a target that fails the manifest still resolves. The operation reads a target once for each import
+    that names it, and has no limit on the number of imports. The caller caps the calls of the resolver.
 
 Each new exported identifier of `oscal/v1` needs an entry in `openspec/traceability.json`. `TestTraceabilityRecord`
 fails otherwise. The test also fails for an entry that cites a requirement whose status is not `implemented`. The JSON
@@ -95,6 +101,7 @@ classDiagram
         Facade(in Input) FacadeResult, err
         ResolveImport(text, reference, baseURI, resolve) target, base, err
         ResolveDocumentLink(text, reference, baseURI, resolve) target, base, err
+        ResolveProfile(text, baseURI, resolve, timestamp) catalog, err
         ResolveLink(text, reference) resource, err
     }
     class adapter {

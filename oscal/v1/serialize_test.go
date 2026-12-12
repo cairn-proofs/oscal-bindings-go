@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cairn-proofs/oscal-bindings-go/internal/conformance"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
 )
 
 func parsedMinimalCatalog(t *testing.T) *CatalogDocument {
@@ -53,11 +53,11 @@ func TestSerializeCompactOnRequest(t *testing.T) { // OPS-005.02
 	if strings.ContainsAny(string(compact), "\n\t") || strings.Contains(string(compact), ": ") || strings.Contains(string(compact), ", ") {
 		t.Errorf("the compact output has white space outside strings: %s", compact)
 	}
-	cp, err := conformance.Canonical(pretty)
+	cp, err := canonical.JSON(pretty)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cc, err := conformance.Canonical(compact)
+	cc, err := canonical.JSON(compact)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,12 +121,12 @@ func TestSerializeTheValidCorpus(t *testing.T) {
 					t.Errorf("Parse of the %s output gave a different document", form)
 				}
 			}
-			want, err := conformance.Canonical(data)
+			want, err := canonical.JSON(data)
 			if err != nil {
 				t.Fatal(err)
 			}
 			for form, out := range map[string][]byte{"pretty": pretty, "compact": compact} {
-				got, err := conformance.Canonical(out)
+				got, err := canonical.JSON(out)
 				if err != nil {
 					t.Fatal(err)
 				}

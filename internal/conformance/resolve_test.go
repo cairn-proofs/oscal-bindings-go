@@ -149,6 +149,48 @@ func TestEvaluateResolverTable(t *testing.T) {
 	})
 }
 
+func TestEvaluateResolveProfileChecks(t *testing.T) {
+	const expectedRequest = "https://example.org/a"
+	adapter := func(result []byte, err error, resolved string) fakeAdapter {
+		return fakeAdapter{resolveProfile: func(text string, baseURI *string, resolve Resolve, timestamp string) ([]byte, error) {
+			if text != docText || timestamp != "2026-01-02T00:00:00Z" {
+				return nil, errors.New("the adapter got wrong arguments")
+			}
+			if resolved != "" {
+				_, _, _ = resolve(resolved)
+			}
+			return result, err
+		}}
+	}
+	baseCase := `{"id":"r","operation":"resolve-profile","input":"documents/doc.json","timestamp":"2026-01-02T00:00:00Z"`
+
+	t.Run("the category differs", func(t *testing.T) {
+		corpus := smallCorpus(t)
+		cs := mustCase(t, baseCase+`,"expected-category":"resolution-error"}`)
+		got := corpus.Evaluate(cs, adapter(nil, oscalerr.NewParseError("x"), ""))
+		if got.Status != Failed || !strings.Contains(got.Reason, "parse-error") {
+			t.Fatalf("result = %v (%s), want a category failure", got.Status, got.Reason)
+		}
+	})
+	t.Run("the catalog differs", func(t *testing.T) {
+		corpus := smallCorpus(t)
+		cs := mustCase(t, baseCase+`,"expected":"expected/catalog.json"}`)
+		got := corpus.Evaluate(cs, adapter([]byte(`{"catalog":{"uuid":"u2"}}`), nil, ""))
+		if got.Status != Failed || !strings.Contains(got.Reason, "canonical form") {
+			t.Fatalf("result = %v (%s), want a catalog failure", got.Status, got.Reason)
+		}
+	})
+	t.Run("the requests differ", func(t *testing.T) {
+		corpus := smallCorpus(t)
+		cs := mustCase(t, baseCase+`,"expected":"expected/catalog.json","expected-requests":["`+expectedRequest+`"],`+
+			`"resolver":{"https://example.org/b":{"category":"read-error"}}}`)
+		got := corpus.Evaluate(cs, adapter([]byte(docExpected), nil, "https://example.org/b"))
+		if got.Status != Failed || !strings.Contains(got.Reason, "requests") {
+			t.Fatalf("result = %v (%s), want a request failure", got.Status, got.Reason)
+		}
+	})
+}
+
 func TestEvaluateResolveLink(t *testing.T) {
 	corpus := smallCorpus(t)
 	cs := mustCase(t, `{"id":"r","operation":"resolve-link","input":"documents/doc.json",

@@ -50,6 +50,9 @@
 //     returns a copy of the back-matter resource that a link names. The caller gives a [Resolver] for the targets. The
 //     package offers no resolver, so the caller decides which URI schemes to read. A location is an RFC 9535
 //     Normalized Path in the JSON that [Serialize] writes. The parse limits apply to each target.
+//  9. [ResolveProfile] resolves a profile and its imports to a catalog. The caller gives a [Resolver] for the targets
+//     and the timestamp text for `last-modified`. The result has a schema check. A circular import or a resolved
+//     catalog that does not conform gives [ErrResolution].
 //
 // The parse path checks a document that conforms to the schema against the constraint manifest. A document that fails a
 // constraint is a parse error with one entry for each failure. [Valid] returns false for it. The parse path uses the

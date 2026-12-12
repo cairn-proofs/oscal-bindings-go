@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 )
 
@@ -92,12 +93,12 @@ func TestCanonicalOfTheExpectedFiles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := Canonical(data)
+		got, err := canonical.JSON(data)
 		if err != nil {
 			t.Errorf("case %s: %v", c.ID, err)
 			continue
 		}
-		again, err := Canonical(got)
+		again, err := canonical.JSON(got)
 		if err != nil || string(again) != string(got) {
 			t.Errorf("case %s: the canonical form is not stable", c.ID)
 		}

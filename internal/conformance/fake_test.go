@@ -25,6 +25,7 @@ type fakeAdapter struct {
 	facade              func(in Input) (FacadeResult, error)
 	resolveImport       func(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error)
 	resolveDocumentLink func(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error)
+	resolveProfile      func(text string, baseURI *string, resolve Resolve, timestamp string) ([]byte, error)
 	resolveLink         func(text, reference string) ([]byte, error)
 }
 
@@ -119,6 +120,13 @@ func (f fakeAdapter) ResolveDocumentLink(text, reference string, baseURI *string
 	return f.resolveDocumentLink(text, reference, baseURI, resolve)
 }
 
+func (f fakeAdapter) ResolveProfile(text string, baseURI *string, resolve Resolve, timestamp string) ([]byte, error) {
+	if f.resolveProfile == nil {
+		return nil, ErrNotImplemented
+	}
+	return f.resolveProfile(text, baseURI, resolve, timestamp)
+}
+
 func (f fakeAdapter) ResolveLink(text, reference string) ([]byte, error) {
 	if f.resolveLink == nil {
 		return nil, ErrNotImplemented
@@ -142,6 +150,7 @@ func smallCorpus(t testing.TB) *Corpus {
 	files := map[string]string{
 		"documents/doc.json":     docText,
 		"expected/doc.json":      docExpected,
+		"expected/catalog.json":  `{"uuid":"u1"}`,
 		"expected/facade.json":   facadeWrap,
 		"expected/types.json":    `["a","b"]`,
 		"documents/dir/keep.txt": "",
