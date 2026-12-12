@@ -74,3 +74,5 @@ retired:
   - { id: GEN-010, reason: The contract store owns the prefix GEN, replaced_by: MGN-010 }
   - { id: GEN-011, reason: The contract store owns the prefix GEN, replaced_by: MGN-011 }
   - { id: GEN-012, reason: The contract store owns the prefix GEN, replaced_by: MGN-012 }
+  - { id: PIN-003.03, reason: The record names the archive by URL, not by a file of the repository }
+  - { id: PIN-003.04, reason: The record names the archive by URL, not by a file of the repository }

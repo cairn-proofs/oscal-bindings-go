@@ -121,4 +121,4 @@ rejects a reversed range, a count with a minimum above its maximum, and nested c
   `manifest/<release>/constraints.json` of the pinned archive
 - **THEN** each pattern maps to a matcher
 
-[CNS-010]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/constraint-validation/spec.md#requirement-cns-010-a-matches-entry-checks-the-full-value-against-its-pattern
+[CNS-010]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/constraint-validation/spec.md#requirement-cns-010-a-matches-entry-checks-the-full-value-against-its-pattern

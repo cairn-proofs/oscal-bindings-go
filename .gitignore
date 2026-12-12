@@ -10,3 +10,6 @@
 **/.kiro/workflow-output
 .agents/reviews
 .agents/tasks
+
+# Local copy of the pinned spec artifact archive (mise run archive)
+.cache/
