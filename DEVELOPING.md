@@ -55,10 +55,35 @@ To change the pin, do these steps in order:
    `internal/constraint` fails when `constraints.json` differs from the archive. The test
    `TestEntriesOfThePinnedManifest` fails when the new manifest has another number of entries or a kind that
    the code does not know.
-9. Move the contract links in `openspec/specs/` and `docs/` to the tag of the new release. Change the version in item 1
+9. Run `go generate ./oscal/v1`, and then refresh `corpus` with the steps of the section "The corpus result". The
+   corpus run uses the generated model, so the model comes first. Until the refresh, the hook fails with
+   `[record-corpus]` when the new corpus has another number of cases than `corpus.cases`.
+10. Move the contract links in `openspec/specs/` and `docs/` to the tag of the new release. Change the version in item 1
    of this section and in `.agents/summary/`. `docs/performance.md` names the version of its measurements, so change it
    only with new measurements.
-10. Run the checks of the section "Commands".
+11. Run the checks of the section "Commands".
+
+## The corpus result
+
+The member `corpus` of `openspec/traceability.json` states one run of the pinned corpus: the number of cases, the ids
+of the expected failures, and the ids of the failed cases [CFR-003]. `TestConformance` compares `corpus` with the run
+that the same `go test` makes, so `go test ./...` fails when `corpus` is out of date. A run of only some subtests, for
+example with a `-run` pattern for one case, skips the comparison.
+
+Refresh `corpus` after a pin move, and after a change of `oscal/v1/testdata/conformance-expected-failures.txt`:
+
+1. Run the corpus and write the results file. In the root of the repository, run
+   `rm -f .cache/corpus-results.json`, and then
+   `go test ./oscal/v1 -run '^TestConformance$' -corpus-results "$PWD/.cache/corpus-results.json"`. `.cache/` is not
+   tracked by Git. The test writes the file before it compares `corpus`, so this command can fail when `corpus` is
+   missing or out of date, and the file is still there. A script uses
+   `go test ... || test -s "$PWD/.cache/corpus-results.json"`, after the `rm`, so that the file of an earlier run does
+   not count. A `-run` pattern that selects only some cases makes the flag fail and write no file.
+2. Extract the pinned archive, which `mise run archive` copies to `.cache/oscal-bindings-specs.tar.gz`, to a temporary
+   directory. In the root of the repository, run
+   `node <extracted archive>/templates/binding/bin/check-binding.mjs --contract-store <extracted archive> --write --results .cache/corpus-results.json`.
+   It writes `corpus` and `badge`. Do not edit them by hand.
+3. Run `go test ./oscal/v1 -run '^TestConformance$'` again. It passes. It does not change the record.
 
 ## The archive cache
 

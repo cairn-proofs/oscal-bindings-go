@@ -16,7 +16,7 @@ prefixes:
     next: 13
   CFR:
     capability: conformance-run
-    next: 3
+    next: 4
   EOP:
     capability: element-operations
     next: 6

@@ -1,7 +1,9 @@
 package conformance
 
 import (
+	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -125,9 +127,11 @@ func TestRunScenarios(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.scenario+" "+tt.name, func(t *testing.T) {
 			ft := newFakeT()
-			Run(ft, smallRunCorpus(t), smallRunAdapter(), tt.record)
+			if _, ok := Run(ft, smallRunCorpus(t), smallRunAdapter(), tt.record); !ok {
+				t.Error("Run reported a partial run, but each case ran")
+			}
 
-			if got, want := ft.root.started, []string{"good", "wrong", "open", "yaml"}; strings.Join(got, ",") != strings.Join(want, ",") {
+			if got, want := ft.root.started, []string{"good", "wrong", "open", "yaml"}; !reflect.DeepEqual(got, want) {
 				t.Errorf("subtests = %v, want %v", got, want)
 			}
 			if len(ft.root.errors) != len(tt.wantErrors) {
@@ -181,5 +185,162 @@ func TestVerdict(t *testing.T) {
 		if (err != nil) != tt.fails {
 			t.Errorf("Verdict(%v, listed %t) = %v, fails = %t", tt.status, tt.listed, err, tt.fails)
 		}
+	}
+}
+
+// skippingT is a fakeT whose Run does not call the function for the subtest named skip, as a -run pattern does.
+type skippingT struct {
+	*fakeT
+	skip string
+}
+
+func (s skippingT) Run(name string, fn func(T)) bool {
+	if name == s.skip {
+		return true
+	}
+	return s.fakeT.Run(name, fn)
+}
+
+func TestRunResult(t *testing.T) {
+	t.Run("an empty record", func(t *testing.T) {
+		got, ok := Run(newFakeT(), smallRunCorpus(t), smallRunAdapter(), NewRecord())
+		want := CorpusResult{Cases: 4, Failed: []string{"wrong", "open"}, Expected: []string{}}
+		if !ok || !reflect.DeepEqual(got, want) {
+			t.Errorf("Run = %+v, %t, want %+v, true (the skipped case yaml is not failed)", got, ok, want)
+		}
+	})
+	t.Run("a record that lists the failed cases", func(t *testing.T) {
+		got, ok := Run(newFakeT(), smallRunCorpus(t), smallRunAdapter(), NewRecord("wrong"))
+		want := CorpusResult{Cases: 4, Failed: []string{"open"}, Expected: []string{"wrong"}}
+		if !ok || !reflect.DeepEqual(got, want) {
+			t.Errorf("Run = %+v, %t, want %+v, true", got, ok, want)
+		}
+	})
+	t.Run("a subtest that does not run", func(t *testing.T) {
+		ft := skippingT{fakeT: newFakeT(), skip: "open"}
+		if _, ok := Run(ft, smallRunCorpus(t), smallRunAdapter(), NewRecord()); ok {
+			t.Error("Run reported a result for each case, but one subtest did not run")
+		}
+	})
+	t.Run("an empty result encodes with empty arrays", func(t *testing.T) {
+		got, ok := Run(newFakeT(), &Corpus{}, smallRunAdapter(), NewRecord())
+		out, err := json.Marshal(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := `{"cases":0,"failed":[],"expected":[]}`; !ok || string(out) != want {
+			t.Errorf("Run = %s, %t, want %s, true", out, ok, want)
+		}
+	})
+}
+
+func TestCompareCorpus(t *testing.T) {
+	run := CorpusResult{Cases: 546, Failed: []string{"c", "d"}, Expected: []string{"a", "b"}}
+	tests := []struct {
+		name string
+		// scenario is the scenario of CFR-003 that the test shows.
+		scenario string
+		recorded *CorpusResult
+		// want holds the lines of the error, in order. It is empty when the members agree.
+		want []string
+	}{
+		{
+			name:     "the members agree, in another order",
+			scenario: "CFR-003.01",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"d", "c"}, Expected: []string{"b", "a"}},
+		},
+		{
+			name:     "no member corpus",
+			scenario: "CFR-003.05",
+			recorded: nil,
+			want:     []string{"the traceability record has no member corpus"},
+		},
+		{
+			name:     "a count of another corpus",
+			scenario: "CFR-003.02",
+			recorded: &CorpusResult{Cases: 500, Failed: []string{"c", "d"}, Expected: []string{"a", "b"}},
+			want:     []string{"corpus.cases is 500, and the pinned corpus has 546 cases"},
+		},
+		{
+			name:     "an expected failure that the record does not state",
+			scenario: "CFR-003.03",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"c", "d"}, Expected: []string{"a"}},
+			want:     []string{`corpus.expected does not hold "b", which the expected-failure record lists`},
+		},
+		{
+			name:     "an expected id that the expected-failure record does not list",
+			scenario: "CFR-003.03",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"c", "d"}, Expected: []string{"a", "b", "x"}},
+			want:     []string{`corpus.expected holds "x", which the expected-failure record does not list`},
+		},
+		{
+			name:     "a failed case that the record does not state",
+			scenario: "CFR-003.04",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"c"}, Expected: []string{"a", "b"}},
+			want:     []string{`corpus.failed does not hold "d", which the run failed or did not run`},
+		},
+		{
+			name:     "an id that the run does not give",
+			scenario: "CFR-003.04",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"c", "d", "y"}, Expected: []string{"a", "b"}},
+			want:     []string{`corpus.failed holds "y", which is not a failed or not run case of the run`},
+		},
+		{
+			name:     "an expected id twice",
+			scenario: "CFR-003.03",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"c", "d"}, Expected: []string{"a", "b", "a"}},
+			want:     []string{`corpus.expected holds "a" more than once`},
+		},
+		{
+			name:     "a failed id twice",
+			scenario: "CFR-003.04",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"c", "d", "c"}, Expected: []string{"a", "b"}},
+			want:     []string{`corpus.failed holds "c" more than once`},
+		},
+		{
+			name:     "an id in both arrays",
+			scenario: "CFR-003.04",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"c", "d", "a"}, Expected: []string{"a", "b"}},
+			want: []string{
+				`corpus holds "a" in expected and in failed`,
+				`corpus.failed holds "a", which is not a failed or not run case of the run`,
+			},
+		},
+		{
+			name:     "a repeated id in both arrays gives one line for the common id",
+			scenario: "CFR-003.04",
+			recorded: &CorpusResult{Cases: 546, Failed: []string{"c", "d", "a"}, Expected: []string{"a", "b", "a"}},
+			want: []string{
+				`corpus holds "a" in expected and in failed`,
+				`corpus.expected holds "a" more than once`,
+				`corpus.failed holds "a", which is not a failed or not run case of the run`,
+			},
+		},
+		{
+			name:     "two differences give two sorted lines",
+			scenario: "CFR-003.02",
+			recorded: &CorpusResult{Cases: 1, Failed: []string{"c", "d"}, Expected: []string{"a"}},
+			want: []string{
+				`corpus.cases is 1, and the pinned corpus has 546 cases`,
+				`corpus.expected does not hold "b", which the expected-failure record lists`,
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.scenario+" "+tt.name, func(t *testing.T) {
+			err := CompareCorpus(tt.recorded, run)
+			if len(tt.want) == 0 {
+				if err != nil {
+					t.Errorf("CompareCorpus = %v, want nil", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("CompareCorpus = nil, want %q", tt.want)
+			}
+			if got, want := err.Error(), strings.Join(tt.want, "\n"); got != want {
+				t.Errorf("CompareCorpus = %q, want %q", got, want)
+			}
+		})
 	}
 }

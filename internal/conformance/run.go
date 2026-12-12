@@ -2,8 +2,10 @@ package conformance
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -95,13 +97,40 @@ func (t testingT) Run(name string, f func(T)) bool {
 // WrapT gives t as a T.
 func WrapT(t *testing.T) T { return testingT{t} }
 
+// CorpusResult is the member corpus of the traceability record: the result of a run of the pinned corpus [CFR-003].
+type CorpusResult struct {
+	// Cases is the number of cases of the pinned corpus. A skipped case counts.
+	Cases int `json:"cases"`
+	// Failed holds the ids of the cases that failed or did not run and that the record of expected failures does not
+	// list. A skipped case is not in it. It is never nil, so that it encodes as [].
+	Failed []string `json:"failed"`
+	// Expected holds the ids of the record of expected failures, in the order of the record. It is never nil, so that
+	// it encodes as [].
+	Expected []string `json:"expected"`
+}
+
 // Run runs each case of corpus as a subtest of t, named with the id of the case [CFR-001]. Then it reports each id of
 // rec that is not the id of a case. A skipped case, and a listed case that does not pass, are skipped with the reason.
-func Run(t T, corpus *Corpus, adapter Adapter, rec *Record) {
+//
+// The result states the run for the member corpus of the traceability record. The boolean is true only when each case
+// of the corpus got a result in this run. It is false when the test runner did not call the function of a subtest, as
+// a -run pattern that selects some subtests does. The result is then partial, and a caller must not compare it with a
+// recorded corpus result.
+func Run(t T, corpus *Corpus, adapter Adapter, rec *Record) (CorpusResult, bool) {
+	result := CorpusResult{
+		Cases:    len(corpus.Cases),
+		Failed:   []string{},
+		Expected: append([]string{}, rec.ids...),
+	}
+	evaluated := 0
 	for _, cs := range corpus.Cases {
 		t.Run(cs.ID, func(t T) {
+			evaluated++
 			res := corpus.Evaluate(cs, adapter)
 			listed := rec.Has(cs.ID)
+			if (res.Status == Failed || res.Status == NotRun) && !listed {
+				result.Failed = append(result.Failed, cs.ID)
+			}
 			if err := Verdict(res, listed); err != nil {
 				t.Error(cs.ID + ": " + err.Error())
 				return
@@ -117,4 +146,77 @@ func Run(t T, corpus *Corpus, adapter Adapter, rec *Record) {
 	for _, id := range Stale(rec, corpus.Cases) {
 		t.Error(fmt.Sprintf("the record of expected failures lists %q, which is not the id of a case", id))
 	}
+	return result, evaluated == len(corpus.Cases)
+}
+
+// CompareCorpus compares the member corpus of the traceability record with the result of a run [CFR-003]. The order
+// of the ids does not matter. It first checks each array of recorded for an id that occurs twice, and the two arrays
+// for a common id, because the pinned contract rejects both.
+//
+// It returns nil when the members agree. Otherwise it returns one error with one line for each difference, in sorted
+// order. Each line names the member and the id. A nil recorded stands for a record with no member corpus. The caller
+// must pass a run that has a result for each case, as the boolean result of Run states.
+func CompareCorpus(recorded *CorpusResult, run CorpusResult) error {
+	if recorded == nil {
+		return errors.New("the traceability record has no member corpus")
+	}
+	var lines []string
+	if recorded.Cases != run.Cases {
+		lines = append(lines, fmt.Sprintf("corpus.cases is %d, and the pinned corpus has %d cases", recorded.Cases, run.Cases))
+	}
+	lines = append(lines, repeated("expected", recorded.Expected)...)
+	lines = append(lines, repeated("failed", recorded.Failed)...)
+	recordedExpected, runExpected := idSet(recorded.Expected), idSet(run.Expected)
+	recordedFailed, runFailed := idSet(recorded.Failed), idSet(run.Failed)
+	for id := range recordedExpected {
+		if recordedFailed[id] {
+			lines = append(lines, fmt.Sprintf("corpus holds %q in expected and in failed", id))
+		}
+	}
+	lines = append(lines, missing(recordedExpected, runExpected,
+		"corpus.expected does not hold %q, which the expected-failure record lists")...)
+	lines = append(lines, missing(runExpected, recordedExpected,
+		"corpus.expected holds %q, which the expected-failure record does not list")...)
+	lines = append(lines, missing(recordedFailed, runFailed,
+		"corpus.failed does not hold %q, which the run failed or did not run")...)
+	lines = append(lines, missing(runFailed, recordedFailed,
+		"corpus.failed holds %q, which is not a failed or not run case of the run")...)
+	if len(lines) == 0 {
+		return nil
+	}
+	sort.Strings(lines)
+	return errors.New(strings.Join(lines, "\n"))
+}
+
+// idSet returns the ids as a set.
+func idSet(ids []string) map[string]bool {
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	return set
+}
+
+// missing returns one formatted line for each id that is in want but not in have.
+func missing(have, want map[string]bool, format string) []string {
+	var lines []string
+	for id := range want {
+		if !have[id] {
+			lines = append(lines, fmt.Sprintf(format, id))
+		}
+	}
+	return lines
+}
+
+// repeated returns one line for each id that occurs more than once in the array member of the corpus result.
+func repeated(member string, ids []string) []string {
+	var lines []string
+	seen := make(map[string]int, len(ids))
+	for _, id := range ids {
+		seen[id]++
+		if seen[id] == 2 {
+			lines = append(lines, fmt.Sprintf("corpus.%s holds %q more than once", member, id))
+		}
+	}
+	return lines
 }
