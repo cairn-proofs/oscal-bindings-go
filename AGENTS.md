@@ -107,14 +107,16 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    The facade operations are `Facade`, `DocumentBody`, `NewFacade`, `ParseFacade`, `ParseFacadeString` and
    `ParseFacadeFile`, and the method `AssessmentPeriod`, in `oscal/v1/facade.go`. The builder operations are
    `NewHash`, `NewRlink` and `NewResource`, with their option types and the `With*` options, in
-   `oscal/v1/backmatter.go`.
+   `oscal/v1/backmatter.go`. The resolve operations are `Resolver`, `ResolveImport`, `ResolveDocumentLink` and
+   `ResolveLink`, in `oscal/v1/resolve.go`. They read a target only through the caller's resolver.
 2. `internal/oscalerr` holds the error model. `oscal/v1/errors.go` exports it again as aliases, because an internal
    package cannot import `oscal/v1`.
 3. `internal/jsontree` is the JSON reader. It keeps the member order and the number text, and has the `json-depth`
    limit.
 4. `internal/schemacheck` checks a tree against the embedded schema and builds the failure entries. It also holds
    the table of the 244 element types (`ElementTypes`, `ElementInfo`) and checks one element against the schema of
-   its type (`CheckElement`).
+   its type (`CheckElement`). Its `formats.go` calls the URI grammar of `internal/uri` for the formats `uri` and
+   `uri-reference`.
 5. `internal/gen` and `internal/cmd/gen` generate `oscal/v1/models_gen.go`.
 6. `internal/conformance` runs the corpus through the `Adapter` interface. It has no reference to `oscal/v1`. The
    adapter is in `oscal/v1/conformance_test.go`.
@@ -143,6 +145,12 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
     corpus documents and on the pinned NIST SP 800-53 rev5 catalog. `docs/performance.md` holds the numbers.
 14. `internal/uuid` makes UUID versions 4 and 5 of RFC 9562. It has no reference to `oscal/v1`. The builders use it
     for resource identifiers.
+15. `internal/uri` holds the RFC 3986 grammar and the resolution of a URI reference against a base URI. It exports
+    `IsURI`, `IsReference` and `Resolve`. It has no reference to `oscal/v1`. `internal/schemacheck` uses the grammar
+    for the `uri` and `uri-reference` formats.
+16. `internal/reference` runs the steps of reference resolution on a JSON tree. It exports `Fetch`, `Parse`, `Target`,
+    `HashAlgorithms`, `Import`, `DocumentLink`, `Link` and `BaseURIError`. It reads a target only through `Fetch`, and
+    it has no reference to `oscal/v1`. `oscal/v1/resolve.go` calls it.
 
 ### Gotchas
 
@@ -156,8 +164,9 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    cites a requirement whose status is not `implemented`.
 3. When an adapter method gets a body, the run fails for each listed case that now passes. Remove those ids from
    `oscal/v1/testdata/conformance-expected-failures.txt`.
-4. The methods `Parse`, `ParseTyped`, `ParseFile` and `RoundTrip` of the adapter call the public API only. Do not
-   add a test export or an import of an internal package to `oscal/v1/conformance_test.go`.
+4. The methods `Parse`, `ParseTyped`, `ParseFile`, `RoundTrip`, `ResolveImport`, `ResolveDocumentLink` and
+   `ResolveLink` of the adapter call the public API only. Do not add a test export or an import of an internal package
+   to `oscal/v1/conformance_test.go`.
 5. `encoding/json` conforms to the contract for the document wrappers and for `MarshalJSON`. `json.Unmarshal` into
    a document wrapper runs the parse path. `json.Marshal` of a generated struct type writes OSCAL JSON. No element
    has `UnmarshalJSON`, so do not read an element with `json.Unmarshal`.

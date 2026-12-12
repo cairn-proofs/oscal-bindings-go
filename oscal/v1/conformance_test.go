@@ -1,6 +1,7 @@
 package oscal_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -285,6 +286,72 @@ func (adapter) Facade(in conformance.Input) (conformance.FacadeResult, error) {
 	res.OSCALVersion = f.OSCALVersion()
 	res.BodyID = f.UUID()
 	return res, nil
+}
+
+// ResolveImport parses the text and calls the public operation with a resolver that ignores the context. It maps a nil
+// base URI to the empty string and back, and returns the serialization of the target.
+func (adapter) ResolveImport(text, reference string, baseURI *string, resolve conformance.Resolve) ([]byte, *string, error) {
+	doc, err := oscal.ParseString(text)
+	if err != nil {
+		return nil, nil, err
+	}
+	base := ""
+	if baseURI != nil {
+		base = *baseURI
+	}
+	return resolveDocument(doc, reference, base, resolve, true)
+}
+
+// ResolveDocumentLink parses the text and calls the public operation, as ResolveImport does.
+func (adapter) ResolveDocumentLink(text, reference string, baseURI *string, resolve conformance.Resolve) ([]byte, *string, error) {
+	doc, err := oscal.ParseString(text)
+	if err != nil {
+		return nil, nil, err
+	}
+	base := ""
+	if baseURI != nil {
+		base = *baseURI
+	}
+	return resolveDocument(doc, reference, base, resolve, false)
+}
+
+// resolveDocument is the common body of ResolveImport and ResolveDocumentLink. It uses only the public API.
+func resolveDocument(doc oscal.OscalDocument, reference, base string, resolve conformance.Resolve, importReference bool) ([]byte, *string, error) {
+	resolver := oscal.Resolver(func(_ context.Context, uri string) ([]byte, string, error) {
+		return resolve(uri)
+	})
+	var target oscal.OscalDocument
+	var targetBase string
+	var err error
+	if importReference {
+		target, targetBase, err = oscal.ResolveImport(context.Background(), doc, reference, base, resolver)
+	} else {
+		target, targetBase, err = oscal.ResolveDocumentLink(context.Background(), doc, reference, base, resolver)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	out, err := oscal.Serialize(target)
+	if err != nil {
+		return nil, nil, err
+	}
+	if targetBase == "" {
+		return out, nil, nil
+	}
+	return out, &targetBase, nil
+}
+
+// ResolveLink parses the text, calls the public operation, and returns the JSON of the resource.
+func (adapter) ResolveLink(text, reference string) ([]byte, error) {
+	doc, err := oscal.ParseString(text)
+	if err != nil {
+		return nil, err
+	}
+	resource, err := oscal.ResolveLink(doc, reference)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(resource)
 }
 
 // TestConformance runs each case of the corpus of the pinned archive as a subtest [CFR-001]. The record of expected

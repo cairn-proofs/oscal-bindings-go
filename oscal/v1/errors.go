@@ -62,10 +62,11 @@ const (
 	ErrBuilder = oscalerr.ErrBuilder
 	// ErrReference is the category of a reference in a document that the operation cannot follow, for example an import
 	// whose href is relative when the caller gives no base URI. It has no parent category: it is not a parse error and
-	// not a not-found error. No operation of this package reports it yet.
+	// not a not-found error. ResolveImport, ResolveDocumentLink and ResolveLink report it.
 	ErrReference = oscalerr.ErrReference
 	// ErrIntegrity is the category of a target whose bytes do not match the hash that the reference states. It has no
-	// parent category: it is not a parse error and not a reference error. No operation of this package reports it yet.
+	// parent category: it is not a parse error and not a reference error. ResolveImport and ResolveDocumentLink report
+	// it.
 	ErrIntegrity = oscalerr.ErrIntegrity
 	// ErrResolution is the category of a profile that cannot be resolved, for example a profile that imports itself. It
 	// has no parent category: it is not a parse error and not a reference error. No operation of this package reports

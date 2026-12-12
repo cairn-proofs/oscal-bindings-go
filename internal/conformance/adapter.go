@@ -24,6 +24,9 @@ type Input struct {
 	Path string
 }
 
+// Resolve reads the target of one URI for the resolver that the runner builds from the resolver table of a case.
+type Resolve func(uri string) (data []byte, retrievalURI string, err error)
+
 // FacadeResult is what a facade gives for a case.
 type FacadeResult struct {
 	// Wrapper, Body and Metadata are the JSON of the wrapper, of the body and of the metadata.
@@ -66,4 +69,11 @@ type Adapter interface {
 	// Facade builds the document facade from the input, as the input form states, and returns what the README
 	// reads through it.
 	Facade(in Input) (FacadeResult, error)
+	// ResolveImport resolves the import reference at reference. A nil baseURI is no base URI. It returns the JSON of
+	// the target and its base URI, where nil is no base URI.
+	ResolveImport(text, reference string, baseURI *string, resolve Resolve) (target []byte, targetBaseURI *string, err error)
+	// ResolveDocumentLink resolves the document link at reference, with the form of ResolveImport.
+	ResolveDocumentLink(text, reference string, baseURI *string, resolve Resolve) (target []byte, targetBaseURI *string, err error)
+	// ResolveLink returns the JSON of the back-matter resource that the link at reference names.
+	ResolveLink(text, reference string) (resource []byte, err error)
 }

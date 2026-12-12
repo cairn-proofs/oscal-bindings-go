@@ -1,6 +1,7 @@
 package oscalerr
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -32,6 +33,8 @@ func TestConstructorsGiveTheirCategory(t *testing.T) {
 		{"NewAccessError", NewAccessError("x"), ErrAccess},
 		{"NewUnknownElementType", NewUnknownElementType("x"), ErrUnknownElementType},
 		{"NewBuilderError", NewBuilderError("x"), ErrBuilder},
+		{"NewReferenceError", NewReferenceError("x"), ErrReference},
+		{"NewIntegrityError", NewIntegrityError("x"), ErrIntegrity},
 	}
 	for _, tt := range tests {
 		if tt.err.Category != tt.want {
@@ -180,5 +183,23 @@ func TestErrorDoesNotShareTheEntriesOfTheCaller(t *testing.T) {
 	in[0].Location = "$['changed']"
 	if err.Entries[0].Location == "$['changed']" {
 		t.Error("the error shares its entries with the caller")
+	}
+}
+
+func TestReadAndNotFoundErrorsWrapTheirCause(t *testing.T) {
+	cause := context.Canceled
+	for name, err := range map[string]error{
+		"read":      NewReadError("a.json", cause),
+		"not found": NewNotFound("a.json", cause),
+	} {
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("%s: errors.Is(err, context.Canceled) = false", name)
+		}
+	}
+	if errors.Unwrap(NewReadError("a.json", nil)) != nil {
+		t.Error("an error with no cause unwraps to a cause")
+	}
+	if errors.Is(NewReadError("a.json", cause), ErrNotFound) {
+		t.Error("the cause changed the category")
 	}
 }

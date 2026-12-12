@@ -1,0 +1,145 @@
+package conformance
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+)
+
+type resolveResponse struct {
+	data         []byte
+	retrievalURI string
+	err          error
+}
+
+// resolverFor builds the Resolve of a case from its resolver table and records the requests in requests [REF-001]. An
+// entry with input gives the bytes of that file and the retrieval URI of the entry, or the key. An entry with category
+// gives a not-found or read-error. A URI that is not in the table gives not-found.
+func (c *Corpus) resolverFor(cs Case, requests *[]string) (Resolve, error) {
+	responses := make(map[string]resolveResponse, len(cs.Resolver))
+	for uri, entry := range cs.Resolver {
+		response := resolveResponse{}
+		switch {
+		case entry.Category != "":
+			switch entry.Category {
+			case "not-found":
+				response.err = oscalerr.NewNotFound(uri, nil)
+			case "read-error":
+				response.err = oscalerr.NewReadError(uri, nil)
+			default:
+				return nil, fmt.Errorf("case %s: resolver category %q is not not-found or read-error", cs.ID, entry.Category)
+			}
+		case entry.Input != "":
+			data, err := os.ReadFile(filepath.Join(c.Dir, filepath.FromSlash(entry.Input)))
+			if err != nil {
+				return nil, fmt.Errorf("case %s: read resolver input %s: %w", cs.ID, entry.Input, err)
+			}
+			response.data = data
+			response.retrievalURI = entry.RetrievalURI
+			if response.retrievalURI == "" {
+				response.retrievalURI = uri
+			}
+		default:
+			return nil, fmt.Errorf("case %s: resolver entry for %q has no input or category", cs.ID, uri)
+		}
+		responses[uri] = response
+	}
+	return func(uri string) ([]byte, string, error) {
+		*requests = append(*requests, uri)
+		response, ok := responses[uri]
+		if !ok {
+			return nil, "", oscalerr.NewNotFound(uri, nil)
+		}
+		return response.data, response.retrievalURI, response.err
+	}, nil
+}
+
+// resolveImport runs a resolve-import case.
+func (c *Corpus) resolveImport(cs Case, a Adapter, in Input) error {
+	return c.resolveDocument(cs, a, in, "resolve-import")
+}
+
+// resolveDocumentLink runs a resolve-document-link case.
+func (c *Corpus) resolveDocumentLink(cs Case, a Adapter, in Input) error {
+	return c.resolveDocument(cs, a, in, "resolve-document-link")
+}
+
+// resolveDocument runs the common checks of resolve-import and resolve-document-link: the category, or the canonical
+// form of the target and its base URI, and the list of requests [design decision 12].
+func (c *Corpus) resolveDocument(cs Case, a Adapter, in Input, operation string) error {
+	var requests []string
+	resolve, err := c.resolverFor(cs, &requests)
+	if err != nil {
+		return err
+	}
+	var out []byte
+	var baseURI *string
+	switch operation {
+	case "resolve-import":
+		out, baseURI, err = a.ResolveImport(in.Text, cs.Reference, cs.BaseURI, resolve)
+	case "resolve-document-link":
+		out, baseURI, err = a.ResolveDocumentLink(in.Text, cs.Reference, cs.BaseURI, resolve)
+	default:
+		return fmt.Errorf("unsupported operation %q", operation)
+	}
+
+	var resultErr error
+	switch {
+	case cs.ExpectedCategory != "":
+		resultErr = c.expectError(cs, err)
+	default:
+		if resultErr = noError(err); resultErr == nil {
+			var want []byte
+			if want, resultErr = c.readExpected(cs); resultErr == nil {
+				if resultErr = sameCanonical("target", out, want); resultErr == nil {
+					resultErr = sameBaseURI(cs, baseURI)
+				}
+			}
+		}
+	}
+	if resultErr != nil {
+		return resultErr
+	}
+	if cs.ExpectedRequests != nil && !slices.Equal(requests, cs.ExpectedRequests) {
+		return fmt.Errorf("requests = %v, want %v", requests, cs.ExpectedRequests)
+	}
+	return nil
+}
+
+// sameBaseURI checks the base URI of a target. The case must have expected-base-uri; null means no base URI.
+func sameBaseURI(cs Case, got *string) error {
+	if !cs.HasExpectedBaseURI {
+		return errors.New("the case has no expected-base-uri")
+	}
+	want := cs.ExpectedBaseURI
+	switch {
+	case got == nil && want == nil:
+		return nil
+	case got == nil:
+		return fmt.Errorf("the base URI is empty, want %q", *want)
+	case want == nil:
+		return fmt.Errorf("the base URI is %q, want an empty base URI", *got)
+	case *got != *want:
+		return fmt.Errorf("the base URI is %q, want %q", *got, *want)
+	}
+	return nil
+}
+
+// resolveLink runs a resolve-link case.
+func (c *Corpus) resolveLink(cs Case, a Adapter, in Input) error {
+	out, err := a.ResolveLink(in.Text, cs.Reference)
+	if cs.ExpectedCategory != "" {
+		return c.expectError(cs, err)
+	}
+	if err := noError(err); err != nil {
+		return err
+	}
+	if cs.ExpectedElement == nil {
+		return errors.New("the case has no expected-element")
+	}
+	return sameCanonical("element", out, cs.ExpectedElement)
+}

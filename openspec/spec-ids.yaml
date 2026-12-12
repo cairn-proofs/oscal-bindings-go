@@ -47,6 +47,9 @@ prefixes:
   QRY:
     capability: query-engine
     next: 14
+  ROP:
+    capability: reference-operations
+    next: 9
   SCC:
     capability: schema-conformance
     next: 8

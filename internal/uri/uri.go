@@ -1,16 +1,17 @@
-package schemacheck
+// Package uri reads the URI grammar of RFC 3986 and resolves a URI reference against a base URI. It has no reference
+// to oscal/v1.
+package uri
 
 import "strings"
 
 // The check of a URI is a direct reading of the ABNF of RFC 3986. The productions are named as the RFC names them.
-// Go net/url is no option: it accepts values that the grammar rejects [design decision 6].
+// Go net/url is no option: it accepts values that the grammar rejects.
 
-// checkURI reports whether s matches the production URI of RFC 3986 [PRS-017].
-func checkURI(s string) bool { return hasURIForm(s) }
+// IsURI reports whether s matches the production URI of RFC 3986.
+func IsURI(s string) bool { return hasURIForm(s) }
 
-// checkURIReference reports whether s matches the production URI-reference of RFC 3986 [PRS-017]: a URI or a
-// relative-ref.
-func checkURIReference(s string) bool { return hasURIForm(s) || hasRelativeForm(s) }
+// IsReference reports whether s matches the production URI-reference of RFC 3986: a URI or a relative-ref.
+func IsReference(s string) bool { return hasURIForm(s) || hasRelativeForm(s) }
 
 func isAlpha(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }

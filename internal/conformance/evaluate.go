@@ -54,15 +54,18 @@ var operationFields = map[string][]string{
 	"round-trip": {"expected"},
 	"parse": {"expected-category", "expected-constraints", "expected-locations", "expected-max-failures",
 		"expected-min-failures"},
-	"parse-typed":       {"expected-category"},
-	"parse-file":        {"expected-category"},
-	"assessment-period": {"expected-category", "expected-period"},
-	"validate-element":  {"expected-category", "expected-constraints", "expected-locations", "expected-valid"},
-	"element-types":     {"expected"},
-	"build-resource":    {"expected-category", "expected-constraints", "expected-element", "expected-uuid"},
-	"build-hash":        {"expected-category", "expected-constraints", "expected-element"},
-	"build-rlink":       {"expected-category", "expected-constraints", "expected-element"},
-	"facade":            {"expected", "expected-category"},
+	"parse-typed":           {"expected-category"},
+	"parse-file":            {"expected-category"},
+	"assessment-period":     {"expected-category", "expected-period"},
+	"validate-element":      {"expected-category", "expected-constraints", "expected-locations", "expected-valid"},
+	"element-types":         {"expected"},
+	"build-resource":        {"expected-category", "expected-constraints", "expected-element", "expected-uuid"},
+	"build-hash":            {"expected-category", "expected-constraints", "expected-element"},
+	"build-rlink":           {"expected-category", "expected-constraints", "expected-element"},
+	"facade":                {"expected", "expected-category"},
+	"resolve-import":        {"expected", "expected-base-uri", "expected-category", "expected-requests"},
+	"resolve-document-link": {"expected", "expected-base-uri", "expected-category", "expected-requests"},
+	"resolve-link":          {"expected-category", "expected-element"},
 }
 
 // operationForms holds the input forms that the README permits for an operation. An operation that is not in the map
@@ -133,6 +136,12 @@ func (c *Corpus) run(cs Case, a Adapter) error {
 		return c.builder(cs, out, err)
 	case "facade":
 		return c.facade(cs, a, in)
+	case "resolve-import":
+		return c.resolveImport(cs, a, in)
+	case "resolve-document-link":
+		return c.resolveDocumentLink(cs, a, in)
+	case "resolve-link":
+		return c.resolveLink(cs, a, in)
 	}
 	return fmt.Errorf("unsupported operation %q", cs.Operation)
 }

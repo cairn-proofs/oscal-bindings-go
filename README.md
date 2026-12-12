@@ -115,6 +115,24 @@ fmt.Println(f.UUID(), f.OSCALVersion(), f.Metadata().Title)
 start, end, err := f.AssessmentPeriod()
 ```
 
+**Resolve a reference.** `ResolveImport` resolves an import reference, `ResolveDocumentLink` resolves a document link, and `ResolveLink` returns a copy of the back-matter resource that a link names. The caller gives the location of the reference as an RFC 9535 Normalized Path in the JSON that `Serialize` writes, and a base URI or none. A caller-supplied `Resolver` reads each target, so the package reads no file and no network URI itself.
+
+```go
+doc, err := oscal.ParseFile("profile.json")
+if err != nil {
+	return err
+}
+resolver := func(ctx context.Context, uri string) ([]byte, string, error) {
+	data, err := os.ReadFile("documents/" + path.Base(uri))
+	if errors.Is(err, fs.ErrNotExist) {
+		err = fmt.Errorf("%w: %w", oscal.ErrNotFound, err) // report not-found, not read-error
+	}
+	return data, uri, err
+}
+target, baseURI, err := oscal.ResolveImport(context.Background(), doc,
+	"$['profile']['imports'][0]['href']", "", resolver)
+```
+
 **Test an error** by its category. The test also holds for an error that the caller wraps with `%w`.
 
 ```go
@@ -128,7 +146,7 @@ if errors.Is(err, oscal.ErrParse) {
 }
 ```
 
-The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse error), `ErrNotFound`, `ErrAccess`, `ErrUnknownElementType`, `ErrLimitExceeded`, `ErrRead`, `ErrBuilder`, `ErrReference`, `ErrIntegrity` and `ErrResolution`. No operation reports the last three yet.
+The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse error), `ErrNotFound`, `ErrAccess`, `ErrUnknownElementType`, `ErrLimitExceeded`, `ErrRead`, `ErrBuilder`, `ErrReference`, `ErrIntegrity` and `ErrResolution`. `ErrResolution` is the only category that no operation reports yet.
 
 ## Not yet available
 

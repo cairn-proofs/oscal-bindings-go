@@ -1,0 +1,126 @@
+package reference
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+)
+
+const linkDocument = `{"catalog":{"uuid":"c","controls":[{"id":"a","title":"A","links":[
+	{"href":"#r1","rel":"reference"},
+	{"href":"#r2","rel":"reference"},
+	{"href":"https://example.org/x","rel":"reference"},
+	{"href":"#a b","rel":"reference"}]}],
+	"back-matter":{"resources":[{"uuid":"r1","title":"One"}]}}}`
+
+const linkLocation = "$['catalog']['controls'][0]['links']"
+
+func TestLinkResolvesAResource(t *testing.T) {
+	resource, err := Link(referenceTree(t, linkDocument), linkLocation+"[0]")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := stringValue(resource, "uuid"); got != "r1" {
+		t.Fatalf("uuid = %q, want r1", got)
+	}
+}
+
+func TestLinkErrors(t *testing.T) {
+	tree := referenceTree(t, linkDocument)
+	tests := []struct {
+		name     string
+		location string
+		category error
+	}{
+		{"no resource has the uuid", linkLocation + "[1]", oscalerr.ErrNotFound},
+		{"an href that is not a fragment", linkLocation + "[2]", oscalerr.ErrAccess},
+		{"a fragment that is not a URI reference", linkLocation + "[3]", oscalerr.ErrReference},
+		{"a location that is not a link", "$['catalog']['uuid']", oscalerr.ErrAccess},
+		{"a location with no node", linkLocation + "[9]", oscalerr.ErrAccess},
+		{"a query that is not a normalized path", "$.catalog", oscalerr.ErrAccess},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resource, err := Link(tree, tt.location)
+			if !errors.Is(err, tt.category) {
+				t.Fatalf("error = %v, want category %v", err, tt.category)
+			}
+			if resource != nil {
+				t.Fatalf("resource = %v, want nil", resource)
+			}
+		})
+	}
+}
+
+const documentLinkDocument = `{"system-security-plan":{"system-implementation":{"leveraged-authorizations":[
+	{"links":[{"rel":"system-security-plan","href":"https://example.org/l/ssp.json"},{"rel":"reference","href":"https://example.org/l/other.json"}]}]}}}`
+
+const documentLinkLocation0 = "$['system-security-plan']['system-implementation']['leveraged-authorizations'][0]['links'][0]"
+
+func TestDocumentLinkResolves(t *testing.T) {
+	replies := map[string]fetchReply{
+		"https://example.org/l/ssp.json": {data: `{"system-security-plan":{}}`},
+	}
+	var requests []string
+	target, err := DocumentLink(referenceTree(t, documentLinkDocument), documentLinkLocation0, "",
+		recordingFetch(replies, &requests), parseTestTarget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rootKey(target.Tree) != "system-security-plan" || target.BaseURI != "https://example.org/l/ssp.json" {
+		t.Fatalf("target = %+v", target)
+	}
+	if len(requests) != 1 || requests[0] != "https://example.org/l/ssp.json" {
+		t.Fatalf("requests = %v", requests)
+	}
+}
+
+func TestDocumentLinkErrors(t *testing.T) {
+	tree := referenceTree(t, documentLinkDocument)
+	const href = "https://example.org/l/ssp.json"
+	tests := []struct {
+		name     string
+		location string
+		reply    fetchReply
+		category error
+	}{
+		{"a target of another document type", documentLinkLocation0, fetchReply{data: `{"catalog":{}}`}, oscalerr.ErrDocumentTypeMismatch},
+		{"a read error of the resolver", documentLinkLocation0, fetchReply{err: errors.New("boom")}, oscalerr.ErrRead},
+		{"a retrieval URI that is not absolute", documentLinkLocation0, fetchReply{data: `{"system-security-plan":{}}`, retrieval: "rel/x"}, oscalerr.ErrRead},
+		{"a target that is not JSON", documentLinkLocation0, fetchReply{data: `not json`}, oscalerr.ErrParse},
+		{"a link with another rel", documentLinkLocation0[:len(documentLinkLocation0)-2] + "1]", fetchReply{}, oscalerr.ErrAccess},
+		{"a location that is not a document link", "$['system-security-plan']", fetchReply{}, oscalerr.ErrAccess},
+		{"a location with no node", "$['system-security-plan']['x']", fetchReply{}, oscalerr.ErrAccess},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var requests []string
+			target, err := DocumentLink(tree, tt.location, "", recordingFetch(map[string]fetchReply{href: tt.reply}, &requests), parseTestTarget)
+			if !errors.Is(err, tt.category) {
+				t.Fatalf("error = %v, want category %v", err, tt.category)
+			}
+			if target.Tree != nil || target.BaseURI != "" {
+				t.Fatalf("target = %+v, want the zero value", target)
+			}
+		})
+	}
+}
+
+func TestDocumentLinkNotFoundKeepsTheTargetURI(t *testing.T) {
+	var requests []string
+	_, err := DocumentLink(referenceTree(t, documentLinkDocument), documentLinkLocation0, "",
+		recordingFetch(nil, &requests), parseTestTarget)
+	if !errors.Is(err, oscalerr.ErrNotFound) {
+		t.Fatalf("error = %v, want the not-found category", err)
+	}
+}
+
+func TestDocumentLinkInvalidBaseURI(t *testing.T) {
+	var requests []string
+	_, err := DocumentLink(referenceTree(t, documentLinkDocument), documentLinkLocation0, "p/ssp.json",
+		recordingFetch(nil, &requests), parseTestTarget)
+	if !errors.Is(err, oscalerr.ErrReference) || len(requests) != 0 {
+		t.Fatalf("error = %v, requests = %v", err, requests)
+	}
+}

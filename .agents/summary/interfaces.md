@@ -2,8 +2,8 @@
 
 ## Public API of oscal/v1
 
-The public API today is the model types, the OSCAL release, the error model, the document operations and the
-back-matter builders. Each generated struct type has `MarshalJSON`, and each of the eight document wrappers has
+The public API today is the model types, the OSCAL release, the error model, the document operations, the element
+operations, the builders and the reference resolution operations. Each generated struct type has `MarshalJSON`, and each of the eight document wrappers has
 `UnmarshalJSON`.
 
 | Identifier | Kind | Contract requirements (from `openspec/traceability.json`) |
@@ -36,6 +36,10 @@ back-matter builders. Each generated struct type has `MarshalJSON`, and each of 
 | `DocumentBody` | sealed interface, implemented by the eight body types | FAC-002 |
 | `NewFacade` | function `(doc OscalDocument) (*Facade, error)` | FAC-001 |
 | `ParseFacade`, `ParseFacadeString`, `ParseFacadeFile` | functions `(...) (*Facade, error)` | FAC-003 |
+| `Resolver` | function type `(ctx context.Context, uri string) ([]byte, string, error)` | REF-001 |
+| `ResolveImport` | function `(ctx, doc, reference, baseURI, resolver) (OscalDocument, string, error)` | REF-001 to REF-010, REF-013, REF-014, ERR-001, ERR-014, ERR-015 |
+| `ResolveDocumentLink` | function `(ctx, doc, link, baseURI, resolver) (OscalDocument, string, error)` | REF-001, REF-002, REF-003, REF-005 to REF-010, REF-014 to REF-016, ERR-001, ERR-014, ERR-015 |
+| `ResolveLink` | function `(doc, link) (BackMatterResource, error)` | REF-005, REF-011, ERR-001 |
 | Generated types and enum constants | from `models_gen.go` | not in the record ([SRF-001] scenario SRF-001.03) |
 
 Rules for callers:
@@ -59,6 +63,9 @@ Rules for callers:
 9. `NewHash`, `NewRlink` and `NewResource` return their zero value for invalid input, and an error in the category
    `ErrBuilder` with no entry. The limit `constraint-work` gives `ErrLimitExceeded` instead. `WithKey` derives a UUID
    version 5. With no identifier and no key, `NewResource` generates a UUID version 4.
+10. `ResolveImport` and `ResolveDocumentLink` read a target only through the caller's `Resolver`. A location is an
+    RFC 9535 Normalized Path in the JSON that `Serialize` writes. An empty base URI is no base URI. A target goes
+    through the parse path, and its limits apply. `ResolveLink` reads no target and returns a copy of the resource.
 
 Each new exported identifier of `oscal/v1` needs an entry in `openspec/traceability.json`. `TestTraceabilityRecord`
 fails otherwise. The test also fails for an entry that cites a requirement whose status is not `implemented`. The JSON
@@ -86,6 +93,9 @@ classDiagram
         BuildHash(args) json, err
         BuildRlink(args) json, err
         Facade(in Input) FacadeResult, err
+        ResolveImport(text, reference, baseURI, resolve) target, base, err
+        ResolveDocumentLink(text, reference, baseURI, resolve) target, base, err
+        ResolveLink(text, reference) resource, err
     }
     class adapter {
         oscal/v1 conformance_test.go

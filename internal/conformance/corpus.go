@@ -27,10 +27,22 @@ type Case struct {
 	YAML bool
 	// Arguments are the arguments of a builder case, as JSON.
 	Arguments json.RawMessage
+	// Reference is the location of the import reference, document link, or link of a resolve case.
+	Reference string
+	// BaseURI is the base URI of the input document. Nil is no base URI.
+	BaseURI *string
+	// Resolver maps a target URI to the input or the error that the resolver gives for it.
+	Resolver map[string]ResolverEntry
 
 	// Expected is the path of the expected canonical form, relative to the corpus directory.
 	Expected         string
 	ExpectedCategory string
+	// ExpectedBaseURI is the expected base URI of the target. Nil is no base URI.
+	ExpectedBaseURI *string
+	// HasExpectedBaseURI is true when the case has expected-base-uri, including when its value is null.
+	HasExpectedBaseURI bool
+	// ExpectedRequests is nil when the case has no expected-requests field, and an empty slice for [].
+	ExpectedRequests []string
 	// ExpectedValid is nil when the case has no expected-valid field.
 	ExpectedValid *bool
 	// ExpectedPeriod is nil when the case has no expected-period field.
@@ -52,6 +64,14 @@ type Case struct {
 	ExpectedFields []string
 }
 
+// ResolverEntry is one entry of the resolver table of a case. Input names a corpus file. RetrievalURI is the URI that
+// the resolver reports; the key of the entry is the default. Category is "not-found" or "read-error".
+type ResolverEntry struct {
+	Input        string `json:"input"`
+	RetrievalURI string `json:"retrieval-uri"`
+	Category     string `json:"category"`
+}
+
 // ExpectedConstraint is one item of expected-constraints: a constraint failure with the id of its manifest entry and its
 // location, as an RFC 9535 Normalized Path.
 type ExpectedConstraint struct {
@@ -68,24 +88,29 @@ type Period struct {
 // UnmarshalJSON reads a case, and records the names of its expected fields.
 func (c *Case) UnmarshalJSON(data []byte) error {
 	var raw struct {
-		ID                  string               `json:"id"`
-		Operation           string               `json:"operation"`
-		Input               string               `json:"input"`
-		InputForm           string               `json:"input-form"`
-		DocumentType        string               `json:"document-type"`
-		ElementType         string               `json:"element-type"`
-		YAML                bool                 `json:"yaml"`
-		Arguments           json.RawMessage      `json:"arguments"`
-		Expected            string               `json:"expected"`
-		ExpectedCategory    string               `json:"expected-category"`
-		ExpectedValid       *bool                `json:"expected-valid"`
-		ExpectedPeriod      *Period              `json:"expected-period"`
-		ExpectedUUID        string               `json:"expected-uuid"`
-		ExpectedElement     json.RawMessage      `json:"expected-element"`
-		ExpectedConstraints []ExpectedConstraint `json:"expected-constraints"`
-		ExpectedLocations   []string             `json:"expected-locations"`
-		ExpectedMinFailures *int                 `json:"expected-min-failures"`
-		ExpectedMaxFailures *int                 `json:"expected-max-failures"`
+		ID                  string                   `json:"id"`
+		Operation           string                   `json:"operation"`
+		Input               string                   `json:"input"`
+		InputForm           string                   `json:"input-form"`
+		DocumentType        string                   `json:"document-type"`
+		ElementType         string                   `json:"element-type"`
+		YAML                bool                     `json:"yaml"`
+		Arguments           json.RawMessage          `json:"arguments"`
+		Reference           string                   `json:"reference"`
+		BaseURI             *string                  `json:"base-uri"`
+		Resolver            map[string]ResolverEntry `json:"resolver"`
+		Expected            string                   `json:"expected"`
+		ExpectedCategory    string                   `json:"expected-category"`
+		ExpectedBaseURI     *string                  `json:"expected-base-uri"`
+		ExpectedRequests    []string                 `json:"expected-requests"`
+		ExpectedValid       *bool                    `json:"expected-valid"`
+		ExpectedPeriod      *Period                  `json:"expected-period"`
+		ExpectedUUID        string                   `json:"expected-uuid"`
+		ExpectedElement     json.RawMessage          `json:"expected-element"`
+		ExpectedConstraints []ExpectedConstraint     `json:"expected-constraints"`
+		ExpectedLocations   []string                 `json:"expected-locations"`
+		ExpectedMinFailures *int                     `json:"expected-min-failures"`
+		ExpectedMaxFailures *int                     `json:"expected-max-failures"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
@@ -103,8 +128,13 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		ElementType:         raw.ElementType,
 		YAML:                raw.YAML,
 		Arguments:           raw.Arguments,
+		Reference:           raw.Reference,
+		BaseURI:             raw.BaseURI,
+		Resolver:            raw.Resolver,
 		Expected:            raw.Expected,
 		ExpectedCategory:    raw.ExpectedCategory,
+		ExpectedBaseURI:     raw.ExpectedBaseURI,
+		ExpectedRequests:    raw.ExpectedRequests,
 		ExpectedValid:       raw.ExpectedValid,
 		ExpectedPeriod:      raw.ExpectedPeriod,
 		ExpectedUUID:        raw.ExpectedUUID,
@@ -119,6 +149,10 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 	}
 	if c.ExpectedLocations == nil && fields["expected-locations"] != nil {
 		c.ExpectedLocations = []string{}
+	}
+	c.HasExpectedBaseURI = fields["expected-base-uri"] != nil
+	if c.ExpectedRequests == nil && fields["expected-requests"] != nil {
+		c.ExpectedRequests = []string{}
 	}
 	for name := range fields {
 		if strings.HasPrefix(name, "expected") {

@@ -3,6 +3,7 @@ package schemacheck
 import (
 	"strings"
 
+	"github.com/cairn-proofs/oscal-bindings-go/internal/uri"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
@@ -13,8 +14,8 @@ func registerFormats(c *jsonschema.Compiler) {
 		name  string
 		check func(string) bool
 	}{
-		{"uri", checkURI},
-		{"uri-reference", checkURIReference},
+		{"uri", uri.IsURI},
+		{"uri-reference", uri.IsReference},
 		{"email", checkEmail},
 		{"date-time", checkDateTime},
 	} {
@@ -48,6 +49,8 @@ func checkEmail(s string) bool {
 	}
 	return true
 }
+
+func isDigit(c byte) bool { return c >= '0' && c <= '9' }
 
 // checkDateTime reports whether s matches the production date-time of RFC 3339 [PRS-019]. The production is
 // full-date "T" full-time. The letters T and Z may be lower case in the production. The pattern of the schema allows only

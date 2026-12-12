@@ -29,29 +29,35 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
    [BMB-005]. The builders encode the result, run the shared element check and decode the accepted tree. Thus the
    result shares no memory with the arguments. `internal/uuid` gives the resource identifiers. Invalid input gives
    an error in the category `ErrBuilder` [ERR-013].
-10. Tests:
-   1. `conformance_test.go`: the adapter and `TestConformance`.
-   2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
-      the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of
-      the archive.
-   3. `models_test.go`: checks the generated types against the manifest and `TestCommittedCodeEqualsGeneratorOutput`.
-   4. `testdata/conformance-expected-failures.txt`: the record of expected failures [VER-007].
-   5. `element_test.go`: one test for each scenario of the element operations.
-   6. `codec_test.go`, `codec_corpus_test.go`: the scenarios of `json-codec`, the valid documents of the corpus, and
-      `FuzzParseDocument`.
-   7. `parse_test.go`, `typed_test.go`, `serialize_test.go`: the scenarios of `document-operations`, and the tests
-      over the corpus.
-   8. `backmatter_test.go`: the scenarios of `builder-operations`, including the replacement of the constraint
-      evaluator for the work limit.
+10. `resolve.go`: `Resolver`, `ResolveImport`, `ResolveDocumentLink` and `ResolveLink` [REF-001] to [REF-016]. The
+    public layer writes the document to a tree, calls `internal/reference`, and decodes the target. `ErrReference` and
+    `ErrIntegrity` name the operations that report them.
+11. Tests:
+    1. `conformance_test.go`: the adapter and `TestConformance`.
+    2. `traceability_test.go`: checks `openspec/traceability.json` against the exported identifiers, leaving out
+       the generated types and enum constants, and checks each contract id against `openspec/requirements.json` of
+       the archive.
+    3. `models_test.go`: checks the generated types against the manifest and `TestCommittedCodeEqualsGeneratorOutput`.
+    4. `testdata/conformance-expected-failures.txt`: the record of expected failures [VER-007].
+    5. `element_test.go`: one test for each scenario of the element operations.
+    6. `codec_test.go`, `codec_corpus_test.go`: the scenarios of `json-codec`, the valid documents of the corpus, and
+       `FuzzParseDocument`.
+    7. `parse_test.go`, `typed_test.go`, `serialize_test.go`: the scenarios of `document-operations`, and the tests
+       over the corpus.
+    8. `backmatter_test.go`: the scenarios of `builder-operations`, including the replacement of the constraint
+       evaluator for the work limit.
+    9. `resolve_test.go` and `ExampleResolveImport`: the scenarios of the reference operations, the hash algorithm
+       list and the absolute href cases.
 
 ## internal/oscalerr
 
 The error model of the contract. Spec: `openspec/specs/error-values`.
 
 1. `oscalerr.go`: `Category` (an `int` that implements `error`), `Error`, `Failure`, `Error.Is` with the parent chain.
-2. `new.go`: one constructor for each situation, such as `NewParseError`, `NewValidationError`, `NewParseLimitError`
-   and `NewNotFound`. Constructors panic on a broken rule (an empty location, a validation error with no entries,
-   a limit error with 1 to 99 entries [PRS-012]). A panic marks a binding bug, not bad input.
+2. `new.go`: one constructor for each situation, such as `NewParseError`, `NewValidationError`, `NewParseLimitError`,
+   `NewNotFound`, `NewReferenceError` and `NewIntegrityError`. Constructors panic on a broken rule (an empty location,
+   a validation error with no entries, a limit error with 1 to 99 entries [PRS-012]). A panic marks a binding bug,
+   not bad input.
 
 ## internal/uuid
 
@@ -130,11 +136,13 @@ Evaluates the constraint manifest on a tree that passed the schema check. Spec:
 5. `element.go`: `CheckElement` runs the entries of a type on the array that holds only the element. `CheckList` runs
    the entries of the item type on each item of a list on its own array, rewrites the locations to `$[0][i]...`, and
    gives each item the failure budget that is left [CEV-011], [CEV-012].
-6. `evaluator.go`: `Evaluator`, `Default`, `Run`, `RunWith`, `Limits`, `Result` and `Failure`. `Default.Check` calls the
+6. `keytargets.go`: `KeyTargets(root, index)` selects the target nodes of the `index-has-key` entries of one index and
+   gives their locations once. `ResolveLink` uses it for `index-back-matter-resource`.
+7. `evaluator.go`: `Evaluator`, `Default`, `Run`, `RunWith`, `Limits`, `Result` and `Failure`. `Default.Check` calls the
    six groups, removes duplicates, sorts by location and entry, and builds the locations of the first 1,000
    failures. The limits `constraint-work` (2,000 units for each node) and `constraint-failures` (1,000)
    are in `docs/limits.md`.
-7. Tests include the scale tests of the work and of the memory (`scale_test.go`), the benchmarks
+8. Tests include the scale tests of the work and of the memory (`scale_test.go`), the benchmarks
    (`bench_test.go`), the measure of the work (`TestMeasureTheWork`) and the differential test of the element path
    against the document path on the corpus (`TestElementDifferentialWithTheDocument`).
 
@@ -156,12 +164,39 @@ Checks a tree against the complete OSCAL JSON Schema and builds the failure entr
    single-or-many).
 3. `entries.go`: walks the library's validation error tree and builds one entry for each fault, in tree pre-order.
 4. `regex.go`: maps schema patterns to RE2 (see `docs/regex.md`).
-5. `formats.go`, `uri.go`: own checks for the `email`, `date-time`, `uri` and `uri-reference` formats.
+5. `formats.go`: the own checks for the `email` and `date-time` formats, and the calls of `internal/uri` for the
+   `uri` and `uri-reference` formats.
 6. `numclass.go`, `convert.go`: tree-to-library conversion with numeric stand-ins.
 7. `elements.go`: the table of the element types. `ElementTypes()` gives the sorted kebab-case names, and
    `ElementInfo(name)` gives the kind and the item type. `CheckElement(typeName, element)` checks one element against
    the schema of its type and gives locations in the array `[element]` [SCC-006], [SCC-007].
 8. `oscal_complete_schema.json`, `names.json`: byte copies of the pinned archive. Do not edit.
+
+## internal/uri
+
+The RFC 3986 grammar and the resolution of a URI reference. It imports no package of this module and has no
+reference to `oscal/v1`.
+
+1. `uri.go`: the ABNF of RFC 3986. `IsURI` checks the production `URI`, and `IsReference` checks `URI-reference`.
+2. `resolve.go`: `Resolve(base, ref)` applies the strict algorithm of RFC 3986, Section 5.2.2, removes dot segments and
+   the fragment, and changes no case and no percent-encoding. It panics when the caller did not check the arguments.
+3. The tests hold the grammar table, the normal and abnormal examples of Section 5.4, and the scenarios of REF-002 and
+   REF-003.
+
+## internal/reference
+
+The steps of reference resolution on a JSON tree. It has no reference to `oscal/v1`, and it reads a target only
+through the `Fetch` function that the caller gives. It does no file or network operation of its own.
+
+1. `reference.go`: `Fetch`, `Parse`, `Target` and the location check. A location is an RFC 9535 Normalized Path in the
+   tree of the written document.
+2. `tables.go`: the import references of REF-004 and the document links of REF-015. A test compares the document link
+   table with the `remote` entries of the pinned manifest.
+3. `content.go`: the candidates of REF-006 for a binding without YAML, the media types of REF-014, the base64 decoder,
+   the hash check with the eight algorithms of ROP-008, and the first-byte check of REF-009.
+4. `resolve.go`: `BaseURIError`, `Import`, `DocumentLink` and `Link`. It searches the back-matter resources, resolves
+   earlier component-definition imports at most once, calls `Fetch`, and applies the type check.
+5. The tests hold the scenarios of REF-005 to REF-010, REF-013 and REF-016, and of ROP-007.
 
 ## internal/gen and internal/cmd/gen
 
@@ -185,8 +220,9 @@ The model generator. Spec: `openspec/specs/model-generation`.
 Runs the corpus of the archive against any binding through `Adapter`. It has no reference to `oscal/v1`. Spec:
 `openspec/specs/conformance-run`.
 
-1. `adapter.go`: `Adapter` (one method per non-YAML corpus operation), `Input`, `FacadeResult`,
-   `ErrNotImplemented`.
+1. `adapter.go`: `Adapter` (one method per non-YAML corpus operation), `Input`, `Resolve`, `FacadeResult`,
+   `ErrNotImplemented`. The resolve methods take a `Resolve` function that the runner builds from the resolver table
+   of a case.
 2. `corpus.go`: `Case`, `LoadCorpus`. Writes the corpus to a temporary directory so path inputs are real files.
 3. `evaluate.go`: `Corpus.Evaluate`. A case with an expected field that the runner has no check for is `NotRun`.
    `yaml-*` cases are `Skipped`.

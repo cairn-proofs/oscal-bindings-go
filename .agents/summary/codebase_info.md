@@ -11,8 +11,9 @@
    a copy of the archive.
 4. State: early. The public package `oscal/v1` has the generated model types, the error model and the document
    operations: `Parse`, `ParseString`, `ParseFile`, the eight typed parsers, `Valid`, `Serialize`, `ElementTypes`,
-   `ValidateElement`, the builders `NewHash`, `NewRlink` and `NewResource`, and the facade operations `NewFacade`,
-   `ParseFacade`, `ParseFacadeString` and `ParseFacadeFile`. The generated types read and write OSCAL JSON through
+   `ValidateElement`, the builders `NewHash`, `NewRlink` and `NewResource`, the facade operations `NewFacade`,
+   `ParseFacade`, `ParseFacadeString` and `ParseFacadeFile`, and the reference operations `Resolver`, `ResolveImport`,
+   `ResolveDocumentLink` and `ResolveLink`. The generated types read and write OSCAL JSON through
    `encoding/json`: `MarshalJSON` on each struct type and `UnmarshalJSON` on the eight document wrappers. The parse
    path checks the constraint manifest after the schema check. Each builder checks its result with the schema and the
    element constraints. The conformance run lists each case of an unimplemented operation in
@@ -47,6 +48,8 @@ graph TD
     cmd --> specfetch[specfetch<br/>fills the archive cache]
     internal --> gen[gen<br/>manifest checks, model, emitter]
     internal --> jsontree[jsontree<br/>JSON reader and tree]
+    internal --> uri[uri<br/>RFC 3986 grammar and resolution]
+    internal --> reference[reference<br/>reference resolution steps]
     internal --> schemacheck[schemacheck<br/>schema check, failure entries]
     internal --> constraint[constraint<br/>constraint manifest evaluation]
     internal --> oscalerr[oscalerr<br/>error model]

@@ -12,7 +12,8 @@ It has no schema failure and no constraint failure.
 
 1. [Parse, validity check and serialization](#parse-validity-check-and-serialization)
 2. [The constraint check](#the-constraint-check)
-3. [How to measure](#how-to-measure)
+3. [Resolve many references of one document](#resolve-many-references-of-one-document)
+4. [How to measure](#how-to-measure)
 
 ## Parse, validity check and serialization
 
@@ -53,6 +54,15 @@ The check runs the 319 entries of the manifest on a tree that passed the schema 
 4. It groups the failures, sorts them by location and builds the locations of the first 1,000.
 
 For the NIST catalog, the check takes 147 ms and allocates 73 MB.
+
+## Resolve many references of one document
+
+`ResolveImport`, `ResolveDocumentLink` and `ResolveLink` keep nothing between calls. Each call writes the document with
+`Serialize` in the compact form and reads the JSON again. `ResolveLink` also selects the links of the whole document.
+One call therefore costs time and memory in proportion to the size of the document, and N calls on one document cost N
+times that size. For the NIST catalog, one call costs about as much as one serialization and one read of the JSON; this
+document gives no number for the call. A caller that resolves many references of one large document can first resolve
+the references that it needs and then read the results, or split the document. The package offers no cache of the tree.
 
 ## How to measure
 
