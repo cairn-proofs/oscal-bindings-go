@@ -6,6 +6,9 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/conformance"
@@ -469,5 +472,43 @@ func TestConformance(t *testing.T) {
 	}
 	if err := conformance.CompareCorpus(recorded.Corpus, result); err != nil {
 		t.Error(err.Error() + "\n" + refreshCorpusHint)
+	}
+}
+
+// TestConformancePartialRunSkipsCorpusComparison covers CFR-003.07.
+func TestConformancePartialRunSkipsCorpusComparison(t *testing.T) {
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The temporary record deliberately disagrees with every result. If the partial run compares it, the run fails.
+	packageDir := filepath.Join(t.TempDir(), "oscal", "v1")
+	if err := os.MkdirAll(filepath.Join(packageDir, "testdata"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	expected, err := os.ReadFile(expectedFailures)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(packageDir, "testdata", "conformance-expected-failures.txt"), expected, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(packageDir, "..", "..", "openspec"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	record := []byte(`{"corpus":{"cases":1,"failed":[],"expected":[]}}`)
+	if err := os.WriteFile(filepath.Join(packageDir, recordPath), record, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Run the test binary as go test does, with a pattern that selects only some of the corpus subtests.
+	cmd := exec.Command(executable, "-test.run=^TestConformance$/^parse-", "-test.v")
+	cmd.Dir = packageDir
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("the partial corpus run failed: %v\n%s", err, output)
+	}
+	const skippedComparison = "the run has no result for each case, so the corpus result of the record is not compared"
+	if !strings.Contains(string(output), skippedComparison) {
+		t.Errorf("the partial corpus run did not report that it skipped the comparison:\n%s", output)
 	}
 }
