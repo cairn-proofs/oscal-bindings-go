@@ -703,7 +703,7 @@
     "SRF-016": "implemented",
     "SRF-017": "not-implemented",
     "SRF-018": "not-implemented",
-    "SRF-019": "not-implemented",
+    "SRF-019": "implemented",
     "SRF-020": "not-implemented",
     "SRF-021": "implemented",
     "VER-001": "implemented",
@@ -721,5 +721,10 @@
     "YML-009": "not-implemented",
     "YML-010": "not-implemented"
   },
-  "badge": "0.12.0+oscal.1.2.3 | 88% implemented"
+  "corpus": {
+    "cases": 546,
+    "failed": [],
+    "expected": []
+  },
+  "badge": "0.12.0+oscal.1.2.3 | 89% implemented | 100% pass"
 }

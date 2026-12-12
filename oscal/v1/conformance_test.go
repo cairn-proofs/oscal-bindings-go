@@ -3,6 +3,7 @@ package oscal_test
 import (
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
 	"testing"
@@ -392,8 +393,29 @@ func (adapter) ResolveLink(text, reference string) ([]byte, error) {
 	return json.Marshal(resource)
 }
 
+// recordPath is the traceability record, relative to the directory of this package, where go test runs.
+const recordPath = "../../openspec/traceability.json"
+
+// corpusResults is the path of a file that TestConformance writes the arrays failed and expected of the run to, as the
+// input of the binding checker with --results. It is empty by default, and then the test writes no file. A relative
+// path resolves against the directory of this package, so a caller gives an absolute path. The flag needs a run of
+// each case of the corpus.
+var corpusResults = flag.String("corpus-results", "", "write the arrays failed and expected of the corpus run to this file")
+
+// corpusResultsFile is the JSON form of the results file for the binding checker. It has no member cases, because the
+// checker computes it from the pinned corpus.
+type corpusResultsFile struct {
+	Failed   []string `json:"failed"`
+	Expected []string `json:"expected"`
+}
+
+// refreshCorpusHint ends the failure of the comparison of the member corpus.
+const refreshCorpusHint = `Refresh corpus with the steps in DEVELOPING.md, section "The corpus result".`
+
 // TestConformance runs each case of the corpus of the pinned archive as a subtest [CFR-001]. The record of expected
-// failures decides the result of the run [CFR-002].
+// failures decides the result of the run [CFR-002]. When the run has the result of each case, the test compares the
+// member corpus of the traceability record with the run [CFR-003]. A -run pattern that selects only some cases skips
+// the comparison, and the flag -corpus-results then fails the test, so that no partial file comes out.
 func TestConformance(t *testing.T) {
 	source, err := specartifact.Pinned()
 	if err != nil {
@@ -417,5 +439,35 @@ func TestConformance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	conformance.Run(conformance.WrapT(t), corpus, adapter{}, record)
+	result, complete := conformance.Run(conformance.WrapT(t), corpus, adapter{}, record)
+	if !complete {
+		if *corpusResults != "" {
+			t.Fatal("-corpus-results needs a run of each case of the corpus")
+		}
+		t.Log("the run has no result for each case, so the corpus result of the record is not compared")
+		return
+	}
+	// The file comes before the comparison, so that a refresh works when the record is out of date.
+	if *corpusResults != "" {
+		out, err := json.MarshalIndent(corpusResultsFile{Failed: result.Failed, Expected: result.Expected}, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(*corpusResults, append(out, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, err := os.ReadFile(recordPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var recorded struct {
+		Corpus *conformance.CorpusResult `json:"corpus"`
+	}
+	if err := json.Unmarshal(data, &recorded); err != nil {
+		t.Fatal(err)
+	}
+	if err := conformance.CompareCorpus(recorded.Corpus, result); err != nil {
+		t.Error(err.Error() + "\n" + refreshCorpusHint)
+	}
 }

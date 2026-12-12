@@ -126,7 +126,15 @@ flowchart TD
     st -->|failed or not run and listed| xfail[skip as expected failure]
     st -->|passed and not listed| ok[pass]
     each --> stale[ids in record that are not cases fail the run]
+    each --> res[Run returns CorpusResult and whether each case ran]
+    res --> full{each case ran?}
+    full -->|no, a -run pattern| partial[log, no comparison; the flag -corpus-results fails]
+    full -->|yes| cmp[CompareCorpus: corpus of openspec/traceability.json against the run]
+    cmp --> diff[a difference fails the run, naming the member and the id]
 ```
+
+`TestConformance` compares the member `corpus` of `openspec/traceability.json` with the run [CFR-003]. The flag
+`-corpus-results <file>` writes the arrays `failed` and `expected` of the run for the binding checker.
 
 When an operation gets an implementation:
 
@@ -134,6 +142,8 @@ When an operation gets an implementation:
 2. Run `go test ./oscal/v1 -run TestConformance`. Each listed case that now passes fails the run.
 3. Remove those ids from `oscal/v1/testdata/conformance-expected-failures.txt`.
 4. Add the new exported identifiers to `openspec/traceability.json`.
+5. Refresh `corpus` in the record with the steps of `DEVELOPING.md`, section "The corpus result". Until then,
+   `TestConformance` fails with the member and the ids that differ.
 
 ## Pin move
 
@@ -143,7 +153,8 @@ Follow the order in `DEVELOPING.md`, section "The spec pin":
 2. Copy `schemas/<release>/oscal_complete_schema.json` and `manifest/<release>/names.json` from the new archive into
    `internal/schemacheck/` without change. Copy `manifest/<release>/constraints.json` into `internal/constraint/`
    without change.
-3. Run `go test ./internal/schemacheck ./internal/constraint`, then regenerate the model and run all checks.
+3. Run `go test ./internal/schemacheck ./internal/constraint`, then refresh `corpus` (`DEVELOPING.md`, section
+   "The corpus result"), regenerate the model and run all checks.
 4. If the new release ships `templates/binding`, run its `bin/install.sh` (see AGENTS.md "Where a change goes").
 
 ## Change workflow
