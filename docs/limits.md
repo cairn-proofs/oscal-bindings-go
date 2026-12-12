@@ -132,6 +132,12 @@ documents, so the caller sets the limit before the parse. This note is not a lim
    (`base64`) target makes no call of the resolver, so a counter in the resolver does not limit it. Two imports of an
    embedded profile at each level double the work too. The operation checks the context at each embedded target, so the
    caller also gives a context with a deadline.
+6. `CheckRemoteConstraints` resolves each distinct document link of the document. For each link, the
+   resolution scans the document-link table of the document again, outside the `constraint-work`
+   limit. The time of a call grows with the square of the number of document links, in the strict
+   and in the non-strict mode, also when the resolver fails at once. The caller gives a context with
+   a deadline, and caps the bytes of the document before the call. The operation checks the context
+   before each call of the resolver.
 
 The constraint check costs time in proportion to the input. [`performance.md`](performance.md) has the measures. For the
 NIST SP 800-53 rev5 catalog (10.4 MB, 184,785 nodes), `Parse` takes about 0.33 seconds. The check of

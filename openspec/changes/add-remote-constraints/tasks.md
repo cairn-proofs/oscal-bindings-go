@@ -58,7 +58,7 @@
 
 ## 6. The full checks
 
-- [ ] 6.1 Run `go vet ./...`, `go test ./...`, `go test -race ./internal/...`,
+- [x] 6.1 Run `go vet ./...`, `go test ./...`, `go test -race ./internal/...`,
   `go run ./internal/cmd/gen -check` and `openspec validate --all --strict`. Each must pass.
 
 ## Workflow follow-up
