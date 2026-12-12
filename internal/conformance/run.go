@@ -166,34 +166,21 @@ func CompareCorpus(recorded *CorpusResult, run CorpusResult) error {
 	}
 	lines = append(lines, repeated("expected", recorded.Expected)...)
 	lines = append(lines, repeated("failed", recorded.Failed)...)
-	inFailed := idSet(recorded.Failed)
+	recordedExpected, runExpected := idSet(recorded.Expected), idSet(run.Expected)
+	recordedFailed, runFailed := idSet(recorded.Failed), idSet(run.Failed)
 	for _, id := range recorded.Expected {
-		if inFailed[id] {
+		if recordedFailed[id] {
 			lines = append(lines, fmt.Sprintf("corpus holds %q in expected and in failed", id))
 		}
 	}
-	inRecordedExpected, inRunExpected := idSet(recorded.Expected), idSet(run.Expected)
-	inRecordedFailed, inRunFailed := inFailed, idSet(run.Failed)
-	for id := range inRunExpected {
-		if !inRecordedExpected[id] {
-			lines = append(lines, fmt.Sprintf("corpus.expected does not hold %q, which the expected-failure record lists", id))
-		}
-	}
-	for id := range inRecordedExpected {
-		if !inRunExpected[id] {
-			lines = append(lines, fmt.Sprintf("corpus.expected holds %q, which the expected-failure record does not list", id))
-		}
-	}
-	for id := range inRunFailed {
-		if !inRecordedFailed[id] {
-			lines = append(lines, fmt.Sprintf("corpus.failed does not hold %q, which the run failed or did not run", id))
-		}
-	}
-	for id := range inRecordedFailed {
-		if !inRunFailed[id] {
-			lines = append(lines, fmt.Sprintf("corpus.failed holds %q, which is not a failed or not run case of the run", id))
-		}
-	}
+	lines = append(lines, missing(recordedExpected, runExpected,
+		"corpus.expected does not hold %q, which the expected-failure record lists")...)
+	lines = append(lines, missing(runExpected, recordedExpected,
+		"corpus.expected holds %q, which the expected-failure record does not list")...)
+	lines = append(lines, missing(recordedFailed, runFailed,
+		"corpus.failed does not hold %q, which the run failed or did not run")...)
+	lines = append(lines, missing(runFailed, recordedFailed,
+		"corpus.failed holds %q, which is not a failed or not run case of the run")...)
 	if len(lines) == 0 {
 		return nil
 	}
@@ -208,6 +195,17 @@ func idSet(ids []string) map[string]bool {
 		set[id] = true
 	}
 	return set
+}
+
+// missing returns one formatted line for each id that is in want but not in have.
+func missing(have, want map[string]bool, format string) []string {
+	var lines []string
+	for id := range want {
+		if !have[id] {
+			lines = append(lines, fmt.Sprintf(format, id))
+		}
+	}
+	return lines
 }
 
 // repeated returns one line for each id that occurs more than once in the array member of the corpus result.

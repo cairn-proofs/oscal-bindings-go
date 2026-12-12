@@ -131,7 +131,7 @@ func TestRunScenarios(t *testing.T) {
 				t.Error("Run reported a partial run, but each case ran")
 			}
 
-			if got, want := ft.root.started, []string{"good", "wrong", "open", "yaml"}; strings.Join(got, ",") != strings.Join(want, ",") {
+			if got, want := ft.root.started, []string{"good", "wrong", "open", "yaml"}; !reflect.DeepEqual(got, want) {
 				t.Errorf("subtests = %v, want %v", got, want)
 			}
 			if len(ft.root.errors) != len(tt.wantErrors) {
