@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -190,7 +191,7 @@ func scanTests(root string, ids identifiers) ([]Registration, []Problem, error) 
 		if err != nil && !errors.As(err, &noGo) {
 			return fmt.Errorf("reqstatus: find the Go files in %s: %w", dir, err)
 		}
-		built := append(append([]string{}, pkg.TestGoFiles...), pkg.XTestGoFiles...)
+		built := slices.Concat(pkg.TestGoFiles, pkg.XTestGoFiles)
 		var ignored []string
 		for _, name := range pkg.IgnoredGoFiles {
 			if strings.HasSuffix(name, "_test.go") {
@@ -319,8 +320,11 @@ func isTestName(fn *ast.FuncDecl) bool {
 	if !found {
 		return false
 	}
+	if after == "" {
+		return true
+	}
 	r, _ := utf8.DecodeRuneInString(after)
-	return after == "" || !unicode.IsLower(r)
+	return !unicode.IsLower(r)
 }
 
 // hasTestSignature reports whether fn has no type parameters, no result and the single parameter *testing.T, where

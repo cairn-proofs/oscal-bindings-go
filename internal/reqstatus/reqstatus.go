@@ -12,7 +12,6 @@ package reqstatus
 
 import (
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
 
@@ -89,6 +88,16 @@ func cites(cited, id string) bool {
 	return cited == id || strings.HasPrefix(cited, id+".")
 }
 
+// citesAny reports whether one of the identifiers is the requirement id or one of its scenarios.
+func citesAny(cited []string, id string) bool {
+	for _, s := range cited {
+		if cites(s, id) {
+			return true
+		}
+	}
+	return false
+}
+
 // Derive gives the status of each requirement of in.Requirements, in the order of in.Requirements [RST-003].
 //
 // A requirement is Implemented when at least one item of evidence cites it or one of its scenarios [RST-002]. A corpus
@@ -102,7 +111,7 @@ func Derive(in Inputs) []Result {
 		r := Result{ID: id}
 		var skipped, failedCases, expectedCases []string
 		for _, c := range in.Cases {
-			if !slices.ContainsFunc(c.Requirements, func(cited string) bool { return cites(cited, id) }) {
+			if !citesAny(c.Requirements, id) {
 				continue
 			}
 			switch {
@@ -117,7 +126,7 @@ func Derive(in Inputs) []Result {
 			}
 		}
 		for _, e := range in.Entries {
-			if slices.ContainsFunc(e.Requirements, func(cited string) bool { return cites(cited, id) }) {
+			if citesAny(e.Requirements, id) {
 				r.Operations = append(r.Operations, e.Name)
 			}
 		}

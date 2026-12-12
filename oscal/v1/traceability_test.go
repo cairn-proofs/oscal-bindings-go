@@ -171,18 +171,7 @@ func TestTraceabilityRecord(t *testing.T) {
 	}
 
 	// 1. The record conforms to the JSON Schema of the archive ([SRF-007]).
-	schemaDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(readArchive("openspec/traceability.schema.json")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	compiler := jsonschema.NewCompiler()
-	if err := compiler.AddResource("traceability.schema.json", schemaDoc); err != nil {
-		t.Fatal(err)
-	}
-	schema, err := compiler.Compile("traceability.schema.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+	schema := compileRecordSchema(t, readArchive("openspec/traceability.schema.json"))
 	instance, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
@@ -294,6 +283,12 @@ func recordSchema(t *testing.T) *jsonschema.Schema {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return compileRecordSchema(t, data)
+}
+
+// compileRecordSchema compiles the JSON Schema of the traceability record.
+func compileRecordSchema(t *testing.T, data []byte) *jsonschema.Schema {
+	t.Helper()
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
