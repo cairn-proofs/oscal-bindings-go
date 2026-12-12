@@ -8,36 +8,52 @@
 ## The spec pin
 
 The binding uses one version of the spec artifact of `cairn-proofs/oscal-bindings-specs`. The pin is in
-`internal/specpin/specpin.go`. The member `pin` of `openspec/traceability.json` repeats the hash and names a copy of
-the archive in `spec-archive/`. The test `TestRecordRepeatsThePin` fails when the record and the constants differ
-([PIN-003](openspec/specs/spec-pin/spec.md)). No other file holds the version or the hash.
+`internal/specpin/specpin.go`. The member `pin` of `openspec/traceability.json` repeats the hash in `pin.sha256` and the
+download URL in `pin.archive`. The test `TestRecordRepeatsThePin` fails when the record and the constants differ, or
+when `pin.archive` is not an `https://` URL ([PIN-003](openspec/specs/spec-pin/spec.md)). No other file holds the
+version or the hash. The repository holds no copy of the archive.
 
-1. `Version` is the pinned version of the spec artifact: `0.11.0+oscal.1.2.3`.
+1. `Version` is the pinned version of the spec artifact: `0.12.0+oscal.1.2.3`.
 2. `SHA256` is the hash of the release archive of that version.
 3. `ArchiveURL` is the download URL of the release archive.
 4. The OSCAL release is the build metadata of `Version` after `+oscal.`. For this pin, the release is `1.2.3`.
 
+The pre-commit hook reads the archive from the file that the environment variable `OSCAL_SPECS_ARCHIVE` names. It has
+no default path, and it does not download the archive. `mise.toml` sets the variable to
+`.cache/oscal-bindings-specs.tar.gz` in the root of the repository, which Git ignores. `mise run archive` copies the
+checked archive from the cache of the Go tools to that file.
+
+1. Run `mise run archive` once in each clone and in each worktree, and again after a switch to a branch that has
+   another pin. The hook fails and names both hashes when the file has other bytes than the pin.
+2. A shell or an IDE that does not load the mise environment must set `OSCAL_SPECS_ARCHIVE` itself. The hook fails and
+   names the variable and the `pin.archive` URL when the variable is not set or names no file.
+
 To change the pin, do these steps in order:
 
 1. Change the three constants together.
-2. Put the new archive in `spec-archive/`, and delete the old archive. Change `archive` and `sha256` in `pin` in
-   `openspec/traceability.json`. `TestRecordRepeatsThePin` fails when the record differs from the constants.
-3. Extract the new archive to a temporary directory. In the root of the repository, run
-   `sh <extracted archive>/templates/binding/bin/install.sh` with no argument. The script writes
-   `openspec/config.yaml`, `.githooks/pre-commit`, `AGENTS.md` above the section "Binding notes", and `badge` in the
-   record. It reports each requirement that has no status in the record.
-4. Copy three files of the new archive into the binding without a change. Do not edit them.
+2. Run `mise run archive`. The task downloads the new archive into the cache, checks its hash, and copies it to the file
+   of `OSCAL_SPECS_ARCHIVE`.
+3. Change `sha256` in `pin` in `openspec/traceability.json`. `TestRecordRepeatsThePin` fails when the record differs
+   from the constants.
+4. Extract the new archive to a temporary directory. In the root of the repository, run
+   `mise exec -- sh <extracted archive>/templates/binding/bin/install.sh` with no other argument. The script verifies
+   the file of `OSCAL_SPECS_ARCHIVE` by `pin.sha256`. It writes `pin.archive`, `openspec/config.yaml`,
+   `.githooks/pre-commit`, `AGENTS.md` above the section "Binding notes", and `badge` in the record. It reports each
+   requirement that has no status in the record.
+5. Compare `openspec/config.yaml` with `git diff`, and restore the entries of this binding that the script removed.
+6. Give a status to each new requirement in the record, and run the script again so that `badge` counts it.
+7. Copy three files of the new archive into the binding without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
    2. `manifest/<release>/names.json` to `internal/schemacheck/names.json`.
    3. `manifest/<release>/constraints.json` to `internal/constraint/constraints.json`.
-5. Run `go test ./internal/schemacheck ./internal/constraint`. The test `TestCopiesHaveTheBytesOfTheArchive` fails
+8. Run `go test ./internal/schemacheck ./internal/constraint`. The test `TestCopiesHaveTheBytesOfTheArchive` fails
    and names each copy that has other bytes than its file in the archive. The test
    `TestCopiesAreTheCheckedInputsOfTheGenerator` fails when the manifest does not pass the checks of
    the generator, for example for a new format version. The test `TestCopyHasTheBytesOfTheArchive` of
    `internal/constraint` fails when `constraints.json` differs from the archive. The test
    `TestEntriesOfThePinnedManifest` fails when the new manifest has another number of entries or a kind that
    the code does not know.
-6. Run the checks of the section "Commands".
+9. Run the checks of the section "Commands".
 
 ## The archive cache
 

@@ -204,14 +204,14 @@ The package `oscal/v1` SHALL export the OSCAL release of [PIN-001], as [VER-002]
 - **WHEN** the pin names a version with the build metadata `oscal.1.2.3`
 - **THEN** the package exports the release `1.2.3`
 
-[VER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-001-bindings-are-namespaced-by-oscal-major-version
-[VER-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-002-a-binding-is-generated-from-exactly-one-active-oscal-release
-[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-timezone-aware-datetimes-are-enforced-where-oscal-requires-them
-[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-enum-values-are-checked-by-the-kind-of-the-enum
+[VER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-001-bindings-are-namespaced-by-oscal-major-version
+[VER-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-002-a-binding-is-generated-from-exactly-one-active-oscal-release
+[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-timezone-aware-datetimes-are-enforced-where-oscal-requires-them
+[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-enum-values-are-checked-by-the-kind-of-the-enum
 [PIN-001]: ../spec-pin/spec.md#requirement-pin-001-the-binding-pins-one-spec-artifact-version-by-its-content-hash
-[GEN-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-001-the-manifest-matches-the-format-version-and-the-oscal-release-of-the-consumer
-[GEN-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-002-a-consumer-writes-a-manifest-string-into-code-only-as-a-name-or-an-escaped-literal
-[GEN-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-003-a-consumer-checks-the-format-version-before-the-other-checks-of-the-manifest
-[GEN-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-004-a-consumer-rejects-an-invalid-naming-manifest
-[GEN-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.11.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-005-a-consumer-takes-each-canonical-name-from-the-manifest
+[GEN-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-001-the-manifest-matches-the-format-version-and-the-oscal-release-of-the-consumer
+[GEN-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-002-a-consumer-writes-a-manifest-string-into-code-only-as-a-name-or-an-escaped-literal
+[GEN-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-003-a-consumer-checks-the-format-version-before-the-other-checks-of-the-manifest
+[GEN-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-004-a-consumer-rejects-an-invalid-naming-manifest
+[GEN-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.12.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-005-a-consumer-takes-each-canonical-name-from-the-manifest
 [MGN-011]: #requirement-mgn-011-go-names-of-properties-and-enum-values-follow-one-fixed-rule

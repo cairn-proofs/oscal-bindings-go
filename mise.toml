@@ -2,3 +2,13 @@
 actionlint = "1.7.12"
 go = "1.27.4"
 "npm:@fission-ai/openspec" = "2.0.0"
+
+# The pre-commit hook reads the pinned spec artifact archive from this file. It has no default
+# path. `mise run archive` writes the file. The name holds no version, so a pin move does not
+# edit this line. The path is git-ignored (.cache/).
+[env]
+OSCAL_SPECS_ARCHIVE = "{{config_root}}/.cache/oscal-bindings-specs.tar.gz"
+
+[tasks.archive]
+description = "Copy the pinned, hash-checked spec artifact archive to the file of OSCAL_SPECS_ARCHIVE"
+run = 'set -e; src=$(go run ./internal/cmd/specfetch); mkdir -p "$(dirname "$OSCAL_SPECS_ARCHIVE")"; cp "$src" "$OSCAL_SPECS_ARCHIVE"'

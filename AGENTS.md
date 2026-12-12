@@ -28,7 +28,9 @@ spec. Do not cite a requirement that the contract store implements.
    the next release. `git -C <clone> describe --tags` shows the checkout. Do not use the reference for a build, a test
    or a check.
 2. For builds, conformance runs and checks, use only the release archive that this binding pins by its sha256
-   [VER-005]. Do not read the `main` branch of the contract store.
+   [VER-005]. Do not read the `main` branch of the contract store. The archive file can be at any path, in this
+   repository or outside it. `OSCAL_SPECS_ARCHIVE` names the file for the pre-commit hook, and `--archive` names it for
+   the install script.
 3. Do not copy a contract file of the contract store into this binding and edit it. The schemas, the manifest and the
    corpus come from the pinned archive without change.
 
@@ -41,8 +43,9 @@ spec. Do not cite a requirement that the contract store implements.
 3. The traceability record, `openspec/traceability.json` by default, holds one entry for each public operation
    [SRF-003]. Each contract identifier in it is in the requirement index of the pinned archive [SRF-004].
 4. The record also holds `pin`, a status for each requirement in the index [SRF-016], the `badge` text [SRF-017], and
-   optionally the result of the corpus [SRF-019]. `pin` is the only place that holds the pin of this binding. The
-   workflow `pin-move-check.yml` compares `pin.sha256` with the hashes that each release publishes.
+   optionally the result of the corpus [SRF-019]. `pin` is the only place that holds the pin of this binding.
+   `pin.archive` is the URL of the release asset that holds the pinned archive [SRF-021], and `pin.sha256` fixes the
+   content. The workflow `pin-move-check.yml` compares `pin.sha256` with the hashes that each release publishes.
 5. This binding keeps its expected conformance failures in its own repository [VER-007].
 6. This binding can run the evaluator that the pinned archive ships in `evaluator/<language>/`. It then keeps the files
    of its copy with no change, and gives the `language` and the `path` of the copy in the member `evaluator` of the
@@ -58,19 +61,22 @@ spec. Do not cite a requirement that the contract store implements.
    cannot meet. Do not work around the contract in this binding.
 3. A binding-local operation that another binding also needs goes to the contract store issue tracker for promotion.
    When a pinned release defines it, follow [SRF-005].
-4. A pin move edits `archive` and `sha256` in `pin`. Then it runs `templates/binding/bin/install.sh` of the new spec
-   artifact, with no `--archive` and no `--sha256`, and with the same `--record` and `--hooks-dir` as the first
-   install. The script updates `openspec/config.yaml`, this file above this section, and the pre-commit hook. Then the
-   pin move gives a status to each new requirement, applies the requirements of the new release, and runs the script
-   again to refresh `badge`. Then check out the tag of the new release in the registered contract store clone.
+4. A pin move edits `sha256` in `pin`. Then it runs `templates/binding/bin/install.sh` of the new spec artifact, with
+   `--archive <new file>` or with `OSCAL_SPECS_ARCHIVE` set to the new file, with no `--sha256`, and with the same
+   `--record` and `--hooks-dir` as the first install. The script writes the new `pin.archive` URL, and updates
+   `openspec/config.yaml`, this file above this section, and the pre-commit hook. Then the pin move gives a status to
+   each new requirement, applies the requirements of the new release, and runs the script again to refresh `badge`. Then check out the tag of the new release in the registered
+   contract store clone.
 
 ## Checks before each commit
 
-The pre-commit hook reads the pin from the staged record, and verifies the pinned archive by its sha256. Then it runs
-the binding checker of that archive and `openspec validate --all --strict` on the staged files. The binding checker
-applies the identifier rules of the contract store to the specs of this binding, and checks the traceability record: its
-contract identifiers, its statuses, its corpus result and its badge. Each failure starts with the name of its rule. Fix
-the cause. Run the checker with `--write` to refresh `badge`. Do not skip the hook with `--no-verify`.
+The pre-commit hook reads `pin.sha256` from the staged record, and verifies the archive file that `OSCAL_SPECS_ARCHIVE`
+names by that hash. The hook fails when the variable is not set or names no file. Its message holds the `pin.archive`
+URL. Then it runs the binding checker of that archive and `openspec validate --all --strict` on the staged files. The
+binding checker applies the identifier rules of the contract store to the specs of this binding, and checks the
+traceability record: its contract identifiers, its statuses, its corpus result and its badge. Each failure starts with
+the name of its rule. Fix the cause. Run the checker with `--write` to refresh `badge`. Do not skip the hook with
+`--no-verify`.
 
 ## Binding notes
 
@@ -79,19 +85,21 @@ the cause. Run the checker with `--write` to refresh `badge`. Do not skip the ho
 
 1. Language: Go. The module supports Go 1.26 and Go 1.27. `DEVELOPING.md` gives the tools and the commands.
 2. The pin is in two places. The Go source `internal/specpin/specpin.go` holds `Version`, `SHA256` and `ArchiveURL`.
-   The member `pin` of `openspec/traceability.json` holds `archive` and `sha256`. The file of `pin.archive` is in
-   `spec-archive/`. The requirement PIN-003 and the test `TestRecordRepeatsThePin` keep the two places equal. The
-   pre-commit hook `.githooks/pre-commit` reads `pin` from the record. It has no line that reads the Go source. On each
-   pin move, change the constants, then `pin` in the record, then run `templates/binding/bin/install.sh` of the new
-   archive.
+   The member `pin` of `openspec/traceability.json` holds `archive`, the download URL of the archive, and `sha256`. The
+   repository holds no copy of the archive. The requirement PIN-003 and the test `TestRecordRepeatsThePin` keep the two
+   places equal. The pre-commit hook `.githooks/pre-commit` reads `pin.sha256` from the record, and reads the archive
+   file from `OSCAL_SPECS_ARCHIVE`. It has no line that reads the Go source. `mise.toml` sets `OSCAL_SPECS_ARCHIVE` to
+   `.cache/oscal-bindings-specs.tar.gz`, and `mise run archive` writes that file. The steps of a pin move are in the
+   section "The spec pin" of `DEVELOPING.md`.
 3. The Go tools read the archive from the cache file `<sha256>.tar.gz` in the user cache directory of Go, and check
-   its hash at each use. They do not read `spec-archive/`.
+   its hash at each use. They do not read `OSCAL_SPECS_ARCHIVE`.
 4. Checks: the hook runs the binding checker and `openspec validate --all --strict`. It does not run the Go checks.
    Run `go vet ./...`, `go test ./...` and `go run ./internal/cmd/gen -check` by hand before each commit. The hook needs
-   Node.js 22 or later, `openspec` and `go` on the path. CI runs the Go checks. The workflow `docs.yml`
-   also builds and publishes the API reference on each push to `main`. The workflow `release.yml` makes a release
-   by manual dispatch on `main`. Its release tool is the nested module `.github/release/`, which the root
-   `go test ./...` does not reach. Run `go vet ./...` and `go test ./...` in that directory after a change to it.
+   Node.js 22 or later, `openspec` and `go` on the path, and `OSCAL_SPECS_ARCHIVE` set to an existing archive file. CI
+   runs the Go checks. The workflow `docs.yml` also builds and publishes the API reference on each push to `main`. The
+   workflow `release.yml` makes a release by manual dispatch on `main`. Its release tool is the nested module
+   `.github/release/`, which the root `go test ./...` does not reach. Run `go vet ./...` and `go test ./...` in that
+   directory after a change to it.
 
 ### Code map
 
