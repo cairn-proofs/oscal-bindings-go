@@ -71,7 +71,8 @@ type Error struct {
 	// carries no limit property.
 	Limit string
 
-	msg string
+	msg   string
+	cause error
 }
 
 // Failure is one structured entry of a parse error [PRS-006].
@@ -104,6 +105,10 @@ func (e *Error) Error() string {
 	}
 	return b.String()
 }
+
+// Unwrap gives the cause of a read error or a not-found error, or nil when the error has no cause. It lets
+// errors.Is and errors.As reach the error that a caller's resolver returned, for example context.Canceled.
+func (e *Error) Unwrap() error { return e.cause }
 
 // Is reports whether target is the category of the error or an ancestor of that category [ERR-009]. The function
 // errors.Is calls it at each step of the Unwrap chain.

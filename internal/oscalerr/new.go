@@ -59,14 +59,14 @@ func NewDocumentTypeMismatch(expected string) *Error {
 	return &Error{Category: ErrDocumentTypeMismatch, msg: "expected document type " + expected}
 }
 
-// NewNotFound makes a not-found error. The message names the path and gives the text of cause.
+// NewNotFound makes a not-found error. The message names the path and gives the text of cause. The error wraps cause.
 func NewNotFound(path string, cause error) *Error {
-	return &Error{Category: ErrNotFound, msg: pathMessage(path, cause)}
+	return &Error{Category: ErrNotFound, msg: pathMessage(path, cause), cause: cause}
 }
 
-// NewReadError makes a read error. The message names the path and gives the text of cause.
+// NewReadError makes a read error. The message names the path and gives the text of cause. The error wraps cause.
 func NewReadError(path string, cause error) *Error {
-	return &Error{Category: ErrRead, msg: pathMessage(path, cause)}
+	return &Error{Category: ErrRead, msg: pathMessage(path, cause), cause: cause}
 }
 
 // pathMessage puts the path between double quotes, so that an empty path or a path with spaces is readable in the

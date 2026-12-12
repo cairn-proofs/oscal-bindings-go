@@ -470,3 +470,14 @@ func TestResolveInvalidBaseBeforeSerialize(t *testing.T) {
 		t.Fatalf("target = %T, error = %v, called = %v", target, err, called)
 	}
 }
+
+func TestResolveImportKeepsTheCauseOfTheResolver(t *testing.T) {
+	profile := resolveProfile(t, "https://example.org/c/catalog.json")
+	resolver := func(ctx context.Context, _ string) ([]byte, string, error) {
+		return nil, "", context.Canceled
+	}
+	_, _, err := ResolveImport(context.Background(), profile, "$['profile']['imports'][0]['href']", "", resolver)
+	if !errors.Is(err, ErrRead) || !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want ErrRead that wraps context.Canceled", err)
+	}
+}

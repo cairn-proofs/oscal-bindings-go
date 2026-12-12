@@ -14,8 +14,10 @@ import (
 // error. The retrieval URI must be an absolute URI.
 //
 // A caller can return [ErrNotFound], [ErrRead], or an error that wraps one of them with %w. An operation reports the
-// category of that error. It reports each other error as [ErrRead]. The package offers no resolver: the caller decides
-// which URI schemes to read, for example with os.ReadFile or net/http. A caller must not return data from a different
+// category of that error. It reports each other error as [ErrRead]. The error that the operation returns wraps the
+// error of the resolver, so errors.Is(err, context.Canceled) holds when the resolver returns context.Canceled. The
+// package offers no resolver: the caller decides which URI schemes to read, for example with os.ReadFile or net/http. A
+// caller must not return data from a different
 // URI than the retrieval URI names.
 //
 // An operation gives its context to each call. A resolver is safe for use from several goroutines when the caller's
@@ -38,6 +40,9 @@ type Resolver func(ctx context.Context, uri string) (data []byte, retrievalURI s
 // [ErrDocumentTypeMismatch] when the target has another document type, and [ErrAccess] when the location names no
 // import reference. A nil document or resolver gives an error with no category. An error of [Serialize] is unchanged.
 //
+// Each call costs time and memory in proportion to the size of doc, because it writes doc and reads the JSON again, and
+// it keeps nothing between calls. To resolve N references of one large document, the cost is N times the size of the
+// document. See docs/performance.md.
 // The operation is safe for use from several goroutines when resolver is safe.
 func ResolveImport(ctx context.Context, doc OscalDocument, reference, baseURI string, resolver Resolver) (OscalDocument, string, error) {
 	if err := checkResolveArguments(doc, resolver, "ResolveImport"); err != nil {
@@ -73,6 +78,9 @@ func ResolveImport(ctx context.Context, doc OscalDocument, reference, baseURI st
 // [ErrDocumentTypeMismatch] when the target has another document type, and [ErrAccess] when the location names no
 // document link. A nil document or resolver gives an error with no category. An error of [Serialize] is unchanged.
 //
+// Each call costs time and memory in proportion to the size of doc, because it writes doc and reads the JSON again, and
+// it keeps nothing between calls. To resolve N references of one large document, the cost is N times the size of the
+// document. See docs/performance.md.
 // The operation is safe for use from several goroutines when resolver is safe.
 func ResolveDocumentLink(ctx context.Context, doc OscalDocument, link, baseURI string, resolver Resolver) (OscalDocument, string, error) {
 	if err := checkResolveArguments(doc, resolver, "ResolveDocumentLink"); err != nil {
@@ -102,6 +110,9 @@ func ResolveDocumentLink(ctx context.Context, doc OscalDocument, link, baseURI s
 // reference, and [ErrNotFound] when no resource has the uuid. A nil document gives an error with no category. An error
 // of [Serialize] is unchanged.
 //
+// Each call costs time and memory in proportion to the size of doc, because it writes doc, reads the JSON again, and
+// selects the links of the document. It keeps nothing between calls. To resolve N links of one large document, the cost
+// is N times the size of the document. See docs/performance.md.
 // The operation is safe for use from several goroutines.
 func ResolveLink(doc OscalDocument, link string) (BackMatterResource, error) {
 	if err := checkResolveDocument(doc, "ResolveLink"); err != nil {

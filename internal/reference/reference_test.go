@@ -43,6 +43,27 @@ func TestLocationNeedsANormalizedPathOfANode(t *testing.T) {
 	}
 }
 
+func TestPathShapeScreensBeforeAnyQuery(t *testing.T) {
+	for location, want := range map[string]bool{
+		"$":                                  true,
+		"$['profile']['imports'][0]['href']": true,
+		`$['a\'b']`:                          true,
+		"$..[?match(@, '.*')]":               false,
+		"$.profile":                          false,
+		`$["profile"]`:                       false,
+		"$['profile'][*]":                    false,
+		"$['profile'][":                      false,
+		"$['profile":                         false,
+		"$[]":                                false,
+		"":                                   false,
+		"profile":                            false,
+	} {
+		if got := hasPathShape(location); got != want {
+			t.Errorf("hasPathShape(%q) = %v, want %v", location, got, want)
+		}
+	}
+}
+
 func TestImportLocationNeedsTheHref(t *testing.T) {
 	tree := referenceTree(t, `{"profile":{"imports":[{"href":"catalog.json"}]}}`)
 	if _, _, err := importLocation(tree, "$['profile']['imports'][0]"); err == nil {

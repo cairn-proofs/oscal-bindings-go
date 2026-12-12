@@ -124,6 +124,9 @@ if err != nil {
 }
 resolver := func(ctx context.Context, uri string) ([]byte, string, error) {
 	data, err := os.ReadFile("documents/" + path.Base(uri))
+	if errors.Is(err, fs.ErrNotExist) {
+		err = fmt.Errorf("%w: %w", oscal.ErrNotFound, err) // report not-found, not read-error
+	}
 	return data, uri, err
 }
 target, baseURI, err := oscal.ResolveImport(context.Background(), doc,
