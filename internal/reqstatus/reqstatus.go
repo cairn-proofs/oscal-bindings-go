@@ -147,7 +147,7 @@ func Derive(in Inputs) []Result {
 }
 
 // reason builds the Reason of a requirement with no evidence. The three kinds of evidence are always named. A kind of
-// case is named only when a case of that kind cites the requirement.
+// case is named only when a case of that kind cites the requirement. Every case id of a named kind is in the reason.
 func reason(skipped, failed, expected []string) string {
 	var b strings.Builder
 	b.WriteString("It has no passing corpus case, no operation entry and no registered test.")
@@ -156,7 +156,7 @@ func reason(skipped, failed, expected []string) string {
 		ids   []string
 	}{{"skipped", skipped}, {"failed", failed}, {"expected-failure", expected}} {
 		if len(k.ids) > 0 {
-			fmt.Fprintf(&b, " Cases that cite it and are %s: %s.", k.label, list(k.ids))
+			fmt.Fprintf(&b, " Cases that cite it and are %s: %s.", k.label, strings.Join(k.ids, ", "))
 		}
 	}
 	return b.String()

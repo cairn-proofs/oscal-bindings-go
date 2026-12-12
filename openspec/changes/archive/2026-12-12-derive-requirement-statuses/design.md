@@ -205,7 +205,8 @@ With these, the derived share is the share that task 4.3 records. The estimate o
    requirement: `<id>: the record has <status>, the derived status is <status>. <evidence or
    reason>.` The last line is the hint `Run "go run ./internal/cmd/reqstatus", then the binding
    checker with --write. If corpus is out of date, refresh it first (DEVELOPING.md, section "The
-   corpus result").`
+   corpus result").` The line of a differing requirement cuts its evidence list after five items.
+   The reason of a `not-implemented` status names every required case id and is never cut.
 6. `Rewrite` finds no top-level member `requirements`: fatal, and the command writes nothing.
 7. The command writes the record with `os.WriteFile` and the mode `0o644`. Git holds the earlier
    version, so a failed write is recoverable with `git checkout`.

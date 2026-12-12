@@ -175,6 +175,24 @@ func TestScanSkipsDirectoriesThatGoLeavesOut(t *testing.T) {
 	}
 }
 
+// A directory below the root with no Go file is skipped, as the pattern ./... skips it.
+func TestScanSkipsDirectoryWithNoGoFiles(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "docs", "readme.md"), "# no Go file\n")
+	writeFile(t, filepath.Join(root, "seen", "x_test.go"),
+		"package x\n\nimport \"testing\"\n\n//spec:proves SRF-021.01\nfunc TestSeen(t *testing.T) {}\n")
+	regs, problems, err := scanTests(root, testIdentifiers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) != 0 {
+		t.Errorf("problems = %q, want none", problemTexts(problems))
+	}
+	if len(regs) != 1 || regs[0].Test != "TestSeen" {
+		t.Errorf("registrations = %v, want only TestSeen", regs)
+	}
+}
+
 // A test file that does not parse is an error that names the file.
 func TestScanParseError(t *testing.T) {
 	root := t.TempDir()

@@ -88,6 +88,27 @@ func TestLoadRecordWithoutCorpus(t *testing.T) {
 	}
 }
 
+// Malformed archive files give an error that names the file, so the command stops with no write.
+func TestLoadMalformedArchiveFiles(t *testing.T) {
+	record := `{"operations":[],"requirements":{},"corpus":{"failed":[],"expected":[]}}`
+	t.Run("index is not JSON", func(t *testing.T) {
+		archive := smallArchive()
+		archive["openspec/requirements.json"] = &fstest.MapFile{Data: []byte(`{"requirements":`)}
+		_, _, err := Load(archive, writeRecord(t, record))
+		if err == nil || !strings.Contains(err.Error(), "requirements.json") {
+			t.Errorf("error = %v, want one that names requirements.json", err)
+		}
+	})
+	t.Run("corpus cases are not JSON", func(t *testing.T) {
+		archive := smallArchive()
+		archive["corpus/"+specpin.Release()+"/cases.json"] = &fstest.MapFile{Data: []byte(`{"cases":`)}
+		_, _, err := Load(archive, writeRecord(t, record))
+		if err == nil || !strings.Contains(err.Error(), "cases.json") {
+			t.Errorf("error = %v, want one that names cases.json", err)
+		}
+	})
+}
+
 func TestLoadErrors(t *testing.T) {
 	record := `{"operations":[],"requirements":{},"corpus":{"failed":[],"expected":[]}}`
 	t.Run("no record", func(t *testing.T) {

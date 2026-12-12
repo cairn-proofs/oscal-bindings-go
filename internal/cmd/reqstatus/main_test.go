@@ -74,6 +74,31 @@ func TestUpdateIsIdempotent(t *testing.T) {
 	}
 }
 
+// A record without the member requirements gives an error, and the command writes nothing.
+func TestUpdateWritesNothingWhenTheRecordCannotBeRewritten(t *testing.T) {
+	root := t.TempDir()
+	record := filepath.Join(root, "openspec", "traceability.json")
+	text := []byte("{\n  \"corpus\": {\"failed\": [], \"expected\": []}\n}\n")
+	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record, text, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	err := update(pinnedArchive(t), root, &out, &errOut)
+	if err == nil || !strings.Contains(err.Error(), "no top-level member requirements") {
+		t.Fatalf("update error = %v, want one about the missing member", err)
+	}
+	after, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(text, after) {
+		t.Error("the record changed")
+	}
+}
+
 // A directive problem gives an error, prints the problem, and writes nothing.
 func TestUpdateWritesNothingForADirectiveProblem(t *testing.T) {
 	root, record := copyRecord(t)

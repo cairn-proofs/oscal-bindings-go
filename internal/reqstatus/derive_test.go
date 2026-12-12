@@ -139,6 +139,51 @@ func TestDeriveOrderAndStatuses(t *testing.T) {
 	}
 }
 
+// A reason names every case of each kind, also when more than five cases of that kind cite the requirement
+// (RST-003.03). The failure of Compare names them too.
+func TestDeriveReasonNamesEveryCaseID(t *testing.T) {
+	const count = 7
+	var cases []conformance.Case
+	var failed, expected []string
+	for i := range count {
+		suffix := string(rune('a' + i))
+		cases = append(cases,
+			testCase("skip/"+suffix, "yaml-parse", "YML-004.01"),
+			testCase("fail/"+suffix, "parse", "YML-004.02"),
+			testCase("expect/"+suffix, "parse", "YML-004.03"))
+		failed = append(failed, "fail/"+suffix)
+		expected = append(expected, "expect/"+suffix)
+	}
+	results := Derive(Inputs{
+		Requirements: []string{"YML-004"},
+		Cases:        cases,
+		Failed:       failed,
+		Expected:     expected,
+	})
+	got := result(t, results, "YML-004")
+	if got.Status != NotImplemented {
+		t.Fatalf("YML-004 = %+v, want not-implemented", got)
+	}
+	err := Compare(map[string]string{"YML-004": Implemented}, results)
+	if err == nil {
+		t.Fatal("Compare = nil, want a stale implemented status to fail")
+	}
+	for i := range count {
+		suffix := string(rune('a' + i))
+		for _, id := range []string{"skip/" + suffix, "fail/" + suffix, "expect/" + suffix} {
+			if !strings.Contains(got.Reason, id) {
+				t.Errorf("Reason = %q, want it to name %s", got.Reason, id)
+			}
+			if !strings.Contains(err.Error(), id) {
+				t.Errorf("Compare error = %q, want it to name %s", err, id)
+			}
+		}
+	}
+	if strings.Contains(got.Reason, "more") || strings.Contains(err.Error(), "more") {
+		t.Errorf("the reason is truncated: %q", got.Reason)
+	}
+}
+
 // A long list of evidence is cut after five items.
 func TestDetailLimitsALongList(t *testing.T) {
 	r := Result{ID: "X-001", Status: Implemented, Cases: []string{"a", "b", "c", "d", "e", "f", "g"}}
