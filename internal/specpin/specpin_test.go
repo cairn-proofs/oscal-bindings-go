@@ -59,8 +59,7 @@ func checkRecord(root, sha256Hex, archiveURL string) error {
 	return nil
 }
 
-// writeRecord writes a record with the given pin members under a new temporary root, and returns the root. It writes
-// no archive file.
+// writeRecord writes a record with the given pin members under a new temporary root, and returns the root.
 func writeRecord(t *testing.T, pinSHA256, pinArchive string) string {
 	t.Helper()
 	root := t.TempDir()
@@ -80,7 +79,6 @@ func writeRecord(t *testing.T, pinSHA256, pinArchive string) string {
 	return root
 }
 
-// TestRecordRepeatsThePin checks the record of this repository against the constants of the Go source.
 func TestRecordRepeatsThePin(t *testing.T) { // PIN-003.01
 	if err := checkRecord("../..", SHA256, ArchiveURL); err != nil {
 		t.Fatal(err)
@@ -113,7 +111,6 @@ func TestRecordCheckFailures(t *testing.T) {
 	})
 	t.Run("archive that is not an https URL", func(t *testing.T) { // PIN-003.06
 		path := "spec-archive/oscal-bindings-specs-0.12.0+oscal.1.2.3.tar.gz"
-		// The Go source names the same path, so only the https:// condition can fail.
 		err := checkRecord(writeRecord(t, good, path), good, path)
 		if err == nil || !strings.Contains(err.Error(), path) {
 			t.Fatalf("err = %v, want a failure that names the value of pin.archive", err)
