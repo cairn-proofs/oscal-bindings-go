@@ -1,6 +1,10 @@
 package constraint
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/query"
+)
 
 // The documents of the tests of the groups hold a list a of objects. The entries use the context $['a'][*].
 const (
@@ -201,9 +205,33 @@ func TestIndexAndHasKey(t *testing.T) {
 	})
 	t.Run("an index with a part in another document (CNS-015.02)", func(t *testing.T) {
 		partial := build(t,
-			keyedEntry("index", "idx", "ids", true, "$['cat']", "$[0]['ps'][*]", "$[0]['id']"),
+			withRemote(keyedEntry("index", "idx", "ids", true, "$['cat']", "$[0]['ps'][*]", "$[0]['id']")),
 			keyedEntry("index-has-key", "ref", "ids", false, "$['refs'][*]", "$[0]", "$[0]['ids'][*]"))
 		want(t, partial, `{"cat":{"ps":[]},"refs":[{"ids":["b"]}]}`)
+	})
+	t.Run("a remote key completes the index", func(t *testing.T) {
+		entries := build(t,
+			keyedEntry("index", "idx", "ids", false, "$['cat']", "$[0]['ps'][*]", "$[0]['id']"),
+			keyedEntry("index-has-key", "ref", "ids", false, "$['refs'][*]", "$[0]", "$[0]['ids'][*]"))
+		keyRun := newRun([]Entry{entries[0]}, nil, big.Work)
+		keys := keyRun.keysOf(&entries[0], query.Ref{Value: tree(t, `{"id":"a"}`)})
+		if len(keys) != 1 {
+			t.Fatalf("keysOf gives %q, want one key", keys)
+		}
+		entries[0].RemoteKeys = map[string]struct{}{keys[0]: {}}
+		want(t, entries, `{"cat":{"ps":[]},"refs":[{"ids":["a"]}]}`)
+	})
+	t.Run("a local node with the same key as a remote key gives no failure", func(t *testing.T) {
+		entries := build(t,
+			keyedEntry("index", "idx", "ids", false, "$['cat']", "$[0]['ps'][*]", "$[0]['id']"),
+			keyedEntry("index-has-key", "ref", "ids", false, "$['refs'][*]", "$[0]", "$[0]['ids'][*]"))
+		keyRun := newRun([]Entry{entries[0]}, nil, big.Work)
+		keys := keyRun.keysOf(&entries[0], query.Ref{Value: tree(t, `{"id":"a"}`)})
+		if len(keys) != 1 {
+			t.Fatalf("keysOf gives %q, want one key", keys)
+		}
+		entries[0].RemoteKeys = map[string]struct{}{keys[0]: {}}
+		want(t, entries, `{"cat":{"ps":[{"id":"a"}]},"refs":[{"ids":["a"]}]}`)
 	})
 	t.Run("an index-has-key entry with two keys", func(t *testing.T) {
 		both := build(t, index,

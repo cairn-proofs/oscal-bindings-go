@@ -18,12 +18,13 @@ type Failure struct {
 // Limits are the limits of one call of Check.
 type Limits struct {
 	Work     int64 // units of work [CEV-007]
-	Failures int   // failures to return [CEV-008]
+	Failures int   // failures to return [CEV-008]; a negative value is no limit
 }
 
 // Result is the result of Check.
 type Result struct {
-	// Failures holds at most Limits.Failures failures, in the order of [CEV-004].
+	// Failures holds at most Limits.Failures failures, or all failures when Limits.Failures is negative, in the order
+	// of [CEV-004].
 	Failures []Failure
 	// Incomplete is true when there were more failures than Limits.Failures.
 	Incomplete bool

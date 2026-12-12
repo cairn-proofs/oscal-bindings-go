@@ -153,6 +153,9 @@ type firstNode struct {
 type index struct {
 	first   map[string]firstNode
 	partial bool
+	// remote holds the keys that resolved target nodes give. A remote key has no node, so it gives no failure and does
+	// not replace a local node as the first node of the key [CNS-029].
+	remote map[string]struct{}
 }
 
 // indexes is the group of the kinds index and index-has-key [CNS-014] [CNS-015]. It builds one index for each name from
@@ -168,11 +171,16 @@ func (r *run) indexes() {
 		}
 		idx := byName[e.IndexName]
 		if idx == nil {
-			idx = &index{first: map[string]firstNode{}}
+			idx = &index{first: map[string]firstNode{}, remote: map[string]struct{}{}}
 			byName[e.IndexName] = idx
 			seen[e.IndexName] = &keySet{}
 		}
 		idx.partial = idx.partial || e.Partial
+		// A remote key is data of the entry. The index keeps it for each index name, but only CheckRemote fills this
+		// field [CNS-027].
+		for key := range e.RemoteKeys {
+			idx.remote[key] = struct{}{}
+		}
 		for _, ctx := range r.contextNodes(e) {
 			for _, n := range r.targetNodes(e, ctx) {
 				if !seen[e.IndexName].add(n.Key) {
@@ -206,7 +214,9 @@ func (r *run) indexes() {
 					if idx == nil {
 						r.fail(i, n.Key, key)
 					} else if _, ok := idx.first[key]; !ok {
-						r.fail(i, n.Key, key)
+						if _, remote := idx.remote[key]; !remote {
+							r.fail(i, n.Key, key)
+						}
 					}
 				}
 			}

@@ -9,9 +9,9 @@ import (
 	refops "github.com/cairn-proofs/oscal-bindings-go/internal/reference"
 )
 
-// Resolver reads the bytes of a target URI for [ResolveImport] and [ResolveDocumentLink]. The uri argument is an
-// absolute URI with no fragment. The result is the bytes, the retrieval URI that the resolver read them from, and an
-// error. The retrieval URI must be an absolute URI.
+// Resolver reads the bytes of a target URI for [ResolveImport], [ResolveDocumentLink], [ResolveProfile] and
+// [CheckRemoteConstraints]. The uri argument is an absolute URI with no fragment. The result is the bytes, the
+// retrieval URI that the resolver read them from, and an error. The retrieval URI must be an absolute URI.
 //
 // A caller can return [ErrNotFound], [ErrRead], or an error that wraps one of them with %w. An operation reports the
 // category of that error. It reports each other error as [ErrRead]. The error that the operation returns wraps the

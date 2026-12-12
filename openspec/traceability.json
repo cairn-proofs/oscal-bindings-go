@@ -444,6 +444,34 @@
       ]
     },
     {
+      "name": "CheckRemoteConstraints",
+      "requirements": [
+        "CNS-012",
+        "CNS-014",
+        "CNS-015",
+        "CNS-026",
+        "CNS-027",
+        "CNS-028",
+        "CNS-029",
+        "CNS-030",
+        "REF-001",
+        "REF-002",
+        "REF-003",
+        "REF-005",
+        "REF-006",
+        "REF-007",
+        "REF-008",
+        "REF-009",
+        "REF-010",
+        "REF-014",
+        "REF-015",
+        "REF-016",
+        "ERR-001",
+        "ERR-014",
+        "ERR-015"
+      ]
+    },
+    {
       "name": "ResolveLink",
       "requirements": [
         "REF-005",
@@ -531,10 +559,10 @@
     "CNS-024": "implemented",
     "CNS-025": "implemented",
     "CNS-026": "implemented",
-    "CNS-027": "not-implemented",
-    "CNS-028": "not-implemented",
-    "CNS-029": "not-implemented",
-    "CNS-030": "not-implemented",
+    "CNS-027": "implemented",
+    "CNS-028": "implemented",
+    "CNS-029": "implemented",
+    "CNS-030": "implemented",
     "ELV-001": "implemented",
     "ELV-002": "implemented",
     "ELV-003": "implemented",
@@ -692,5 +720,5 @@
     "YML-009": "not-implemented",
     "YML-010": "not-implemented"
   },
-  "badge": "0.11.0+oscal.1.2.3 | 86% implemented"
+  "badge": "0.11.0+oscal.1.2.3 | 88% implemented"
 }

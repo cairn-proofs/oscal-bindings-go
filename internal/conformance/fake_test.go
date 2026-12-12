@@ -12,21 +12,22 @@ import (
 
 // fakeAdapter calls the function of a method. A method with no function returns ErrNotImplemented.
 type fakeAdapter struct {
-	roundTrip           func(in Input, documentType string) ([]byte, bool, error)
-	parse               func(in Input) (bool, error)
-	parseTyped          func(text, documentType string) error
-	parseFile           func(path string) error
-	assessmentPeriod    func(text string) (*string, *string, error)
-	validateElement     func(text, elementType string) (bool, []oscalerr.Failure, string, error)
-	elementTypes        func() ([]string, error)
-	buildResource       func(args json.RawMessage) ([]byte, error)
-	buildHash           func(args json.RawMessage) ([]byte, error)
-	buildRlink          func(args json.RawMessage) ([]byte, error)
-	facade              func(in Input) (FacadeResult, error)
-	resolveImport       func(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error)
-	resolveDocumentLink func(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error)
-	resolveProfile      func(text string, baseURI *string, resolve Resolve, timestamp string) ([]byte, error)
-	resolveLink         func(text, reference string) ([]byte, error)
+	roundTrip              func(in Input, documentType string) ([]byte, bool, error)
+	parse                  func(in Input) (bool, error)
+	parseTyped             func(text, documentType string) error
+	parseFile              func(path string) error
+	assessmentPeriod       func(text string) (*string, *string, error)
+	validateElement        func(text, elementType string) (bool, []oscalerr.Failure, string, error)
+	elementTypes           func() ([]string, error)
+	buildResource          func(args json.RawMessage) ([]byte, error)
+	buildHash              func(args json.RawMessage) ([]byte, error)
+	buildRlink             func(args json.RawMessage) ([]byte, error)
+	facade                 func(in Input) (FacadeResult, error)
+	resolveImport          func(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error)
+	resolveDocumentLink    func(text, reference string, baseURI *string, resolve Resolve) ([]byte, *string, error)
+	resolveProfile         func(text string, baseURI *string, resolve Resolve, timestamp string) ([]byte, error)
+	resolveLink            func(text, reference string) ([]byte, error)
+	checkRemoteConstraints func(text string, baseURI *string, resolve Resolve, strict bool) ([]oscalerr.Failure, error)
 }
 
 func (f fakeAdapter) RoundTrip(in Input, documentType string) ([]byte, bool, error) {
@@ -132,6 +133,13 @@ func (f fakeAdapter) ResolveLink(text, reference string) ([]byte, error) {
 		return nil, ErrNotImplemented
 	}
 	return f.resolveLink(text, reference)
+}
+
+func (f fakeAdapter) CheckRemoteConstraints(text string, baseURI *string, resolve Resolve, strict bool) ([]oscalerr.Failure, error) {
+	if f.checkRemoteConstraints == nil {
+		return nil, ErrNotImplemented
+	}
+	return f.checkRemoteConstraints(text, baseURI, resolve, strict)
 }
 
 // The files of the small corpus of the tests.

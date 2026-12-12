@@ -29,6 +29,8 @@ type Case struct {
 	Arguments json.RawMessage
 	// Reference is the location of the import reference, document link, or link of a resolve case.
 	Reference string
+	// Strict is true when a check-remote-constraints case sets strict.
+	Strict bool
 	// BaseURI is the base URI of the input document. Nil is no base URI.
 	BaseURI *string
 	// Timestamp is the timestamp of a resolve-profile case.
@@ -99,6 +101,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		YAML                bool                     `json:"yaml"`
 		Arguments           json.RawMessage          `json:"arguments"`
 		Reference           string                   `json:"reference"`
+		Strict              bool                     `json:"strict"`
 		BaseURI             *string                  `json:"base-uri"`
 		Timestamp           string                   `json:"timestamp"`
 		Resolver            map[string]ResolverEntry `json:"resolver"`
@@ -132,6 +135,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		YAML:                raw.YAML,
 		Arguments:           raw.Arguments,
 		Reference:           raw.Reference,
+		Strict:              raw.Strict,
 		BaseURI:             raw.BaseURI,
 		Timestamp:           raw.Timestamp,
 		Resolver:            raw.Resolver,

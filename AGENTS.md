@@ -107,9 +107,13 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    The facade operations are `Facade`, `DocumentBody`, `NewFacade`, `ParseFacade`, `ParseFacadeString` and
    `ParseFacadeFile`, and the method `AssessmentPeriod`, in `oscal/v1/facade.go`. The builder operations are
    `NewHash`, `NewRlink` and `NewResource`, with their option types and the `With*` options, in
-   `oscal/v1/backmatter.go`. The resolve operations are `Resolver`, `ResolveImport`, `ResolveDocumentLink` and
-   `ResolveLink`, in `oscal/v1/resolve.go`. They read a target only through the caller's resolver. The profile
-   operation is `ResolveProfile`, in `oscal/v1/profile.go`. It resolves a profile and its imports to a catalog.
+   `oscal/v1/backmatter.go`. The resolve operations are `Resolver`, `ResolveImport`,
+   `ResolveDocumentLink` and `ResolveLink`, in `oscal/v1/resolve.go`. They read a target only
+   through the caller's resolver. The remote constraint operation is `CheckRemoteConstraints`,
+   in `oscal/v1/remote.go`. It checks the document against the schema, resolves each selected
+   document link through the caller's resolver, and returns the failures of the remote index
+   entries. The profile operation is `ResolveProfile`, in `oscal/v1/profile.go`. It resolves a
+   profile and its imports to a catalog.
 2. `internal/oscalerr` holds the error model. `oscal/v1/errors.go` exports it again as aliases, because an internal
    package cannot import `oscal/v1`.
 3. `internal/jsontree` is the JSON reader. It keeps the member order and the number text, and has the `json-depth`
@@ -135,13 +139,16 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 11. `internal/nistcatalog` gives the bytes of the NIST SP 800-53 rev5 catalog, pinned by commit and sha256 and kept in
     the user cache directory, and prefixes of it for the benchmarks that check linear time. The tests of selection and
     the benchmarks read it and the JSON documents of the corpus.
-12. `internal/constraint` evaluates the constraint manifest on a tree that passed the schema check. It
-    holds a byte copy of `constraints.json` of the archive, reads the entries, and gives the failures
-    in the order of their locations. `checkDocument` in `oscal/v1/codec.go` calls it after the
-    schema check. It has no reference to `oscal/v1`. It uses the document context queries for a document, and
-    the element context queries of a type for an element (`ElementEntries`, `CheckElement` and `CheckList`). The
-    limits `constraint-work` and `constraint-failures` are in `docs/limits.md`. The specs are in
-    `openspec/specs/constraint-evaluation` (prefix `CEV`).
+12. `internal/constraint` evaluates the constraint manifest on a tree that passed the schema
+    check. It holds a byte copy of `constraints.json` of the archive, reads the entries, and
+    gives the failures in the order of their locations. `checkDocument` in `oscal/v1/codec.go`
+    calls it after the schema check. It has no reference to `oscal/v1`. It uses the document
+    context queries for a document, and the element context queries of a type for an element
+    (`ElementEntries`, `CheckElement` and `CheckList`). The file `remote.go` holds `ResolveLink`,
+    `CheckRemote` and `checkRemote` for the constraints that read another document. It receives
+    the resolution of a document link as a function, so it has no reference to
+    `internal/reference`. The limits `constraint-work` and `constraint-failures` are in
+    `docs/limits.md`. The specs are in `openspec/specs/constraint-evaluation` (prefix `CEV`).
 13. `internal/cmd/bench` measures the parse, the validity check and the serialization for time and memory, on the
     corpus documents and on the pinned NIST SP 800-53 rev5 catalog. `docs/performance.md` holds the numbers.
 14. `internal/uuid` makes UUID versions 4 and 5 of RFC 9562. It has no reference to `oscal/v1`. The builders use it
@@ -170,9 +177,9 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    cites a requirement whose status is not `implemented`.
 3. When an adapter method gets a body, the run fails for each listed case that now passes. Remove those ids from
    `oscal/v1/testdata/conformance-expected-failures.txt`.
-4. The methods `Parse`, `ParseTyped`, `ParseFile`, `RoundTrip`, `ResolveImport`, `ResolveDocumentLink` and
-   `ResolveLink` of the adapter call the public API only. Do not add a test export or an import of an internal package
-   to `oscal/v1/conformance_test.go`.
+4. The methods `Parse`, `ParseTyped`, `ParseFile`, `RoundTrip`, `ResolveImport`, `ResolveDocumentLink`,
+   `ResolveLink` and `CheckRemoteConstraints` of the adapter call the public API only. Do not add a test export or an
+   import of an internal package to `oscal/v1/conformance_test.go`.
 5. `encoding/json` conforms to the contract for the document wrappers and for `MarshalJSON`. `json.Unmarshal` into
    a document wrapper runs the parse path. `json.Marshal` of a generated struct type writes OSCAL JSON. No element
    has `UnmarshalJSON`, so do not read an element with `json.Unmarshal`.

@@ -336,6 +336,23 @@ func (adapter) ResolveProfile(text string, baseURI *string, resolve conformance.
 	return oscal.Serialize(catalog)
 }
 
+// CheckRemoteConstraints parses the text and calls the public operation with a resolver that ignores the context.
+// It maps a nil base URI to the empty string and returns the failures of the remote index entries.
+func (adapter) CheckRemoteConstraints(text string, baseURI *string, resolve conformance.Resolve, strict bool) ([]oscalerr.Failure, error) {
+	doc, err := oscal.ParseString(text)
+	if err != nil {
+		return nil, err
+	}
+	base := ""
+	if baseURI != nil {
+		base = *baseURI
+	}
+	resolver := oscal.Resolver(func(_ context.Context, uri string) ([]byte, string, error) {
+		return resolve(uri)
+	})
+	return oscal.CheckRemoteConstraints(context.Background(), doc, base, resolver, strict)
+}
+
 // resolveDocument is the common body of ResolveImport and ResolveDocumentLink. It uses only the public API.
 func resolveDocument(doc oscal.OscalDocument, reference, base string, resolve conformance.Resolve, importReference bool) ([]byte, *string, error) {
 	resolver := oscal.Resolver(func(_ context.Context, uri string) ([]byte, string, error) {

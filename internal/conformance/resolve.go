@@ -185,3 +185,27 @@ func (c *Corpus) resolveLink(cs Case, a Adapter, in Input) error {
 	}
 	return sameCanonical("element", out, cs.ExpectedElement)
 }
+
+// checkRemoteConstraints runs a check-remote-constraints case. It checks the category or the constraint failures,
+// and then the list of requests [design decision 9].
+func (c *Corpus) checkRemoteConstraints(cs Case, a Adapter, in Input) error {
+	var requests []string
+	resolve, err := c.resolverFor(cs, &requests)
+	if err != nil {
+		return err
+	}
+	failures, err := a.CheckRemoteConstraints(in.Text, cs.BaseURI, resolve, cs.Strict)
+	var resultErr error
+	if cs.ExpectedCategory != "" {
+		resultErr = c.expectError(cs, err)
+	} else if resultErr = noError(err); resultErr == nil {
+		resultErr = sameConstraints(cs.ExpectedConstraints, failures)
+	}
+	if resultErr != nil {
+		return resultErr
+	}
+	if cs.ExpectedRequests != nil && !slices.Equal(requests, cs.ExpectedRequests) {
+		return fmt.Errorf("requests = %v, want %v", requests, cs.ExpectedRequests)
+	}
+	return nil
+}

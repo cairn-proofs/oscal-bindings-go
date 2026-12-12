@@ -6,3 +6,7 @@
 
 # API reference
 /_site/
+
+**/.kiro/workflow-output
+.agents/reviews
+.agents/tasks

@@ -1,16 +1,3 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# The binding has no operation to check remote constraints. Each case of check-remote-constraints is listed, except
-# the cases with "yaml": true, which the runner skips. The issue for remote constraints removes these ids.
-check-remote-constraints/satisfied
-check-remote-constraints/unsatisfied
-check-remote-constraints/no-document-link
-check-remote-constraints/local-key-and-remote-key
-check-remote-constraints/leveraged-with-document-link
-check-remote-constraints/not-found
-check-remote-constraints/not-found-strict
-check-remote-constraints/document-type-mismatch-strict
-check-remote-constraints/relative-base-uri
-check-remote-constraints/two-links-one-not-found
-check-remote-constraints/two-links-not-found-strict
