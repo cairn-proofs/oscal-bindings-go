@@ -1,0 +1,308 @@
+name: release
+
+# A release is a manual dispatch on main. The job order is the safety rule:
+# the tag exists only after every check of the commit and of its module zip
+# passes, and the GitHub release exists only after the Go module proxy serves
+# the module with the hashes of the tested zip. See DEVELOPING.md, "Releases".
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Module version with no leading v, for example 0.1.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# A second dispatch waits for the first. Its job "check" then finds the tag of
+# the first run when both runs have the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# No step puts an expression in its script text. Each value goes through env,
+# so the input "version" cannot inject shell code.
+jobs:
+  check:
+    name: check the input
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      go: ${{ steps.go.outputs.version }}
+    steps:
+      - name: Require main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::start the release on main, not $GITHUB_REF"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read the Go version of mise.toml
+        id: go
+        run: echo "version=$(sed -n 's/^go = "\(.*\)"$/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+          cache-dependency-path: .github/release/go.sum
+      - name: Check the version
+        id: tag
+        env:
+          VERSION: ${{ inputs.version }}
+        working-directory: .github/release
+        run: |
+          TAG="v$VERSION"
+          go run . version "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Check that the tag does not exist
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # Exit status 2 of ls-remote means that no tag matches.
+          if out=$(git ls-remote --exit-code --tags origin "refs/tags/$TAG" 2>&1); then
+            echo "::error::the tag $TAG exists"
+            exit 1
+          else
+            status=$?
+          fi
+          if [ "$status" -ne 2 ]; then
+            echo "$out"
+            exit 1
+          fi
+
+  gate:
+    name: gate
+    needs: check
+    uses: ./.github/workflows/build.yml
+
+  zip:
+    name: build the module zip
+    needs: [check, gate]
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.zip.outputs.sha256 }}
+      h1: ${{ steps.zip.outputs.h1 }}
+      gomod_h1: ${{ steps.zip.outputs.gomod_h1 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ needs.check.outputs.go }}
+          cache-dependency-path: .github/release/go.sum
+      - name: Build the module zip
+        id: zip
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        working-directory: .github/release
+        run: |
+          go run . zip \
+            -repo "$GITHUB_WORKSPACE" \
+            -rev "$GITHUB_SHA" \
+            -version "$TAG" \
+            -out "$RUNNER_TEMP/oscal-bindings-go-$TAG.zip" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: module-zip
+          path: ${{ runner.temp }}/oscal-bindings-go-${{ needs.check.outputs.tag }}.zip
+          if-no-files-found: error
+
+  test-zip:
+    name: test the module zip (Go ${{ matrix.go }})
+    needs: [check, zip]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ["1.26", "1.27"]
+    # This job does not check out the repository, so the tests can read only
+    # the files that are in the zip.
+    steps:
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: module-zip
+          path: ${{ runner.temp }}/artifact
+      - name: Check the zip
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+          SHA256: ${{ needs.zip.outputs.sha256 }}
+        working-directory: ${{ runner.temp }}/artifact
+        run: echo "$SHA256  oscal-bindings-go-$TAG.zip" | sha256sum -c -
+      - name: Extract the zip
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: unzip -q "$RUNNER_TEMP/artifact/oscal-bindings-go-$TAG.zip" -d "$RUNNER_TEMP/module"
+      - name: Vet the module
+        working-directory: ${{ runner.temp }}/module/github.com/cairn-proofs/oscal-bindings-go@${{ needs.check.outputs.tag }}
+        run: go vet ./...
+      - name: Test the module
+        working-directory: ${{ runner.temp }}/module/github.com/cairn-proofs/oscal-bindings-go@${{ needs.check.outputs.tag }}
+        run: go test ./...
+
+  # Only this job reads the environment "release", which holds the key of the
+  # GitHub App that the ruleset "release-tag-creation" lets create a tag. The
+  # tag is lightweight and points to GITHUB_SHA, the commit that every earlier
+  # job tested, not to the head of main.
+  tag:
+    name: create the tag
+    needs: [check, zip, test-zip]
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Create the tag
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          # A re-run of this job finds the tag that the first run made. That is
+          # not an error when the tag is on the tested commit.
+          if sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha 2>"$RUNNER_TEMP/gh.err"); then
+            if [ "$sha" = "$GITHUB_SHA" ]; then
+              echo "::notice::the tag $TAG exists on the tested commit"
+              exit 0
+            fi
+            echo "::error::the tag $TAG points to $sha, not to $GITHUB_SHA"
+            exit 1
+          fi
+          if ! grep -q 'HTTP 404' "$RUNNER_TEMP/gh.err"; then
+            cat "$RUNNER_TEMP/gh.err"
+            exit 1
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+
+  # GOPROXY has no "direct", so Go never reads the Git repository. The proxy
+  # must serve the module that this run built.
+  proxy:
+    name: check the module on the proxy
+    needs: [check, zip, tag]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ needs.check.outputs.go }}
+          cache: false
+      - name: Download the module from the proxy
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+          EXPECT_H1: ${{ needs.zip.outputs.h1 }}
+          EXPECT_GOMOD_H1: ${{ needs.zip.outputs.gomod_h1 }}
+          MODULE: github.com/cairn-proofs/oscal-bindings-go
+          GOPROXY: https://proxy.golang.org
+          GOSUMDB: sum.golang.org
+          GOFLAGS: -modcacherw
+          GOMODCACHE: ${{ runner.temp }}/modcache
+          GOPRIVATE: ""
+          GONOPROXY: ""
+          GONOSUMDB: ""
+        working-directory: ${{ runner.temp }}
+        run: |
+          # The proxy can answer "not found" for some minutes after the tag
+          # exists. Try every 30 seconds, at most 20 times (10 minutes).
+          ok=false
+          for attempt in $(seq 1 20); do
+            if json=$(go mod download -json "$MODULE@$TAG"); then
+              ok=true
+              break
+            fi
+            if [ "$attempt" -lt 20 ]; then
+              sleep 30
+            fi
+          done
+          if [ "$ok" != true ]; then
+            echo "::error::the proxy did not serve $TAG: $(jq -r .Error <<<"$json")"
+            exit 1
+          fi
+          sum=$(jq -r .Sum <<<"$json")
+          gomod_sum=$(jq -r .GoModSum <<<"$json")
+          status=0
+          if [ "$sum" != "$EXPECT_H1" ]; then
+            echo "::error title=Proxy hash mismatch::module $MODULE@$TAG: CI built $EXPECT_H1, the proxy serves $sum. See \"Retract a release\" in DEVELOPING.md."
+            status=1
+          fi
+          if [ "$gomod_sum" != "$EXPECT_GOMOD_H1" ]; then
+            echo "::error title=Proxy hash mismatch::go.mod of $MODULE@$TAG: CI built $EXPECT_GOMOD_H1, the proxy serves $gomod_sum. See \"Retract a release\" in DEVELOPING.md."
+            status=1
+          fi
+          exit "$status"
+
+  # The built-in token creates the release but never the tag: --verify-tag
+  # makes gh fail when the tag does not exist.
+  publish:
+    name: publish the GitHub release
+    needs: [check, zip, proxy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: module-zip
+          path: ${{ runner.temp }}/release
+      - name: Check the zip
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+          SHA256: ${{ needs.zip.outputs.sha256 }}
+        working-directory: ${{ runner.temp }}/release
+        run: echo "$SHA256  oscal-bindings-go-$TAG.zip" | sha256sum -c -
+      - name: Write SHA256SUMS
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        working-directory: ${{ runner.temp }}/release
+        run: sha256sum "oscal-bindings-go-$TAG.zip" > SHA256SUMS
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ runner.temp }}/release/oscal-bindings-go-${{ needs.check.outputs.tag }}.zip
+      - name: Write the release notes
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+          H1: ${{ needs.zip.outputs.h1 }}
+          GOMOD_H1: ${{ needs.zip.outputs.gomod_h1 }}
+          MODULE: github.com/cairn-proofs/oscal-bindings-go
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          fence='```'
+          {
+            echo "Module: $MODULE"
+            echo "Version: $TAG"
+            echo "Commit: $GITHUB_SHA"
+            echo
+            echo "The two go.sum lines of this version:"
+            echo
+            echo "${fence}text"
+            echo "$MODULE $TAG $H1"
+            echo "$MODULE $TAG/go.mod $GOMOD_H1"
+            echo "$fence"
+            echo
+            echo "To check this release, see [Check a release](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/README.md#check-a-release)."
+          } > notes.md
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes-file notes.md)
+          # A tag with a pre-release part has a "-" after the core version.
+          case "$TAG" in
+            *-*) args+=(--prerelease) ;;
+          esac
+          gh release create "$TAG" "${args[@]}" "oscal-bindings-go-$TAG.zip" SHA256SUMS

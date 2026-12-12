@@ -109,6 +109,78 @@ The first run of a command that needs the archive needs network access to GitHub
 
     The output is in `_site/`, and `.gitignore` excludes it. The value of `DOC2GO_VERSION` is the
     value in `.github/workflows/docs.yml`. Keep the two values equal.
+11. `go vet ./...` and `go test ./...` in `.github/release` check the release tool. That directory is a
+    nested module, so the commands in the root do not reach it. The job `release tool` of
+    `.github/workflows/build.yml` runs them.
 
 Commit `oscal/v1/models_gen.go` together with each change to the pin or the generator.
 Two Go releases can format code in different ways. Run the generator with the Go release of `mise.toml`.
+
+## Releases
+
+The workflow `.github/workflows/release.yml` makes a release. In Go, the tag is the release: after a
+user fetches a tag through `proxy.golang.org`, the proxy keeps the module for good. So the workflow
+creates the tag only after all checks pass. The release tool, which builds the module zip and checks
+the version, is the nested module `.github/release/`.
+
+### Settings
+
+The maintainer applies these settings before the first release. They are not in a file.
+
+1. A GitHub App `oscal-bindings-go-release`, owned by the organization `cairn-proofs`. Repository
+   permissions: Contents read and write. Metadata read is automatic. No other permission, and no
+   webhook. Install it on this repository only.
+2. The environment `release`. Deployment branches: the selected branch `main` only. The variable
+   `RELEASE_APP_ID` holds the App ID. The secret `RELEASE_APP_PRIVATE_KEY` holds a private key of
+   the App. Only a job of a run on `main` can read the two values.
+3. Two rulesets. A bypass actor of a ruleset bypasses each rule of that ruleset, so the App cannot
+   be a bypass actor of the ruleset that forbids deletion.
+   1. `release-tags`, target `refs/tags/v*`: the rules "Restrict updates" and "Restrict deletions".
+      No bypass actor.
+   2. `release-tag-creation`, target `refs/tags/v*`: the rule "Restrict creations". The only bypass
+      actor is the App `oscal-bindings-go-release`, in the mode "Always".
+4. Check the settings with `gh api repos/cairn-proofs/oscal-bindings-go/rulesets` and the page of
+   each ruleset. Do not push a test tag: a tag that the rulesets do not block stays for good.
+
+### Make a release
+
+Run the workflow on `main` with the version and no leading `v`:
+
+```sh
+gh workflow run release.yml --ref main -f version=0.1.0
+```
+
+The jobs run in this order. Each job needs the jobs before it that its `needs` names.
+
+1. `check the input`: the run is on `main`, the version is a semantic version, and the tag does not
+   exist.
+2. `gate`: the jobs of `build.yml` on the commit of the dispatch: vet and test on Go 1.26 and Go
+   1.27, the generated code check, and the release tool.
+3. `build the module zip`: the zip of the Git tree of the commit, with its hashes.
+4. `test the module zip`: vet and test of the extracted zip on Go 1.26 and Go 1.27, with no other
+   file of the repository.
+5. `create the tag`: the GitHub App creates the tag `v` plus the version on the tested commit.
+6. `check the module on the proxy`: `proxy.golang.org` serves the module with the hashes of the
+   tested zip. The job tries for 10 minutes.
+7. `publish the GitHub release`: the zip, `SHA256SUMS`, the attestation of the zip and the `go.sum`
+   lines in the release notes.
+
+The module version stays below `v1.0.0` until the maintainer decides to release `v1.0.0`. The
+workflow has no check on the version number beyond the rules of a Go module version.
+
+### Recovery
+
+Use "Re-run failed jobs" only. "Re-run all jobs" fails in the job `check the input`, because the
+tag exists. The job `create the tag` passes on a re-run when the tag is on the tested commit.
+
+When `publish the GitHub release` fails after `gh release create` made a draft, delete the draft,
+then re-run the job.
+
+### Retract a release
+
+Do not try to delete the tag: the ruleset forbids it, and the proxy keeps the module anyway. Add
+`retract vX.Y.Z // <reason>` to `go.mod` in a pull request, merge it, and release the next patch
+version. The retraction takes effect for users when that version is on the proxy.
+`go list -m -retracted -versions github.com/cairn-proofs/oscal-bindings-go` shows it. A hash
+mismatch in the job `check the module on the proxy` needs this step. Update `golang.org/x/mod` in
+`.github/release/` before the next release.

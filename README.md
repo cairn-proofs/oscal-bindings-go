@@ -202,6 +202,34 @@ The [tracking issue](https://github.com/cairn-proofs/oscal-bindings-go/issues/1)
 
 The import path ends in `v1`, the OSCAL major version. Types for a later OSCAL major version get a new path in the same module.
 
+## Versions
+
+The module version stays below `v1.0.0` until the maintainer decides to release `v1.0.0`. Before `v1.0.0`, a minor version can change the API.
+
+The `v1` in the import path `github.com/cairn-proofs/oscal-bindings-go/oscal/v1` is the OSCAL major version. It is not the module version. The module path has no `/v1` suffix, and a `v1.x.y` module release keeps this import path.
+
+## Check a release
+
+A release is made by the workflow [`release.yml`](.github/workflows/release.yml). The workflow creates the tag only after it ran the tests of the commit and the tests of the module zip. It publishes the GitHub release only after `proxy.golang.org` served the module with the hashes of that zip.
+
+The commands below check the release `v0.1.0`. Replace the version for another release. They need `go`, `gh` and a shell with process substitution, such as `bash` or `zsh`. Run `go get` in a Go module, so that its `go.sum` holds the two lines of the version.
+
+```sh
+go get github.com/cairn-proofs/oscal-bindings-go/oscal/v1@v0.1.0
+M=github.com/cairn-proofs/oscal-bindings-go
+diff <(grep -F "$M v0.1.0" go.sum | sort) \
+     <(gh release view v0.1.0 --repo cairn-proofs/oscal-bindings-go --json body --jq .body \
+       | grep -F "$M v0.1.0" | sort)
+gh release download v0.1.0 --repo cairn-proofs/oscal-bindings-go
+sha256sum -c SHA256SUMS
+gh attestation verify oscal-bindings-go-v0.1.0.zip --repo cairn-proofs/oscal-bindings-go \
+  --signer-workflow cairn-proofs/oscal-bindings-go/.github/workflows/release.yml
+```
+
+1. `go get` checks the two `go.sum` lines of the version against `sum.golang.org`. The `diff` exits with status 0 only when these two lines are equal to the two lines in the release notes.
+2. `SHA256SUMS` covers the zip of the release page. It does not cover the download of `go get`, because the proxy builds its own zip. The `h1:` lines are the check that a `go get` download can repeat.
+3. `gh attestation verify` checks that the release workflow of this repository made the zip.
+
 ## Documentation
 
 - [API reference](https://cairn-proofs.github.io/oscal-bindings-go/): the godoc of oscal/v1 on
