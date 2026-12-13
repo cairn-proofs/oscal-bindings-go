@@ -37,6 +37,10 @@ type Case struct {
 	Timestamp string
 	// Resolver maps a target URI to the input or the error that the resolver gives for it.
 	Resolver map[string]ResolverEntry
+	// Requirements are the identifiers that the case cites, in the order of cases.json. Each one is a scenario
+	// identifier such as PRS-001.01, or a requirement identifier such as PRS-013. It is nil when the case has no
+	// requirements field.
+	Requirements []string
 
 	// Expected is the path of the expected canonical form, relative to the corpus directory.
 	Expected         string
@@ -89,6 +93,12 @@ type Period struct {
 	End   *string `json:"end"`
 }
 
+// Skipped reports whether this binding skips the case [CFR-001]. A binding that has no YAML operations skips each case
+// whose operation starts with "yaml-" and each case that has "yaml": true. A skipped case is not a passing case.
+func (c Case) Skipped() bool {
+	return strings.HasPrefix(c.Operation, "yaml-") || c.YAML
+}
+
 // UnmarshalJSON reads a case, and records the names of its expected fields.
 func (c *Case) UnmarshalJSON(data []byte) error {
 	var raw struct {
@@ -105,6 +115,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		BaseURI             *string                  `json:"base-uri"`
 		Timestamp           string                   `json:"timestamp"`
 		Resolver            map[string]ResolverEntry `json:"resolver"`
+		Requirements        []string                 `json:"requirements"`
 		Expected            string                   `json:"expected"`
 		ExpectedCategory    string                   `json:"expected-category"`
 		ExpectedBaseURI     *string                  `json:"expected-base-uri"`
@@ -139,6 +150,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		BaseURI:             raw.BaseURI,
 		Timestamp:           raw.Timestamp,
 		Resolver:            raw.Resolver,
+		Requirements:        raw.Requirements,
 		Expected:            raw.Expected,
 		ExpectedCategory:    raw.ExpectedCategory,
 		ExpectedBaseURI:     raw.ExpectedBaseURI,
@@ -207,16 +219,9 @@ func LoadCorpus(archive fs.FS, dir string) (*Corpus, error) {
 		return nil, fmt.Errorf("conformance: write the corpus to %s: %w", dir, err)
 	}
 
-	index, err := os.ReadFile(filepath.Join(dir, "cases.json"))
+	file, err := readIndex(archive)
 	if err != nil {
-		return nil, fmt.Errorf("conformance: read cases.json: %w", err)
-	}
-	var file struct {
-		Categories []string `json:"categories"`
-		Cases      []Case   `json:"cases"`
-	}
-	if err := json.Unmarshal(index, &file); err != nil {
-		return nil, fmt.Errorf("conformance: read cases.json: %w", err)
+		return nil, err
 	}
 
 	pattern, err := uuidPattern(archive)
@@ -224,6 +229,37 @@ func LoadCorpus(archive fs.FS, dir string) (*Corpus, error) {
 		return nil, err
 	}
 	return &Corpus{Dir: dir, Categories: file.Categories, Cases: file.Cases, UUIDPattern: pattern}, nil
+}
+
+// ReadCases returns the cases of cases.json of the corpus of the pinned release in archive, in order. It reads the
+// archive only and writes no file. The root of archive is the top-level directory of the spec artifact, as specartifact
+// gives it.
+func ReadCases(archive fs.FS) ([]Case, error) {
+	file, err := readIndex(archive)
+	if err != nil {
+		return nil, err
+	}
+	return file.Cases, nil
+}
+
+// casesFile is the content of cases.json that the runner uses.
+type casesFile struct {
+	Categories []string `json:"categories"`
+	Cases      []Case   `json:"cases"`
+}
+
+// readIndex reads and decodes cases.json of the corpus of the pinned release in archive.
+func readIndex(archive fs.FS) (casesFile, error) {
+	name := path.Join("corpus", specpin.Release(), "cases.json")
+	data, err := fs.ReadFile(archive, name)
+	if err != nil {
+		return casesFile{}, fmt.Errorf("conformance: read %s: %w", name, err)
+	}
+	var file casesFile
+	if err := json.Unmarshal(data, &file); err != nil {
+		return casesFile{}, fmt.Errorf("conformance: read %s: %w", name, err)
+	}
+	return file, nil
 }
 
 // uuidPattern reads the pattern of UUIDDatatype from the JSON Schema of the archive.

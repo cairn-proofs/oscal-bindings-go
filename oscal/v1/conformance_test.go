@@ -423,6 +423,11 @@ const failedCasesHint = `First repair each failed case, or list it in ` + expect
 // failures decides the result of the run [CFR-002]. When the run has the result of each case, the test compares the
 // member corpus of the traceability record with the run [CFR-003]. A -run pattern that selects only some cases skips
 // the comparison, and the flag -corpus-results then fails the test, so that no partial file comes out.
+//
+// The record of expected failures is a file of this binding. A case that the binding fixes fails the run until the
+// binding removes the id from the file, and no file of the contract store changes.
+//
+//spec:proves VER-007.01
 func TestConformance(t *testing.T) {
 	source, err := specartifact.Pinned()
 	if err != nil {

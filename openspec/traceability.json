@@ -120,6 +120,7 @@
       "name": "Parse",
       "requirements": [
         "PRS-001",
+        "PRS-010",
         "PRS-020",
         "PRS-021",
         "PRS-022",
@@ -131,6 +132,7 @@
       "name": "ParseString",
       "requirements": [
         "PRS-001",
+        "PRS-010",
         "PRS-020",
         "PRS-021",
         "PRS-022",
@@ -142,6 +144,7 @@
       "name": "ParseFile",
       "requirements": [
         "PRS-002",
+        "PRS-010",
         "ERR-006",
         "ERR-012"
       ]
@@ -156,6 +159,7 @@
       "name": "ParseAssessmentPlan",
       "requirements": [
         "PRS-003",
+        "PRS-010",
         "ERR-005"
       ]
     },
@@ -163,6 +167,7 @@
       "name": "ParseAssessmentResults",
       "requirements": [
         "PRS-003",
+        "PRS-010",
         "ERR-005"
       ]
     },
@@ -170,6 +175,7 @@
       "name": "ParseCatalog",
       "requirements": [
         "PRS-003",
+        "PRS-010",
         "ERR-005"
       ]
     },
@@ -177,6 +183,7 @@
       "name": "ParseComponentDefinition",
       "requirements": [
         "PRS-003",
+        "PRS-010",
         "ERR-005"
       ]
     },
@@ -184,6 +191,7 @@
       "name": "ParseMappingCollection",
       "requirements": [
         "PRS-003",
+        "PRS-010",
         "ERR-005"
       ]
     },
@@ -191,6 +199,7 @@
       "name": "ParsePlanOfActionAndMilestones",
       "requirements": [
         "PRS-003",
+        "PRS-010",
         "ERR-005"
       ]
     },
@@ -198,6 +207,7 @@
       "name": "ParseProfile",
       "requirements": [
         "PRS-003",
+        "PRS-010",
         "ERR-005"
       ]
     },
@@ -205,6 +215,7 @@
       "name": "ParseSystemSecurityPlan",
       "requirements": [
         "PRS-003",
+        "PRS-010",
         "ERR-005"
       ]
     },
@@ -247,6 +258,7 @@
         "ELV-004",
         "ELV-005",
         "ELV-006",
+        "CNS-006",
         "CNS-007",
         "CNS-018",
         "CNS-023",
@@ -284,19 +296,22 @@
     {
       "name": "ParseFacade",
       "requirements": [
-        "FAC-003"
+        "FAC-003",
+        "PRS-010"
       ]
     },
     {
       "name": "ParseFacadeString",
       "requirements": [
-        "FAC-003"
+        "FAC-003",
+        "PRS-010"
       ]
     },
     {
       "name": "ParseFacadeFile",
       "requirements": [
-        "FAC-003"
+        "FAC-003",
+        "PRS-010"
       ]
     },
     {
@@ -652,7 +667,7 @@
     "PRS-002": "implemented",
     "PRS-003": "implemented",
     "PRS-004": "implemented",
-    "PRS-005": "not-implemented",
+    "PRS-005": "implemented",
     "PRS-006": "implemented",
     "PRS-007": "implemented",
     "PRS-008": "implemented",
@@ -671,7 +686,7 @@
     "PRS-021": "implemented",
     "PRS-022": "implemented",
     "PRS-023": "implemented",
-    "PRS-024": "not-implemented",
+    "PRS-024": "implemented",
     "REF-001": "implemented",
     "REF-002": "implemented",
     "REF-003": "implemented",
@@ -726,5 +741,5 @@
     "failed": [],
     "expected": []
   },
-  "badge": "0.12.0+oscal.1.2.3 | 89% implemented | 100% pass"
+  "badge": "0.12.0+oscal.1.2.3 | 90% implemented | 100% pass"
 }

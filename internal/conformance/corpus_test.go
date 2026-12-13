@@ -3,6 +3,7 @@ package conformance
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
@@ -106,5 +107,70 @@ func TestCanonicalOfTheExpectedFiles(t *testing.T) {
 	}
 	if checked == 0 {
 		t.Error("no expected file checked")
+	}
+}
+
+// A case keeps the identifiers of its requirements field in order.
+func TestCaseRequirements(t *testing.T) {
+	corpus := loadPinnedCorpus(t)
+	var found bool
+	for _, c := range corpus.Cases {
+		if c.ID != "round-trip/catalog" {
+			continue
+		}
+		found = true
+		if !slices.Contains(c.Requirements, "PRS-001.01") {
+			t.Errorf("Requirements of %s = %v, want PRS-001.01 in it", c.ID, c.Requirements)
+		}
+	}
+	if !found {
+		t.Error("the pinned corpus has no case round-trip/catalog")
+	}
+	if mustCase(t, `{"id":"x","operation":"parse"}`).Requirements != nil {
+		t.Error("an absent requirements field reads as non-nil")
+	}
+}
+
+// A case is skipped when its operation starts with "yaml-" or when it has "yaml": true.
+func TestCaseSkipped(t *testing.T) {
+	tests := []struct {
+		name string
+		json string
+		want bool
+	}{
+		{"yaml operation", `{"id":"x","operation":"yaml-parse"}`, true},
+		{"yaml flag", `{"id":"x","operation":"parse","yaml":true}`, true},
+		{"other operation", `{"id":"x","operation":"parse"}`, false},
+		{"yaml false", `{"id":"x","operation":"parse","yaml":false}`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := mustCase(t, tt.json).Skipped(); got != tt.want {
+				t.Errorf("Skipped() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// ReadCases gives the cases of the pinned archive from memory, and LoadCorpus gives the same cases.
+func TestReadCases(t *testing.T) {
+	source, err := specartifact.Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive, err := source.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases, err := ReadCases(archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(cases); got != 546 {
+		t.Errorf("cases = %d, want 546", got)
+	}
+	corpus := loadPinnedCorpus(t)
+	if len(corpus.Cases) != len(cases) || corpus.Cases[0].ID != cases[0].ID {
+		t.Error("LoadCorpus and ReadCases give different cases")
 	}
 }

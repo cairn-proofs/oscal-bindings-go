@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"slices"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/gen"
@@ -220,6 +221,17 @@ func TestIntegerIsAJSONNumber(t *testing.T) { // MGN-006.02
 func TestReleaseIsThePinRelease(t *testing.T) { // MGN-010.01
 	if OSCALRelease != specpin.Release() {
 		t.Errorf("OSCALRelease = %q, want %q", OSCALRelease, specpin.Release())
+	}
+}
+
+// The import path of the package ends in the major version of OSCALRelease, so a refresh to a later 1.x release keeps
+// the namespace.
+//
+//spec:proves VER-001.01
+func TestNamespaceIsTheOSCALMajorVersion(t *testing.T) {
+	major, _, _ := strings.Cut(OSCALRelease, ".")
+	if got := reflect.TypeFor[Catalog]().PkgPath(); !strings.HasSuffix(got, "/oscal/v"+major) {
+		t.Errorf("the package path is %s, want a path that ends in /oscal/v%s", got, major)
 	}
 }
 

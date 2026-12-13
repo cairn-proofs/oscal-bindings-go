@@ -143,6 +143,11 @@ func checkStatuses(rec record) error {
 	return nil
 }
 
+// TestTraceabilityRecord checks the committed record against the JSON Schema and the index of the pinned archive, and
+// against the exported identifiers of the package. The generated types and their accessors have no entry, and the
+// requirement identifiers of the entries resolve in the index.
+//
+//spec:proves SRF-001.03 SRF-004.01
 func TestTraceabilityRecord(t *testing.T) {
 	data, err := os.ReadFile(recordPath)
 	if err != nil {
@@ -166,18 +171,7 @@ func TestTraceabilityRecord(t *testing.T) {
 	}
 
 	// 1. The record conforms to the JSON Schema of the archive ([SRF-007]).
-	schemaDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(readArchive("openspec/traceability.schema.json")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	compiler := jsonschema.NewCompiler()
-	if err := compiler.AddResource("traceability.schema.json", schemaDoc); err != nil {
-		t.Fatal(err)
-	}
-	schema, err := compiler.Compile("traceability.schema.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+	schema := compileRecordSchema(t, readArchive("openspec/traceability.schema.json"))
 	instance, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
@@ -226,6 +220,9 @@ func TestTraceabilityRecord(t *testing.T) {
 	}
 }
 
+// A public operation with no entry in the record is reported, and so is an entry with no operation.
+//
+//spec:proves SRF-003.04
 func TestCompareRecordReportsAnIdentifierWithoutAnEntry(t *testing.T) {
 	var rec record
 	rec.Operations = append(rec.Operations, struct {
@@ -268,5 +265,81 @@ func TestCheckStatusesReportsACitedRequirementThatIsNotImplemented(t *testing.T)
 	err = checkStatuses(rec)
 	if err == nil || !strings.Contains(err.Error(), "PRS-001 has no status") {
 		t.Errorf("checkStatuses = %v, want an error for the missing status of PRS-001", err)
+	}
+}
+
+// recordSchema compiles the JSON Schema of the traceability record in the pinned archive.
+func recordSchema(t *testing.T) *jsonschema.Schema {
+	t.Helper()
+	src, err := specartifact.Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive, err := src.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := fs.ReadFile(archive, "openspec/traceability.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return compileRecordSchema(t, data)
+}
+
+// compileRecordSchema compiles the JSON Schema of the traceability record.
+func compileRecordSchema(t *testing.T, data []byte) *jsonschema.Schema {
+	t.Helper()
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiler := jsonschema.NewCompiler()
+	if err := compiler.AddResource("traceability.schema.json", doc); err != nil {
+		t.Fatal(err)
+	}
+	schema, err := compiler.Compile("traceability.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return schema
+}
+
+// The JSON Schema of the pinned archive rejects a record with no pin, and a record whose pin.archive is a file path.
+// It accepts a record whose pin.archive is an https URL.
+//
+//spec:proves SRF-015.01 SRF-021.01 SRF-021.02
+func TestRecordSchemaChecksThePin(t *testing.T) {
+	schema := recordSchema(t)
+	data, err := os.ReadFile(recordPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(edit func(rec map[string]any)) error {
+		t.Helper()
+		var rec map[string]any
+		if err := json.Unmarshal(data, &rec); err != nil {
+			t.Fatal(err)
+		}
+		edit(rec)
+		text, err := json.Marshal(rec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		instance, err := jsonschema.UnmarshalJSON(bytes.NewReader(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return schema.Validate(instance)
+	}
+	const releaseURL = "https://github.com/cairn-proofs/oscal-bindings-specs/releases/download/v0.11.0%2Boscal.1.2.3/" +
+		"oscal-bindings-specs-0.11.0%2Boscal.1.2.3.tar.gz"
+	if err := check(func(rec map[string]any) { rec["pin"].(map[string]any)["archive"] = releaseURL }); err != nil {
+		t.Errorf("a record with an https URL in pin.archive does not conform: %v", err)
+	}
+	if err := check(func(rec map[string]any) { delete(rec, "pin") }); err == nil {
+		t.Error("a record with no pin conforms to the JSON Schema")
+	}
+	if err := check(func(rec map[string]any) { rec["pin"].(map[string]any)["archive"] = "vendor/specs.tar.gz" }); err == nil {
+		t.Error("a record with a file path in pin.archive conforms to the JSON Schema")
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"slices"
 	"strconv"
 	"testing"
 )
@@ -63,5 +64,45 @@ func TestStructTagWithUnusualKeyIsValid(t *testing.T) { // MGN-008
 	}
 	if _, err := parser.ParseFile(token.NewFileSet(), "generated.go", src, 0); err != nil {
 		t.Fatalf("the generated code is not valid Go: %v\n%s", err, src)
+	}
+}
+
+// The generator writes the body field of a document as a Go string literal that unquotes to the field, and writes a
+// value with a quote and a backslash as an escaped literal.
+//
+//spec:proves GEN-002.01
+func TestBodyFieldIsAnEscapedStringLiteral(t *testing.T) {
+	src, err := Emit(pinnedModel(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), "generated.go", src, 0)
+	if err != nil {
+		t.Fatalf("the generated code is not valid Go: %v", err)
+	}
+	var literals []string
+	ast.Inspect(file, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) != 2 {
+			return true
+		}
+		if fn, ok := call.Fun.(*ast.Ident); !ok || fn.Name != "hasMember" {
+			return true
+		}
+		if lit, ok := call.Args[1].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+			s, err := strconv.Unquote(lit.Value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			literals = append(literals, s)
+		}
+		return true
+	})
+	if !slices.Contains(literals, "system-security-plan") {
+		t.Errorf("the generated code has no string literal for the body field system-security-plan in %q", literals)
+	}
+	value := `a"b\c`
+	if got, err := strconv.Unquote(goString(value)); err != nil || got != value {
+		t.Errorf("goString(%q) = %s, which unquotes to %q, %v", value, goString(value), got, err)
 	}
 }

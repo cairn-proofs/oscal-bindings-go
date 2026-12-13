@@ -81,7 +81,7 @@ var operationForms = map[string][]string{
 
 // Evaluate runs the case with the adapter, and gives its result.
 func (c *Corpus) Evaluate(cs Case, a Adapter) Result {
-	if strings.HasPrefix(cs.Operation, "yaml-") || cs.YAML {
+	if cs.Skipped() {
 		return Result{Skipped, "this binding has no YAML operations"}
 	}
 	fields, ok := operationFields[cs.Operation]
