@@ -1,6 +1,7 @@
 package reqstatus
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -190,6 +191,54 @@ func TestScanSkipsDirectoryWithNoGoFiles(t *testing.T) {
 	}
 	if len(regs) != 1 || regs[0].Test != "TestSeen" {
 		t.Errorf("registrations = %v, want only TestSeen", regs)
+	}
+}
+
+// A directive in a file that is not a test file, or in a file that the Go tool drops for its name, is a problem
+// (RST-001.02, RST-001.06).
+func TestScanDirectiveInAFileThatCannotRegister(t *testing.T) {
+	root := t.TempDir()
+	body := "package x\n\nimport \"testing\"\n\n//spec:proves SRF-021.01\nfunc TestHidden(t *testing.T) {}\n"
+	writeFile(t, filepath.Join(root, "x.go"), body)
+	writeFile(t, filepath.Join(root, "_x_test.go"), body)
+	writeFile(t, filepath.Join(root, ".x_test.go"), body)
+	regs, problems, err := scanTests(root, testIdentifiers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(regs) != 0 || len(problems) != 3 {
+		t.Fatalf("registrations = %v, problems = %q, want 3 problems", regs, problemTexts(problems))
+	}
+	wantProblem(t, problems, "x.go", 5, "not in a _test.go file")
+	wantProblem(t, problems, "_x_test.go", 5, "does not build")
+	wantProblem(t, problems, ".x_test.go", 5, "does not build")
+}
+
+// A file that is not built and holds no directive does not have to parse.
+func TestScanIgnoresAFileThatIsNotBuiltAndHasNoDirective(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "bad_test.go"), "//go:build ignore\n\npackage x\n\nfunc (\n")
+	_, problems, err := scanTests(root, testIdentifiers)
+	if err != nil || len(problems) != 0 {
+		t.Errorf("problems = %q, error = %v, want none", problemTexts(problems), err)
+	}
+}
+
+// A module root that is a symbolic link is scanned.
+func TestScanRootThatIsASymbolicLink(t *testing.T) {
+	target := t.TempDir()
+	writeFile(t, filepath.Join(target, "x_test.go"),
+		"package x\n\nimport \"testing\"\n\n//spec:proves SRF-021.01\nfunc TestSeen(t *testing.T) {}\n")
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("the platform cannot make a symbolic link: %v", err)
+	}
+	regs, problems, err := scanTests(link, testIdentifiers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) != 0 || len(regs) != 1 || regs[0].File != "x_test.go" {
+		t.Errorf("registrations = %v, problems = %q, want TestSeen", regs, problemTexts(problems))
 	}
 }
 

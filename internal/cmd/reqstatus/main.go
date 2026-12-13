@@ -17,6 +17,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/reqstatus"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
@@ -27,7 +28,8 @@ const recordPath = "openspec/traceability.json"
 
 func main() {
 	if err := run(os.Stdout, os.Stderr); err != nil {
-		fmt.Fprintln(os.Stderr, "reqstatus:", err)
+		// The errors of internal/reqstatus already have the prefix.
+		fmt.Fprintln(os.Stderr, "reqstatus:", strings.TrimPrefix(err.Error(), "reqstatus: "))
 		os.Exit(1)
 	}
 }

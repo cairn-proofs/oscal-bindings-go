@@ -296,19 +296,22 @@
     {
       "name": "ParseFacade",
       "requirements": [
-        "FAC-003"
+        "FAC-003",
+        "PRS-010"
       ]
     },
     {
       "name": "ParseFacadeString",
       "requirements": [
-        "FAC-003"
+        "FAC-003",
+        "PRS-010"
       ]
     },
     {
       "name": "ParseFacadeFile",
       "requirements": [
-        "FAC-003"
+        "FAC-003",
+        "PRS-010"
       ]
     },
     {

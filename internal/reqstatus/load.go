@@ -1,6 +1,7 @@
 package reqstatus
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -160,17 +161,22 @@ func readRecord(name string, in *Inputs) error {
 	return nil
 }
 
-// scanTests finds the _test.go files that `go test ./...` runs or would run below root, reads the directives of
-// their doc comments, and returns the registrations and the violations of [RST-001].
+// scanTests reads the directives of the Go files below root, and returns the registrations and the violations of
+// [RST-001].
 //
 // It walks the directories that the pattern ./... reaches: it skips a directory whose name starts with "." or "_", a
 // directory named testdata, and a directory below root that holds a go.mod. For each directory it asks go/build for the
-// files of the package of the running Go tool, with no build tag. A _test.go file that go/build ignores is a file that
-// `go test ./...` does not build, and each directive in it is a problem.
+// files of the package of the running Go tool, with no build tag. Only a _test.go file of that package can register a
+// scenario. Each directive in another .go file of the directory is a problem.
 func scanTests(root string, ids identifiers) ([]Registration, []Problem, error) {
+	// WalkDir does not follow a root that is a symbolic link, and would then scan no file.
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return nil, nil, fmt.Errorf("reqstatus: resolve the module root: %w", err)
+	}
 	var regs []Registration
 	var problems []Problem
-	err := filepath.WalkDir(root, func(dir string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(dir string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -191,29 +197,49 @@ func scanTests(root string, ids identifiers) ([]Registration, []Problem, error) 
 		if err != nil && !errors.As(err, &noGo) {
 			return fmt.Errorf("reqstatus: find the Go files in %s: %w", dir, err)
 		}
-		built := slices.Concat(pkg.TestGoFiles, pkg.XTestGoFiles)
-		var ignored []string
-		for _, name := range pkg.IgnoredGoFiles {
-			if strings.HasSuffix(name, "_test.go") {
-				ignored = append(ignored, name)
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return err
+		}
+		// The test files of the package come first, and then each other .go file. go/build does not list a file whose
+		// name starts with "." or "_", so the names come from the directory.
+		names := slices.Concat(pkg.TestGoFiles, pkg.XTestGoFiles)
+		tests := len(names)
+		for _, e := range entries {
+			if name := e.Name(); !e.IsDir() && strings.HasSuffix(name, ".go") && !slices.Contains(names[:tests], name) {
+				names = append(names, name)
 			}
 		}
-		for _, files := range []struct {
-			names   []string
-			ignored bool
-		}{{built, false}, {ignored, true}} {
-			for _, name := range files.names {
-				rel, err := filepath.Rel(root, filepath.Join(dir, name))
+		for i, name := range names {
+			path := filepath.Join(dir, name)
+			var reject string
+			if i >= tests {
+				reject = "the directive is not in a _test.go file"
+				if strings.HasSuffix(name, "_test.go") {
+					reject = "the directive is in a file that go test ./... does not build"
+				}
+				// Such a file matters only when it holds a directive, so another one does not have to parse.
+				text, err := os.ReadFile(path)
+				if errors.Is(err, fs.ErrNotExist) {
+					continue // a symbolic link with no target, such as the lock file of an editor
+				}
 				if err != nil {
 					return err
 				}
-				r, p, err := scanFile(filepath.Join(dir, name), filepath.ToSlash(rel), files.ignored, ids)
-				if err != nil {
-					return err
+				if !bytes.Contains(text, []byte(directive)) {
+					continue
 				}
-				regs = append(regs, r...)
-				problems = append(problems, p...)
 			}
+			rel, err := filepath.Rel(root, path)
+			if err != nil {
+				return err
+			}
+			r, p, err := scanFile(path, filepath.ToSlash(rel), reject, ids)
+			if err != nil {
+				return err
+			}
+			regs = append(regs, r...)
+			problems = append(problems, p...)
 		}
 		return nil
 	})
@@ -229,9 +255,9 @@ func scanTests(root string, ids identifiers) ([]Registration, []Problem, error) 
 	return regs, problems, nil
 }
 
-// scanFile reads the directives of one _test.go file. name is the path to read, and rel is the path to report. ignored
-// is true for a file that `go test ./...` does not build, and then each directive is a problem.
-func scanFile(name, rel string, ignored bool, ids identifiers) ([]Registration, []Problem, error) {
+// scanFile reads the directives of one .go file. name is the path to read, and rel is the path to report. reject is set
+// for a file that cannot register a scenario, and then each directive is a problem with that text.
+func scanFile(name, rel, reject string, ids identifiers) ([]Registration, []Problem, error) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, name, nil, parser.ParseComments)
 	if err != nil {
@@ -255,8 +281,8 @@ func scanFile(name, rel string, ignored bool, ids identifiers) ([]Registration, 
 			problem := func(format string, args ...any) {
 				problems = append(problems, Problem{File: rel, Line: line, Text: fmt.Sprintf(format, args...)})
 			}
-			if ignored {
-				problem("the directive is in a file that go test ./... does not build")
+			if reject != "" {
+				problem("%s", reject)
 				continue
 			}
 			fn := docs[group]
