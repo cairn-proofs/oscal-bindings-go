@@ -10,13 +10,13 @@
 
 Typed Go data bindings for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security Controls Assessment Language) v1.2.3, generated from the NIST JSON Schema and the naming manifest of [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs).
 
-> [!IMPORTANT]
-> **Early development.** The module has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document. `json.Unmarshal` into a document wrapper, such as `oscal.CatalogDocument`, runs the parse path, and `json.Marshal` of a generated struct type writes OSCAL JSON. The parse path checks the constraint manifest of a document that conforms to the schema. `Parse` and the typed parsers report each failed constraint as an entry of the parse error, and `Valid` returns false. `ValidateElement` checks one element against an element type, and `ElementTypes` lists the element types. The types that are not document wrappers have no `UnmarshalJSON` method, so do not read an element with `json.Unmarshal`. The API can change without notice.
+> [!NOTE]
+> **Ready to use, pre-1.0.** The module passes all 546 cases of the conformance corpus of the pinned spec artifact. It has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document, check the constraint manifest, validate a single element, and resolve a profile. YAML, which the contract makes optional, is not available yet (see [Not yet available](#not-yet-available)). Until `v1.0.0`, a minor version can change the API (see [Versions](#versions)).
 
 - **Every OSCAL document type.** Catalog, Profile, Component Definition, System Security Plan, Assessment Plan, Assessment Results, Plan of Action and Milestones, and Mapping Collection, as Go types with their canonical names from the naming manifest.
 - **Generated, and checked in CI.** The types come from the pinned spec artifact. CI fails when the committed file differs from the generator output.
 - **One error type.** Each error is an `*oscal.Error` with a category. Test the category with `errors.Is`. Read the failure entries and the limit with `errors.As`.
-- **Conformance corpus.** The tests run each case of the conformance corpus of the pinned spec artifact. A record lists the cases that do not pass yet, and the run fails when a listed case passes.
+- **Conformance corpus.** The tests run every case of the conformance corpus of the pinned spec artifact, and all 546 pass. A record lists any case that does not pass, and the run fails when a listed case passes.
 - **Two dependencies.** `github.com/santhosh-tekuri/jsonschema/v6` and `golang.org/x/text`.
 
 ## Installation
@@ -32,6 +32,8 @@ import oscal "github.com/cairn-proofs/oscal-bindings-go/oscal/v1"
 ```
 
 ## What works today
+
+`json.Unmarshal` into a document wrapper, such as `oscal.CatalogDocument`, runs the parse path, and `json.Marshal` of a generated struct type writes OSCAL JSON. The parse path checks the constraint manifest of a document that conforms to the schema. `Parse` and the typed parsers report each failed constraint as an entry of the parse error, and `Valid` returns false. `ValidateElement` checks one element against an element type, and `ElementTypes` lists the element types. The types that are not document wrappers have no `UnmarshalJSON` method, so do not read an element with `json.Unmarshal`.
 
 **Build a document** with the generated types. An optional scalar is a pointer, and a required one is a value.
 
@@ -214,17 +216,17 @@ The `v1` in the import path `github.com/cairn-proofs/oscal-bindings-go/oscal/v1`
 
 A release is made by the workflow [`release.yml`](.github/workflows/release.yml). The workflow creates the tag only after it ran the tests of the commit and the tests of the module zip. It publishes the GitHub release only after `proxy.golang.org` served the module with the hashes of that zip.
 
-The commands below check the release `v0.1.0`. Replace the version for another release. They need `go`, `gh` and a shell with process substitution, such as `bash` or `zsh`. Run `go get` in a Go module, so that its `go.sum` holds the two lines of the version.
+The commands below check the release `v0.2.0`. Replace the version for another release. They need `go`, `gh` and a shell with process substitution, such as `bash` or `zsh`. Run `go get` in a Go module, so that its `go.sum` holds the two lines of the version.
 
 ```sh
-go get github.com/cairn-proofs/oscal-bindings-go/oscal/v1@v0.1.0
+go get github.com/cairn-proofs/oscal-bindings-go/oscal/v1@v0.2.0
 M=github.com/cairn-proofs/oscal-bindings-go
-diff <(grep -F "$M v0.1.0" go.sum | sort) \
-     <(gh release view v0.1.0 --repo cairn-proofs/oscal-bindings-go --json body --jq .body \
-       | grep -F "$M v0.1.0" | sort)
-gh release download v0.1.0 --repo cairn-proofs/oscal-bindings-go
+diff <(grep -F "$M v0.2.0" go.sum | sort) \
+     <(gh release view v0.2.0 --repo cairn-proofs/oscal-bindings-go --json body --jq .body \
+       | grep -F "$M v0.2.0" | sort)
+gh release download v0.2.0 --repo cairn-proofs/oscal-bindings-go
 sha256sum -c SHA256SUMS
-gh attestation verify oscal-bindings-go-v0.1.0.zip --repo cairn-proofs/oscal-bindings-go \
+gh attestation verify oscal-bindings-go-v0.2.0.zip --repo cairn-proofs/oscal-bindings-go \
   --signer-workflow cairn-proofs/oscal-bindings-go/.github/workflows/release.yml
 ```
 
