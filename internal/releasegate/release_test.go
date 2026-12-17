@@ -3,6 +3,7 @@ package releasegate
 import (
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -141,8 +142,10 @@ func (j *job) runsTestSuite() bool {
 		return false
 	}
 	for _, s := range j.steps() {
-		run, ok := s.key("run")
-		if _, conditional := s.key("if"); ok && run == testCommand && !conditional {
+		if _, conditional := s.key("if"); conditional {
+			continue
+		}
+		if run, _ := s.key("run"); run == testCommand {
 			return true
 		}
 	}
@@ -179,11 +182,7 @@ func check(release, build string) []string {
 	for _, edge := range []struct{ job, needs string }{
 		{"zip", "gate"}, {"tag", "test-zip"}, {"proxy", "tag"}, {"publish", "proxy"},
 	} {
-		found := false
-		for _, name := range jobs[edge.job].needs() {
-			found = found || name == edge.needs
-		}
-		if !found {
+		if !slices.Contains(jobs[edge.job].needs(), edge.needs) {
 			problem(releaseFile, "the job "+edge.job+" does not need the job "+edge.needs)
 		}
 	}
@@ -218,12 +217,11 @@ func zipTestDirectory(j *job) string {
 func checkProvenance(publish *job) []string {
 	var assets []string
 	for _, s := range publish.steps() {
-		run, ok := s.key("run")
-		if !ok {
+		if _, ok := s.key("run"); !ok || !strings.Contains(strings.Join(s.lines, "\n"), "gh release create") {
 			continue
 		}
 		for _, line := range s.lines {
-			if _, after, found := strings.Cut(line, `"${args[@]}"`); found && strings.Contains(run+strings.Join(s.lines, "\n"), "gh release create") {
+			if _, after, found := strings.Cut(line, `"${args[@]}"`); found {
 				for _, field := range strings.Fields(after) {
 					assets = append(assets, assetName(field))
 				}
@@ -249,11 +247,7 @@ func checkProvenance(publish *job) []string {
 	}
 	var problems []string
 	for _, asset := range assets {
-		found := false
-		for _, subject := range subjects {
-			found = found || subject == asset
-		}
-		if !found {
+		if !slices.Contains(subjects, asset) {
 			problems = append(problems, releaseFile+": the subject-path of actions/attest-build-provenance does not name the asset "+asset)
 		}
 	}

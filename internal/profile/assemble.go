@@ -50,15 +50,16 @@ func CheckMajor(oscalVersion string) error {
 	if !ok {
 		return nil
 	}
-	active, ok := schemacheck.MajorNumber(specpin.Release())
+	release := specpin.Release()
+	active, ok := schemacheck.MajorNumber(release)
 	if !ok {
-		return oscalerr.NewResolutionError(fmt.Sprintf("the active release %q has no major number", specpin.Release()))
+		return oscalerr.NewResolutionError(fmt.Sprintf("the active release %q has no major number", release))
 	}
 	if major == active {
 		return nil
 	}
 	return oscalerr.NewResolutionError(fmt.Sprintf("the oscal-version %q of the target has another major version than the release %s",
-		oscalVersion, specpin.Release()))
+		oscalVersion, release))
 }
 
 func compareVersions(a, b version) int {

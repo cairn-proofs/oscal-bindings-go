@@ -148,15 +148,16 @@ func Derive(in Inputs) []Result {
 				r.Tests = append(r.Tests, reg)
 			}
 		}
+		recorded := in.Recorded[id]
 		switch {
 		case len(r.Cases)+len(r.Operations)+len(r.Tests) > 0:
 			r.Status = Implemented
-		case in.Recorded[id] == NotOffered && in.Conditional[id]:
+		case recorded == NotOffered && in.Conditional[id]:
 			r.Status = NotOffered
 		default:
 			r.Status = NotImplemented
 			r.Reason = reason(skipped, failedCases, expectedCases)
-			if in.Recorded[id] == NotOffered {
+			if recorded == NotOffered {
 				r.Reason = "It is not conditional, so " + NotOffered + " does not apply. " + r.Reason
 			}
 		}
