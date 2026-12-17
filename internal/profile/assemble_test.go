@@ -185,6 +185,19 @@ func TestPruneInsertMarkerOnlyCountsInAMarkupMember(t *testing.T) { // PRR-038.0
 	requireIDs(t, reference.objects("params"), "p1")
 }
 
+// The label and the usage of a param are markup members, but the schema gives them in the branches of an anyOf of the
+// parameter definition. A marker in them keeps the loose param [PRR-038] [PRR-053].
+func TestPruneInsertMarkerInTheLabelAndTheUsageOfAParam(t *testing.T) { // PRR-038.01, PRR-053
+	for _, member := range []string{"label", "usage"} {
+		t.Run(member, func(t *testing.T) {
+			body := parseObject(t, `{"params":[{"id":"p1"}],"controls":[{"id":"ac-1","params":[{"id":"ac-1_prm","`+member+
+				`":"Use {{ insert: param, p1 }}"}]}]}`)
+			prune(body, &merged{})
+			requireIDs(t, body.objects("params"), "p1")
+		})
+	}
+}
+
 func TestPruneUsesLongestIdentifier(t *testing.T) { // PRR-038.03
 	body := parseObject(t, `{"params":[{"id":"p"},{"id":"p-long"}],"controls":[{"id":"ac-1","parts":[{"name":"statement","prose":"#p-long"}]}]}`)
 	prune(body, &merged{})

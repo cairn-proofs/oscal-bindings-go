@@ -46,6 +46,7 @@ classDiagram
         Entries []Failure
         Incomplete bool
         Limit string
+        Version *VersionProperty
         -msg string
         Error() string
         Is(target error) bool
@@ -54,6 +55,10 @@ classDiagram
         Location string
         Message string
         ConstraintID string
+    }
+    class VersionProperty {
+        Declared string
+        Release string
     }
     class Category {
         <<int, implements error>>
@@ -71,6 +76,7 @@ classDiagram
     }
     Error --> Category
     Error "1" --> "*" Failure
+    Error "1" --> "0..1" VersionProperty
 ```
 
 1. `Category` zero value means no category.
@@ -79,6 +85,11 @@ classDiagram
 4. `Failure.ConstraintID` is set only for a constraint failure. A document that fails the schema gives no constraint
    entry.
 5. A parse error stopped by a limit carries no entry, or 100 or more entries with `Incomplete` true ([PRS-012]).
+6. `Version` is the version property of a parse error ([PRS-027]): the declared version of the input and the active
+   release. It is set only when the input is JSON that no limit stopped, has a declared version (the `oscal-version` of
+   the metadata), and that version is not the text of the active release. A document-type mismatch carries it too,
+   because it is a parse error. A document of another major version is a schema fault at the `oscal-version`
+   ([PRS-026]).
 
 ## JSON tree (internal/jsontree)
 

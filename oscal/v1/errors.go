@@ -28,7 +28,8 @@ type Category = oscalerr.Category
 //     input that is not JSON, for an input with no declared version, and for a limit carries none. An error of
 //     [ResolveProfile] for another major version is in the category [ErrResolution] and carries none.
 //
-// The error has no Unwrap method.
+// The error has an Unwrap method. For a read error or a not-found error it gives the error that the resolver or the file
+// system returned, and for each other error it gives nil.
 type Error = oscalerr.Error
 
 // VersionProperty is the version property of an [Error]. It has these fields:

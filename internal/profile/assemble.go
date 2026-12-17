@@ -58,7 +58,7 @@ func CheckMajor(oscalVersion string) error {
 	if major == active {
 		return nil
 	}
-	return oscalerr.NewResolutionError(fmt.Sprintf("the oscal-version %q of the target has another major version than the release %s",
+	return oscalerr.NewResolutionError(fmt.Sprintf("the oscal-version %q has another major version than the release %s",
 		oscalVersion, release))
 }
 

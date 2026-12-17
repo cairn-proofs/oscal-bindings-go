@@ -35,22 +35,40 @@ func MarkupMembers() map[string]bool {
 }
 
 // classifyProperties walks the properties of each definition of the raw schema and sorts the names by the type that
-// the definition gives them.
+// the definition gives them. A definition can hold its properties in the branches of an anyOf, oneOf or allOf, as the
+// definition of a parameter does, so the walk reads the branches too. Without them, the markup members label and usage
+// of a parameter would be left out [PRR-053].
 func classifyProperties(schema any) markupClassification {
 	c := markupClassification{markup: map[string]bool{}, other: map[string]bool{}}
 	root, _ := schema.(map[string]any)
 	definitions, _ := root["definitions"].(map[string]any)
 	for _, definition := range definitions {
-		properties, _ := definition.(map[string]any)["properties"].(map[string]any)
-		for name, property := range properties {
-			if resolvesToMarkup(definitions, property, map[string]bool{}) {
-				c.markup[name] = true
-			} else {
-				c.other[name] = true
-			}
-		}
+		classifyNode(definitions, definition, &c)
 	}
 	return c
+}
+
+// classifyNode sorts the names of the properties of the schema node, and of each branch of its anyOf, oneOf and allOf,
+// into c. A node that is not an object, such as a boolean schema, has no property.
+func classifyNode(definitions map[string]any, node any, c *markupClassification) {
+	schema, _ := node.(map[string]any)
+	if schema == nil {
+		return
+	}
+	properties, _ := schema["properties"].(map[string]any)
+	for name, property := range properties {
+		if resolvesToMarkup(definitions, property, map[string]bool{}) {
+			c.markup[name] = true
+		} else {
+			c.other[name] = true
+		}
+	}
+	for _, keyword := range []string{"anyOf", "oneOf", "allOf"} {
+		branches, _ := schema[keyword].([]any)
+		for _, branch := range branches {
+			classifyNode(definitions, branch, c)
+		}
+	}
 }
 
 // resolvesToMarkup reports whether the schema node resolves to a markup datatype. It follows a $ref to a definition, the

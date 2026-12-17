@@ -34,8 +34,10 @@ import (
 // and never [ErrParse], also when the target fails the schema, because the schema check does not run for it [PRR-041].
 // [ResolveImport] gives [ErrParse] for the same target. A target that a limit of the read stops gives the parse error
 // that names the limit. An oscal-version that is not three numbers without a leading zero, such as 1.0.0-rc2, is no
-// fault and takes no part in the oscal-version of the result [PRR-027]. The operation stops before each call of resolver when ctx is done, and gives the error
-// of ctx as an error of the resolver. It also stops at an embedded (base64) target when ctx is done, with [ErrRead].
+// fault and takes no part in the oscal-version of the result [PRR-027].
+//
+// The operation stops before each call of resolver when ctx is done, and gives the error of ctx as an error of the
+// resolver. It also stops at an embedded (base64) target when ctx is done, with [ErrRead].
 //
 // The operation reads a target once for each import that names it. Two imports of one target give two reads, and a
 // profile that two imports name at each level of a chain gives a number of reads that doubles with the depth. The

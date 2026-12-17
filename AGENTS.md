@@ -162,7 +162,9 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 4. `internal/schemacheck` checks a tree against the embedded schema and builds the failure entries. It also holds
    the table of the 244 element types (`ElementTypes`, `ElementInfo`) and checks one element against the schema of
    its type (`CheckElement`). Its `formats.go` calls the URI grammar of `internal/uri` for the formats `uri` and
-   `uri-reference`.
+   `uri-reference`. Its `version.go` gives the declared version, the major number and the version property of an input,
+   and `Check` applies the major number rule [PRS-026] with them. Its `markup.go` gives the names of the markup members
+   (`MarkupMembers`), which the pruning of `internal/profile` reads.
 5. `internal/gen` and `internal/cmd/gen` generate `oscal/v1/models_gen.go`.
 6. `internal/conformance` runs the corpus through the `Adapter` interface. It has no reference to `oscal/v1`. The
    adapter is in `oscal/v1/conformance_test.go`. The canonical JSON helper moved to `internal/canonical`.
@@ -210,8 +212,13 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
     `Load`, `Derive`, `Compare` and `Rewrite`, reads files only, and has no reference to `oscal/v1`. `TestRecordStatuses`
     in it fails when `requirements` of the record differs from the derivation. The command `internal/cmd/reqstatus`
     (`go run ./internal/cmd/reqstatus`) writes the derived statuses into the record and prints the reason for each
-    `not-implemented` requirement. `internal/conformance` gives it `ReadCases` and `Case.Skipped`. The specs are in
+    `not-implemented` requirement. `internal/conformance` gives it `ReadCases` and `Case.Skipped`. A person writes the
+    status `not-offered` by hand for a conditional requirement of a feature that this binding does not offer, and
+    `Derive` keeps it only when the requirement is conditional in the index and has no evidence. The specs are in
     `openspec/specs/requirement-status` (prefix `RST`).
+20. `internal/releasegate` has only a test. It reads `.github/workflows/release.yml` and `.github/workflows/build.yml` as
+    text, and checks that the release pipeline runs `go test ./...` (the corpus) before it creates the tag, and that the
+    attestation covers each published asset [SRF-022].
 
 ### Gotchas
 

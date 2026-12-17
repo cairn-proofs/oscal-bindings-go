@@ -136,13 +136,26 @@ func (s step) with(name string) ([]string, bool) {
 	return nil, false
 }
 
-// runsTestSuite reports whether a step of the job runs exactly the whole test suite with no flag and no condition.
+// toleratesFailure reports whether the value of a key continue-on-error lets the job or the step fail with no effect on
+// the jobs that need it. A job or a step that has the key with a value other than false does so.
+func toleratesFailure(value string, ok bool) bool {
+	return ok && value != "false"
+}
+
+// runsTestSuite reports whether a step of the job runs exactly the whole test suite with no flag, no condition, and no
+// permission to fail.
 func (j *job) runsTestSuite() bool {
 	if _, ok := j.key("if"); ok {
 		return false
 	}
+	if toleratesFailure(j.key("continue-on-error")) {
+		return false
+	}
 	for _, s := range j.steps() {
 		if _, conditional := s.key("if"); conditional {
+			continue
+		}
+		if toleratesFailure(s.key("continue-on-error")) {
 			continue
 		}
 		if run, _ := s.key("run"); run == testCommand {
@@ -367,6 +380,13 @@ func TestReleaseCheckFindsEachMissingFact(t *testing.T) {
 			"      - run: go test ./...\n", "      - run: go version\n", "the job test has no step"},
 		{"SHA256SUMS is not in subject-path", false,
 			"            ${{ runner.temp }}/release/SHA256SUMS\n", "", "does not name the asset SHA256SUMS"},
+		{"the job test-zip continues on error", false,
+			"  test-zip:\n    name: test the module zip (Go ${{ matrix.go }})\n",
+			"  test-zip:\n    continue-on-error: true\n    name: test the module zip (Go ${{ matrix.go }})\n",
+			"the job test-zip has no step"},
+		{"the test step of the zip continues on error", false,
+			"        run: go test ./...\n\n  # Only this job", "        continue-on-error: true\n        run: go test ./...\n\n  # Only this job",
+			"the job test-zip has no step"},
 		{"the test of the zip has a flag", false,
 			"        run: go test ./...\n\n  # Only this job", "        run: go test -short ./...\n\n  # Only this job",
 			"the job test-zip has no step"},

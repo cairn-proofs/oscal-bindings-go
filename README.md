@@ -11,12 +11,12 @@
 Typed Go data bindings for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security Controls Assessment Language) v1.2.3, generated from the NIST JSON Schema and the naming manifest of [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs).
 
 > [!NOTE]
-> **Ready to use, pre-1.0.** The module passes all 546 cases of the conformance corpus of the pinned spec artifact. It has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document, check the constraint manifest, validate a single element, and resolve a profile. YAML, which the contract makes optional, is not available yet (see [Not yet available](#not-yet-available)). Until `v1.0.0`, a minor version can change the API (see [Versions](#versions)).
+> **Ready to use, pre-1.0.** The module passes all 572 cases of the conformance corpus of the pinned spec artifact. It has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document, check the constraint manifest, validate a single element, and resolve a profile. YAML, which the contract makes optional, is not available yet (see [Not yet available](#not-yet-available)). Until `v1.0.0`, a minor version can change the API (see [Versions](#versions)).
 
 - **Every OSCAL document type.** Catalog, Profile, Component Definition, System Security Plan, Assessment Plan, Assessment Results, Plan of Action and Milestones, and Mapping Collection, as Go types with their canonical names from the naming manifest.
 - **Generated, and checked in CI.** The types come from the pinned spec artifact. CI fails when the committed file differs from the generator output.
 - **One error type.** Each error is an `*oscal.Error` with a category. Test the category with `errors.Is`. Read the failure entries and the limit with `errors.As`.
-- **Conformance corpus.** The tests run every case of the conformance corpus of the pinned spec artifact, and all 546 pass. A record lists any case that does not pass, and the run fails when a listed case passes.
+- **Conformance corpus.** The tests run every case of the conformance corpus of the pinned spec artifact, and all 572 pass. A record lists any case that does not pass, and the run fails when a listed case passes.
 - **Two dependencies.** `github.com/santhosh-tekuri/jsonschema/v6` and `golang.org/x/text`.
 
 ## Installation
@@ -228,11 +228,13 @@ gh release download v0.2.0 --repo cairn-proofs/oscal-bindings-go
 sha256sum -c SHA256SUMS
 gh attestation verify oscal-bindings-go-v0.2.0.zip --repo cairn-proofs/oscal-bindings-go \
   --signer-workflow cairn-proofs/oscal-bindings-go/.github/workflows/release.yml
+gh attestation verify SHA256SUMS --repo cairn-proofs/oscal-bindings-go \
+  --signer-workflow cairn-proofs/oscal-bindings-go/.github/workflows/release.yml
 ```
 
 1. `go get` checks the two `go.sum` lines of the version against `sum.golang.org`. The `diff` exits with status 0 only when these two lines are equal to the two lines in the release notes.
 2. `SHA256SUMS` covers the zip of the release page. It does not cover the download of `go get`, because the proxy builds its own zip. The `h1:` lines are the check that a `go get` download can repeat.
-3. `gh attestation verify` checks that the release workflow of this repository made the zip.
+3. `gh attestation verify` checks that the release workflow of this repository made the zip, and in the same way that it made `SHA256SUMS`.
 
 ## Documentation
 

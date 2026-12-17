@@ -146,3 +146,21 @@ func TestCheckElementHasNoMajorNumberRule(t *testing.T) {
 		t.Errorf("CheckElement returned %+v, %v, want no failure", failures, err)
 	}
 }
+
+// TestVersionProperty tests the version property of a tree [PRS-027]: the declared version and the active release when
+// they differ, and nil for the active release and for a tree with no declared version.
+func TestVersionProperty(t *testing.T) {
+	got := VersionProperty(mustTree(t, catalogOfVersion("1.2.2", "")))
+	if got == nil || got.Declared != "1.2.2" || got.Release != "1.2.3" {
+		t.Errorf("VersionProperty = %+v, want declared 1.2.2 and release 1.2.3", got)
+	}
+	for name, text := range map[string]string{
+		"the active release":  catalogOfVersion("1.2.3", ""),
+		"no declared version": `{"catalog":{"metadata":{}}}`,
+		"no document type":    `{"other":{"metadata":{"oscal-version":"1.2.2"}}}`,
+	} {
+		if got := VersionProperty(mustTree(t, text)); got != nil {
+			t.Errorf("%s: VersionProperty = %+v, want nil", name, got)
+		}
+	}
+}

@@ -278,8 +278,8 @@ The jobs run in this order. Each job needs the jobs before it that its `needs` n
 5. `create the tag`: the GitHub App creates the tag `v` plus the version on the tested commit.
 6. `check the module on the proxy`: `proxy.golang.org` serves the module with the hashes of the
    tested zip. The job tries for 10 minutes.
-7. `publish the GitHub release`: the zip, `SHA256SUMS`, the attestation of the zip and the `go.sum`
-   lines in the release notes.
+7. `publish the GitHub release`: the zip, `SHA256SUMS`, the attestation of the zip and of `SHA256SUMS`
+   (each file that the release publishes) and the `go.sum` lines in the release notes.
 
 The module version stays below `v1.0.0` until the maintainer decides to release `v1.0.0`. The
 workflow has no check on the version number beyond the rules of a Go module version.

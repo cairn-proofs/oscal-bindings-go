@@ -8,8 +8,9 @@ import (
 
 // TestMarkupMembers checks the names of the properties whose type is a markup type in the pinned schema.
 func TestMarkupMembers(t *testing.T) {
-	want := []string{"adjustment-justification", "caption", "choice", "description", "mapping-description", "prose",
-		"purpose", "remarks", "statement", "text", "title"}
+	// label and usage are members of a parameter, whose definition holds its properties in the branches of an anyOf.
+	want := []string{"adjustment-justification", "caption", "choice", "description", "label", "mapping-description",
+		"prose", "purpose", "remarks", "statement", "text", "title", "usage"}
 	got := slices.Sorted(maps.Keys(MarkupMembers()))
 	if !slices.Equal(got, want) {
 		t.Errorf("MarkupMembers = %q, want %q", got, want)
@@ -34,8 +35,10 @@ func TestMarkupMemberNamesDecideTheType(t *testing.T) {
 		}
 	}
 	members := MarkupMembers()
-	if !members["prose"] {
-		t.Error("prose is not a markup member")
+	for _, name := range []string{"prose", "label", "usage"} {
+		if !members[name] {
+			t.Errorf("%s is not a markup member", name)
+		}
 	}
 	if members["value"] {
 		t.Error("value is a markup member")

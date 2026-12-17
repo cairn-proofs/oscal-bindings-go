@@ -12,7 +12,6 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
-	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
 
 // This file holds the runtime of the JSON codec: the writer that the generated encoders use, the readers that the
@@ -369,12 +368,12 @@ func withVersion(err error, tree jsontree.Value) error {
 	if !errors.As(err, &e) || !errors.Is(err, oscalerr.ErrParse) || e.Limit != "" {
 		return err
 	}
-	_, declared, ok := schemacheck.DeclaredVersion(tree)
-	if !ok || declared == specpin.Release() {
+	property := schemacheck.VersionProperty(tree)
+	if property == nil {
 		return err
 	}
 	withProperty := *e
-	withProperty.Version = &oscalerr.VersionProperty{Declared: declared, Release: specpin.Release()}
+	withProperty.Version = property
 	return &withProperty
 }
 

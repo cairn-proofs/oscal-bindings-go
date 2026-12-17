@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
 
@@ -53,6 +54,22 @@ func MajorNumber(text string) (int, bool) {
 		}
 	}
 	return n, digits > 0
+}
+
+// VersionProperty gives the version property of [PRS-027] for the tree of an input that the reader accepted: the declared
+// version [PRS-025] and the active release. It returns nil when the tree has no declared version, or when the declared
+// version is the same text as the active release. The caller decides whether the error is a parse error that identifies
+// no limit, because the property applies to such an error only.
+func VersionProperty(root jsontree.Value) *oscalerr.VersionProperty {
+	_, declared, ok := DeclaredVersion(root)
+	if !ok {
+		return nil
+	}
+	release := specpin.Release()
+	if declared == release {
+		return nil
+	}
+	return &oscalerr.VersionProperty{Declared: declared, Release: release}
 }
 
 // versionFault gives the fault of the major number rule [PRS-026]. It reports ok when the declared version of root has

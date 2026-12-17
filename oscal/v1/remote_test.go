@@ -86,6 +86,26 @@ func TestCheckRemoteConstraints(t *testing.T) {
 		if called {
 			t.Error("the resolver was called for a document that does not conform")
 		}
+		if oscalErr.Version != nil {
+			t.Errorf("Version = %+v, want nil for a document of the active release", oscalErr.Version)
+		}
+	})
+
+	t.Run("ROP-010.01 a document of another release with a bad uuid", func(t *testing.T) {
+		doc := parse(t, "ssp-remote-satisfied.json").(*SystemSecurityPlanDocument)
+		doc.SystemSecurityPlan.Uuid = "x"
+		doc.SystemSecurityPlan.Metadata.OscalVersion = "1.2.2"
+		resolver := func(context.Context, string) ([]byte, string, error) {
+			return target, "https://example.org/l/ssp.json", nil
+		}
+		_, err := CheckRemoteConstraints(context.Background(), doc, "", resolver, false)
+		var oscalErr *Error
+		if !errors.As(err, &oscalErr) || !errors.Is(err, ErrParse) {
+			t.Fatalf("error = %v, want a parse error", err)
+		}
+		if oscalErr.Version == nil || *oscalErr.Version != (VersionProperty{Declared: "1.2.2", Release: "1.2.3"}) {
+			t.Errorf("Version = %+v, want declared 1.2.2 and release 1.2.3", oscalErr.Version)
+		}
 	})
 
 	t.Run("ROP-011.01 a cancelled context in non-strict mode", func(t *testing.T) {
