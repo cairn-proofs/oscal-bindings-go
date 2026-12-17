@@ -58,7 +58,7 @@ prefixes:
     next: 12
   RST:
     capability: requirement-status
-    next: 6
+    next: 7
   SCC:
     capability: schema-conformance
     next: 8
