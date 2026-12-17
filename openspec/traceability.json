@@ -1,8 +1,8 @@
 {
   "format": 2,
   "pin": {
-    "archive": "https://github.com/cairn-proofs/oscal-bindings-specs/releases/download/v0.12.0%2Boscal.1.2.3/oscal-bindings-specs-0.12.0%2Boscal.1.2.3.tar.gz",
-    "sha256": "1121a8555f14edf57bf565aff01e0d8e172b6578ec15c57c9bc20d515fca4f38"
+    "archive": "https://github.com/cairn-proofs/oscal-bindings-specs/releases/download/v0.13.0%2Boscal.1.2.3/oscal-bindings-specs-0.13.0%2Boscal.1.2.3.tar.gz",
+    "sha256": "753f001dc6403294e017cae1d73bf0544cb7346fcd64e32a94968e688b89dfde"
   },
   "operations": [
     {
@@ -21,6 +21,13 @@
         "PRS-006",
         "PRS-011",
         "PRS-012"
+      ]
+    },
+    {
+      "name": "VersionProperty",
+      "requirements": [
+        "ERR-010",
+        "PRS-027"
       ]
     },
     {
@@ -663,6 +670,9 @@
     "PRR-048": "implemented",
     "PRR-049": "implemented",
     "PRR-050": "implemented",
+    "PRR-051": "implemented",
+    "PRR-052": "implemented",
+    "PRR-053": "implemented",
     "PRS-001": "implemented",
     "PRS-002": "implemented",
     "PRS-003": "implemented",
@@ -687,6 +697,9 @@
     "PRS-022": "implemented",
     "PRS-023": "implemented",
     "PRS-024": "implemented",
+    "PRS-025": "implemented",
+    "PRS-026": "implemented",
+    "PRS-027": "implemented",
     "REF-001": "implemented",
     "REF-002": "implemented",
     "REF-003": "implemented",
@@ -698,7 +711,7 @@
     "REF-009": "implemented",
     "REF-010": "implemented",
     "REF-011": "implemented",
-    "REF-012": "not-implemented",
+    "REF-012": "not-offered",
     "REF-013": "implemented",
     "REF-014": "implemented",
     "REF-015": "implemented",
@@ -719,27 +732,28 @@
     "SRF-017": "not-implemented",
     "SRF-018": "not-implemented",
     "SRF-019": "implemented",
-    "SRF-020": "not-implemented",
+    "SRF-020": "not-offered",
     "SRF-021": "implemented",
+    "SRF-022": "implemented",
     "VER-001": "implemented",
     "VER-002": "implemented",
     "VER-005": "implemented",
     "VER-007": "implemented",
     "YML-001": "not-implemented",
-    "YML-002": "not-implemented",
-    "YML-003": "not-implemented",
-    "YML-004": "not-implemented",
-    "YML-005": "not-implemented",
-    "YML-006": "not-implemented",
-    "YML-007": "not-implemented",
-    "YML-008": "not-implemented",
-    "YML-009": "not-implemented",
-    "YML-010": "not-implemented"
+    "YML-002": "not-offered",
+    "YML-003": "not-offered",
+    "YML-004": "not-offered",
+    "YML-005": "not-offered",
+    "YML-006": "not-offered",
+    "YML-007": "not-offered",
+    "YML-008": "not-offered",
+    "YML-009": "not-offered",
+    "YML-010": "not-offered"
   },
   "corpus": {
-    "cases": 546,
+    "cases": 572,
     "failed": [],
     "expected": []
   },
-  "badge": "0.12.0+oscal.1.2.3 | 90% implemented | 100% pass"
+  "badge": "0.13.0+oscal.1.2.3 | 96% implemented | 100% pass"
 }

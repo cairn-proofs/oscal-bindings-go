@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 )
 
 const (
@@ -206,6 +208,30 @@ func TestResolveProfileTargetThatFailsTheSchema(t *testing.T) { // PRO-004.04
 	}
 }
 
+func TestResolveProfileTargetOfAnotherMajorVersion(t *testing.T) { // PRO-004.06, PRR-041.02, PRR-041.04
+	doc := resolveProfile(t, profileTestURI)
+	otherMajor := strings.Replace(profileTestCatalog, `"oscal-version":"1.2.3"`, `"oscal-version":"2.0.0"`, 1)
+	cases := map[string]string{
+		"a valid document": otherMajor,
+		"a schema fault":   strings.Replace(otherMajor, `"controls":`, `"unknown-field":1,"controls":`, 1),
+	}
+	for name, target := range cases {
+		t.Run(name, func(t *testing.T) {
+			resolver := profileTestResolver(profileTestURI, []byte(target))
+			catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+				resolver, profileTestTimestamp)
+			if catalog != nil || !errors.Is(err, ErrResolution) || errors.Is(err, ErrParse) {
+				t.Fatalf("catalog = %v, error = %v, want ErrResolution and not ErrParse", catalog != nil, err)
+			}
+			_, _, importErr := ResolveImport(context.Background(), doc,
+				"$['profile']['imports'][0]['href']", "https://example.org/p/profile.json", resolver)
+			if !errors.Is(importErr, ErrParse) {
+				t.Errorf("ResolveImport error = %v, want ErrParse", importErr)
+			}
+		})
+	}
+}
+
 func TestResolveProfileStopsWhenTheContextIsDone(t *testing.T) { // PRO-004.05
 	doc := resolveProfile(t, profileTestURI)
 	calls := 0
@@ -219,5 +245,52 @@ func TestResolveProfileStopsWhenTheContextIsDone(t *testing.T) { // PRO-004.05
 	if catalog != nil || !errors.Is(err, ErrRead) || !errors.Is(err, context.Canceled) || calls != 0 {
 		t.Fatalf("catalog = %v, error = %v, calls = %d, want ErrRead that wraps context.Canceled and no call",
 			catalog != nil, err, calls)
+	}
+}
+
+// TestResolveProfileTargetOfAnotherMajorVersionAtDepthLimit checks that the JSON depth limit stops the read before
+// the major-version rule, so the operation returns the parse error of the limit [PRR-041.05].
+//
+//spec:proves PRR-041.05
+func TestResolveProfileTargetOfAnotherMajorVersionAtDepthLimit(t *testing.T) {
+	doc := resolveProfile(t, profileTestURI)
+	nested := strings.Repeat("[", jsontree.MaxDepth+1) + "0" + strings.Repeat("]", jsontree.MaxDepth+1)
+	target := `{"catalog":{"metadata":{"oscal-version":"2.0.0"},"deep":` + nested + `}}`
+	resolver := profileTestResolver(profileTestURI, []byte(target))
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		resolver, profileTestTimestamp)
+	var e *Error
+	if catalog != nil || !errors.As(err, &e) || !errors.Is(err, ErrParse) || errors.Is(err, ErrResolution) {
+		t.Fatalf("catalog = %v, error = %v, want ErrParse for the depth limit and not ErrResolution", catalog, err)
+	}
+	if e.Limit != "json-depth" || e.Version != nil {
+		t.Errorf("Limit = %q, Version = %+v, want json-depth and nil", e.Limit, e.Version)
+	}
+}
+
+// TestResolveProfileSchemaErrorOfAnotherReleaseHasTheVersionProperty checks that the schema error of a target of
+// the active major version keeps the version property of another release in ResolveImport and ResolveProfile
+// [PRO-004.04].
+func TestResolveProfileSchemaErrorOfAnotherReleaseHasTheVersionProperty(t *testing.T) {
+	doc := resolveProfile(t, profileTestURI)
+	target := strings.Replace(profileTestCatalog, `"oscal-version":"1.2.3"`, `"oscal-version":"1.2.2"`, 1)
+	target = strings.Replace(target, `"controls":`, `"unknown-field":1,"controls":`, 1)
+	resolver := profileTestResolver(profileTestURI, []byte(target))
+	_, _, importErr := ResolveImport(context.Background(), doc,
+		"$['profile']['imports'][0]['href']", "https://example.org/p/profile.json", resolver)
+	catalog, profileErr := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		resolver, profileTestTimestamp)
+	if catalog != nil || !errors.Is(profileErr, ErrParse) || errors.Is(profileErr, ErrResolution) {
+		t.Fatalf("catalog = %v, error = %v, want ErrParse and not ErrResolution", catalog, profileErr)
+	}
+	if importErr == nil || profileErr.Error() != importErr.Error() {
+		t.Errorf("ResolveProfile error = %q, ResolveImport error = %q, want the same error", profileErr, importErr)
+	}
+	want := VersionProperty{Declared: "1.2.2", Release: "1.2.3"}
+	if got := versionOf(t, importErr); got == nil || *got != want {
+		t.Errorf("ResolveImport Version = %+v, want %+v", got, want)
+	}
+	if got := versionOf(t, profileErr); got == nil || *got != want {
+		t.Errorf("ResolveProfile Version = %+v, want %+v", got, want)
 	}
 }

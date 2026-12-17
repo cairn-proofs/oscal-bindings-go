@@ -66,10 +66,46 @@ type Case struct {
 	// ExpectedMinFailures and ExpectedMaxFailures are nil when the case has no such field.
 	ExpectedMinFailures *int
 	ExpectedMaxFailures *int
+	// VersionProperty is the expected-version-property of a parse case. It is nil when the case has no such field.
+	VersionProperty *VersionExpectation
 
 	// ExpectedFields are the names of each field of the case that starts with "expected", sorted. The runner
 	// reports a case as not run when it has no check for one of them.
 	ExpectedFields []string
+}
+
+// VersionExpectation is the expected-version-property of a parse case: the version property that the parse error must
+// carry, or the absence of the property.
+type VersionExpectation struct {
+	// Null is true when the field is null. The parse error must then carry no version property.
+	Null bool
+	// Declared and Release are the declared version and the active release that the version property must hold. They
+	// are empty when Null is true.
+	Declared, Release string
+}
+
+// readVersionExpectation reads the expected-version-property of the case id from its JSON. An absent field gives nil.
+// The value null gives Null. An object with the two strings declared and release gives them. Another value is an error
+// that names the case.
+func readVersionExpectation(id string, data json.RawMessage) (*VersionExpectation, error) {
+	if data == nil {
+		return nil, nil
+	}
+	if string(data) == "null" {
+		return &VersionExpectation{Null: true}, nil
+	}
+	var object struct {
+		Declared *string `json:"declared"`
+		Release  *string `json:"release"`
+	}
+	if err := json.Unmarshal(data, &object); err != nil {
+		return nil, fmt.Errorf("conformance: case %s: invalid expected-version-property: %w", id, err)
+	}
+	if object.Declared == nil || object.Release == nil {
+		return nil, fmt.Errorf("conformance: case %s: invalid expected-version-property: want null or an object "+
+			"with the strings declared and release, got %s", id, data)
+	}
+	return &VersionExpectation{Declared: *object.Declared, Release: *object.Release}, nil
 }
 
 // ResolverEntry is one entry of the resolver table of a case. Input names a corpus file. RetrievalURI is the URI that
@@ -128,6 +164,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		ExpectedLocations   []string                 `json:"expected-locations"`
 		ExpectedMinFailures *int                     `json:"expected-min-failures"`
 		ExpectedMaxFailures *int                     `json:"expected-max-failures"`
+		VersionProperty     json.RawMessage          `json:"expected-version-property"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
@@ -169,6 +206,10 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 	}
 	if c.ExpectedLocations == nil && fields["expected-locations"] != nil {
 		c.ExpectedLocations = []string{}
+	}
+	var err error
+	if c.VersionProperty, err = readVersionExpectation(raw.ID, raw.VersionProperty); err != nil {
+		return err
 	}
 	c.HasExpectedBaseURI = fields["expected-base-uri"] != nil
 	if c.ExpectedRequests == nil && fields["expected-requests"] != nil {

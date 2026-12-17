@@ -1,11 +1,8 @@
-# Generated from openspec/config.yaml of the OSCAL bindings contract store (oscal-bindings-specs).
-# Copy it into openspec/config.yaml of a binding from the spec artifact that the binding pins. On each pin move,
-# copy it again and add the entries of the binding again. The binding checker of the same spec artifact enforces the
-# identifier rules.
+# This binding owns this file. The install script of the pinned spec artifact does not write it after the first
+# install. On each pin move, set the id of the references entry to the store id that the script prints.
 schema: spec-driven
 references:
-  - id: oscal-bindings-specs
-    remote: https://github.com/cairn-proofs/oscal-bindings-specs.git
+  - id: oscal-bindings-specs-0-13-0-oscal-1-2-3
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.

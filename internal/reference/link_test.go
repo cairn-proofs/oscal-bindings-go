@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
 
 const linkDocument = `{"catalog":{"uuid":"c","controls":[{"id":"a","title":"A","links":[
@@ -122,5 +123,36 @@ func TestDocumentLinkInvalidBaseURI(t *testing.T) {
 		recordingFetch(nil, &requests), parseTestTarget)
 	if !errors.Is(err, oscalerr.ErrReference) || len(requests) != 0 {
 		t.Fatalf("error = %v, requests = %v", err, requests)
+	}
+}
+
+// A document-type mismatch is a parse error [ERR-009], so the error of a target of another release carries the version
+// property [PRS-027]. A target of the active release carries none.
+func TestDocumentTypeMismatchCarriesTheVersionProperty(t *testing.T) {
+	tree := referenceTree(t, documentLinkDocument)
+	const href = "https://example.org/l/ssp.json"
+	target := func(version string) string {
+		return `{"catalog":{"metadata":{"oscal-version":"` + version + `"}}}`
+	}
+	for _, tt := range []struct {
+		name    string
+		version string
+		want    *oscalerr.VersionProperty
+	}{
+		{"an earlier release", "1.2.2", &oscalerr.VersionProperty{Declared: "1.2.2", Release: specpin.Release()}},
+		{"the active release", specpin.Release(), nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var requests []string
+			_, err := DocumentLink(tree, documentLinkLocation0, "",
+				recordingFetch(map[string]fetchReply{href: {data: target(tt.version)}}, &requests), parseTestTarget)
+			var e *oscalerr.Error
+			if !errors.As(err, &e) || !errors.Is(err, oscalerr.ErrDocumentTypeMismatch) {
+				t.Fatalf("error = %v, want an *oscalerr.Error in the document-type mismatch category", err)
+			}
+			if (e.Version == nil) != (tt.want == nil) || (e.Version != nil && *e.Version != *tt.want) {
+				t.Errorf("Version = %+v, want %+v", e.Version, tt.want)
+			}
+		})
 	}
 }

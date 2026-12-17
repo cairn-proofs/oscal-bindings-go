@@ -8,6 +8,7 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/reference"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 )
 
 type chainEntry struct {
@@ -160,7 +161,9 @@ func (r *resolver) resolveImport(root jsontree.Value, importNode *object, index 
 		}, nil
 	}
 	if key != "profile" {
-		return nil, oscalerr.NewDocumentTypeMismatch("catalog or profile")
+		mismatch := oscalerr.NewDocumentTypeMismatch("catalog or profile")
+		mismatch.Version = schemacheck.VersionProperty(target.Tree)
+		return nil, mismatch
 	}
 
 	targetUUID, _ := targetBody.str("uuid")

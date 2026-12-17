@@ -109,7 +109,7 @@ func TestEntryCountsOfTheCorpus(t *testing.T) {
 		})
 		checked++
 	}
-	if checked != 26 {
-		t.Errorf("checked %d cases, want the 25 schema-failure cases and unknown-root", checked)
+	if checked != 32 {
+		t.Errorf("checked %d cases, want the 31 schema-failure cases and unknown-root", checked)
 	}
 }

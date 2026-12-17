@@ -81,15 +81,15 @@ func TestEntriesOfThePinnedManifest(t *testing.T) {
 		}
 	}
 	wantCounts := map[Kind]int{
-		AllowedValues: 194, IsUnique: 47, Matches: 24, IndexHasKey: 22, Index: 20, HasCardinality: 7, Expect: 5,
+		AllowedValues: 194, IsUnique: 47, Matches: 24, IndexHasKey: 23, Index: 20, HasCardinality: 7, Expect: 5,
 	}
 	for kind, n := range wantCounts {
 		if counts[kind] != n {
 			t.Errorf("the manifest has %d entries of the kind %s, want %d", counts[kind], kind, n)
 		}
 	}
-	if len(entries) != 319 {
-		t.Errorf("the manifest has %d entries, want 319", len(entries))
+	if len(entries) != 320 {
+		t.Errorf("the manifest has %d entries, want 320", len(entries))
 	}
 	if noID != 9 {
 		t.Errorf("%d entries have no id, want 9", noID)

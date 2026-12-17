@@ -21,9 +21,22 @@ type Category = oscalerr.Category
 //  3. Incomplete is true when Entries does not list each failure, because a documented limit stopped the parse.
 //  4. Limit is the name of the limit that stopped the operation. The empty string means that the error carries no limit
 //     property.
+//  5. Version is the version property of a parse error, or nil when the error carries none [PRS-027]. A parse error
+//     for an input that has a declared version, the oscal-version of its metadata, other than the text of the active
+//     release carries it, for example the error for a document of another major version [PRS-026]. The input must be
+//     JSON that no limit stopped. The property holds the declared version and the active release. A parse error for an
+//     input that is not JSON, for an input with no declared version, and for a limit carries none. An error of
+//     [ResolveProfile] for another major version is in the category [ErrResolution] and carries none.
 //
-// The error has no Unwrap method.
+// The error has an Unwrap method. For a read error or a not-found error it gives the error that the resolver or the file
+// system returned, and for each other error it gives nil.
 type Error = oscalerr.Error
+
+// VersionProperty is the version property of an [Error]. It has these fields:
+//
+//  1. Declared is the declared version of the input, as the input writes it.
+//  2. Release is the active release of the binding, for example 1.2.3.
+type VersionProperty = oscalerr.VersionProperty
 
 // Failure is one structured entry of the Entries of an [Error]. It has these fields:
 //

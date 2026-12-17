@@ -187,6 +187,10 @@ Checks a tree against the complete OSCAL JSON Schema and builds the failure entr
    `ElementInfo(name)` gives the kind and the item type. `CheckElement(typeName, element)` checks one element against
    the schema of its type and gives locations in the array `[element]` [SCC-006], [SCC-007].
 8. `oscal_complete_schema.json`, `names.json`: byte copies of the pinned archive. Do not edit.
+9. `version.go`: `DeclaredVersion`, `MajorNumber` and `VersionProperty` [PRS-025], [PRS-027], and the major number rule of
+   `Check` [PRS-026]. A document of another major version gives one value fault at its `oscal-version`.
+10. `markup.go`: `MarkupMembers()` gives the names of the properties whose type is `MarkupLine` or `MarkupMultiline`
+    [PRR-053]. It reads the properties in the branches of an `anyOf` too, so `label` and `usage` of a parameter count.
 
 ## internal/uri
 

@@ -270,7 +270,9 @@ jobs:
         run: sha256sum "oscal-bindings-go-$TAG.zip" > SHA256SUMS
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: ${{ runner.temp }}/release/oscal-bindings-go-${{ needs.check.outputs.tag }}.zip
+          subject-path: |
+            ${{ runner.temp }}/release/oscal-bindings-go-${{ needs.check.outputs.tag }}.zip
+            ${{ runner.temp }}/release/SHA256SUMS
       - name: Write the release notes
         env:
           TAG: ${{ needs.check.outputs.tag }}

@@ -11,6 +11,7 @@ Each generated struct type has `MarshalJSON`, and each of the eight document wra
 | `OSCALRelease` | const string | VER-002 |
 | `Error` | type alias of `*oscalerr.Error` | ERR-001, ERR-003, ERR-009, ERR-010, PRS-006, PRS-011, PRS-012 |
 | `Failure` | type alias | ERR-003, PRS-006, PRS-015 |
+| `VersionProperty` | type alias of `oscalerr.VersionProperty`, the type of `Error.Version` | ERR-010, PRS-027 |
 | `Category` | type alias | ERR-001, ERR-009 |
 | `ErrParse`, `ErrDocumentTypeMismatch`, `ErrNotFound`, `ErrAccess`, `ErrUnknownElementType`, `ErrLimitExceeded`, `ErrRead`, `ErrBuilder` | `Category` constants | ERR-001 plus one ERR requirement each |
 | `ErrReference` | `Category` constant | ERR-001, ERR-014 |
@@ -47,7 +48,7 @@ Each generated struct type has `MarshalJSON`, and each of the eight document wra
 Rules for callers:
 
 1. Test a category with `errors.Is(err, oscal.ErrParse)`. Never compare with `==`.
-2. Read `Limit`, `Entries` and `Incomplete` with `errors.As(err, &e)` where `e` is `*oscal.Error`.
+2. Read `Limit`, `Entries`, `Incomplete` and `Version` with `errors.As(err, &e)` where `e` is `*oscal.Error`.
 3. `json.Unmarshal` into a document wrapper runs the parse path, and `json.Marshal` of a generated struct type writes
    OSCAL JSON. The parse path checks the constraint manifest of a document that passed the schema check, so `Parse` and
    the typed parsers report each failed constraint as an entry, and `Valid` returns false. The types that are not document wrappers have no `UnmarshalJSON`, so do not read

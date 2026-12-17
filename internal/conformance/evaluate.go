@@ -54,7 +54,7 @@ type Result struct {
 var operationFields = map[string][]string{
 	"round-trip": {"expected"},
 	"parse": {"expected-category", "expected-constraints", "expected-locations", "expected-max-failures",
-		"expected-min-failures"},
+		"expected-min-failures", "expected-version-property"},
 	"parse-typed":              {"expected-category"},
 	"parse-file":               {"expected-category"},
 	"assessment-period":        {"expected-category", "expected-period"},
@@ -243,6 +243,9 @@ func (c *Corpus) parse(cs Case, a Adapter, in Input) error {
 			return fmt.Errorf("the error has %d entries, want at most %d", n, *cs.ExpectedMaxFailures)
 		}
 	}
+	if err := sameVersionProperty(cs.VersionProperty, oe); err != nil {
+		return err
+	}
 	if valid {
 		return errors.New("the non-raising validity check gives true")
 	}
@@ -254,6 +257,32 @@ func (c *Corpus) parse(cs Case, a Adapter, in Input) error {
 		failures = oe.Entries
 	}
 	return c.sameFailures(cs, failures)
+}
+
+// sameVersionProperty compares the version property of a parse error with the expected-version-property of the case. A
+// nil want is a case with no such field, which checks nothing. A nil oe is an error that is not an *oscalerr.Error, which
+// carries no version property.
+func sameVersionProperty(want *VersionExpectation, oe *oscalerr.Error) error {
+	if want == nil {
+		return nil
+	}
+	var got *oscalerr.VersionProperty
+	if oe != nil {
+		got = oe.Version
+	}
+	switch {
+	case want.Null && got == nil:
+		return nil
+	case want.Null:
+		return fmt.Errorf("the error carries the version property %+v, want none", *got)
+	case got == nil:
+		return fmt.Errorf("the error carries no version property, want declared %q and release %q",
+			want.Declared, want.Release)
+	case got.Declared != want.Declared || got.Release != want.Release:
+		return fmt.Errorf("the error carries the version property declared %q and release %q, "+
+			"want declared %q and release %q", got.Declared, got.Release, want.Declared, want.Release)
+	}
+	return nil
 }
 
 func (c *Corpus) assessmentPeriod(cs Case, a Adapter, in Input) error {

@@ -3,7 +3,8 @@
 //
 // Three kinds of evidence count for a requirement [RST-002]: a passing corpus case, an operation entry of the record,
 // and a test that registers a scenario of the requirement with the line //spec:proves [RST-001]. One item of evidence
-// is sufficient, and a requirement with no evidence is not implemented.
+// is sufficient, and a requirement with no evidence is not implemented. The one exception is the status not-offered,
+// which a person writes for a conditional requirement with no evidence [RST-006].
 //
 // The package reads files only: the pinned archive, the record and the Go sources of the module. It does not run a
 // test and does not read the result of a test run, so a run of only some tests gives the same result as a run of all
@@ -18,12 +19,16 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/conformance"
 )
 
-// The two statuses of a requirement in the traceability record.
+// The statuses of a requirement in the traceability record.
 const (
 	// Implemented is the status of a requirement that has at least one item of evidence.
 	Implemented = "implemented"
 	// NotImplemented is the status of a requirement that has no evidence.
 	NotImplemented = "not-implemented"
+	// NotOffered is the status of a conditional requirement of a feature that the binding does not offer [RST-006]. A
+	// person writes it into the record. Derive gives it only to a requirement that has no evidence, whose index entry
+	// is conditional, and that the record marks with it.
+	NotOffered = "not-offered"
 )
 
 // maxListed limits the number of items of one kind that a failure text names.
@@ -62,15 +67,18 @@ type Inputs struct {
 	Entries []Entry
 	// Registrations are the scenarios that tests register.
 	Registrations []Registration
-	// Recorded is the member requirements of the record: the status of each requirement. Derive does not read it.
+	// Recorded is the member requirements of the record: the status of each requirement. Derive reads it only for the
+	// status NotOffered [RST-006].
 	Recorded map[string]string
+	// Conditional is the set of the requirements whose index entry has conditional true.
+	Conditional map[string]bool
 }
 
 // Result is the derived status of one requirement, with the facts behind it.
 type Result struct {
 	// ID is the requirement identifier.
 	ID string
-	// Status is Implemented or NotImplemented.
+	// Status is Implemented, NotImplemented or NotOffered.
 	Status string
 	// Cases are the ids of the passing corpus cases that cite the requirement or one of its scenarios.
 	Cases []string
@@ -103,6 +111,11 @@ func citesAny(cited []string, id string) bool {
 // A requirement is Implemented when at least one item of evidence cites it or one of its scenarios [RST-002]. A corpus
 // case is evidence when it is not skipped [conformance.Case.Skipped] and its id is neither in in.Failed nor in
 // in.Expected.
+//
+// A requirement with no evidence is NotOffered when in.Recorded gives it NotOffered and in.Conditional holds it
+// [RST-006]. When the record gives NotOffered and the requirement is not conditional, the status is NotImplemented and
+// the reason says that not-offered does not apply. Derive never gives NotOffered to a requirement that the record does
+// not mark with it.
 func Derive(in Inputs) []Result {
 	failed := toSet(in.Failed)
 	expected := toSet(in.Expected)
@@ -135,11 +148,18 @@ func Derive(in Inputs) []Result {
 				r.Tests = append(r.Tests, reg)
 			}
 		}
-		if len(r.Cases)+len(r.Operations)+len(r.Tests) > 0 {
+		recorded := in.Recorded[id]
+		switch {
+		case len(r.Cases)+len(r.Operations)+len(r.Tests) > 0:
 			r.Status = Implemented
-		} else {
+		case recorded == NotOffered && in.Conditional[id]:
+			r.Status = NotOffered
+		default:
 			r.Status = NotImplemented
 			r.Reason = reason(skipped, failedCases, expectedCases)
+			if recorded == NotOffered {
+				r.Reason = "It is not conditional, so " + NotOffered + " does not apply. " + r.Reason
+			}
 		}
 		results = append(results, r)
 	}
@@ -171,11 +191,14 @@ func Statuses(results []Result) map[string]string {
 	return statuses
 }
 
-// Detail returns the sentence that gives the evidence of an Implemented result, or the reason of a NotImplemented
-// result. It names at most five items of each kind.
+// Detail returns the sentence that gives the evidence of an Implemented result, the reason of a NotImplemented result,
+// or the ground of a NotOffered result. It names at most five items of each kind.
 func (r Result) Detail() string {
-	if r.Status == NotImplemented {
+	switch r.Status {
+	case NotImplemented:
 		return r.Reason
+	case NotOffered:
+		return "The record gives " + NotOffered + ", and the requirement is conditional and has no evidence."
 	}
 	var parts []string
 	if len(r.Cases) > 0 {

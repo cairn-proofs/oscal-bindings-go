@@ -26,7 +26,8 @@ import (
 // [CNS-030]. It does not resolve a later link. The operation does not read a document link of a target [CNS-029].
 //
 // The operation checks doc against the schema first. A document that does not conform gives the parse error of that
-// check with its failure entries, and the operation does not call resolver [ROP-010]. A nil document or resolver gives
+// check with its failure entries, and the operation does not call resolver [ROP-010]. As for [Parse], the error carries
+// the version property when the oscal-version of doc is not the active release [PRS-027]. A nil document or resolver gives
 // an error with no category. An error of [Serialize] is unchanged.
 //
 // The categories are [ErrReference] for a base URI or href that the operation cannot follow, [ErrNotFound] or
@@ -57,7 +58,7 @@ func CheckRemoteConstraints(ctx context.Context, doc OscalDocument, baseURI stri
 	// The constraint evaluation needs a tree that conforms to the schema [CEV-002]. The caller can build a value that
 	// does not, so this operation owns the schema check [ROP-010].
 	if err := schemacheck.Check(tree); err != nil {
-		return nil, err
+		return nil, withVersion(err, tree)
 	}
 	resolve := func(location jsontree.Path) (jsontree.Value, bool, error) {
 		if err := ctx.Err(); err != nil {

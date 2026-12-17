@@ -9,6 +9,7 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/constraint"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/uri"
 )
 
@@ -254,7 +255,11 @@ func (r *resolution) fetchTarget(targetURI string) ([]byte, string, error) {
 // checkTargetType checks the root key of the target against the allowed root keys of row [REF-004] [REF-015].
 func checkTargetType(tree jsontree.Value, baseURI string, row referenceRow) (Target, error) {
 	if key := rootKey(tree); !slices.Contains(row.RootKeys, key) {
-		return Target{}, oscalerr.NewDocumentTypeMismatch(strings.Join(row.RootKeys, " or "))
+		// The mismatch is a parse error [ERR-009], so it carries the version property of a target that has another
+		// declared version than the active release [PRS-027].
+		mismatch := oscalerr.NewDocumentTypeMismatch(strings.Join(row.RootKeys, " or "))
+		mismatch.Version = schemacheck.VersionProperty(tree)
+		return Target{}, mismatch
 	}
 	return Target{Tree: tree, BaseURI: baseURI}, nil
 }

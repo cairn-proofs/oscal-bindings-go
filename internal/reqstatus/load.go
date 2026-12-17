@@ -63,6 +63,7 @@ func Load(archive fs.FS, root string) (Inputs, []Problem, error) {
 		return in, nil, err
 	}
 	in.Requirements = ids.order
+	in.Conditional = ids.conditional
 	in.Cases, err = conformance.ReadCases(archive)
 	if err != nil {
 		return in, nil, err
@@ -86,11 +87,13 @@ type identifiers struct {
 	requirements map[string]bool
 	// scenarios is the set of the scenarios of the requirements of the index.
 	scenarios map[string]bool
+	// conditional is the set of the requirements whose index entry has conditional true.
+	conditional map[string]bool
 }
 
 // readIndex reads the requirement index and the scenario headings of the specs in the archive.
 func readIndex(archive fs.FS) (identifiers, error) {
-	ids := identifiers{requirements: map[string]bool{}, scenarios: map[string]bool{}}
+	ids := identifiers{requirements: map[string]bool{}, scenarios: map[string]bool{}, conditional: map[string]bool{}}
 	const indexName = "openspec/requirements.json"
 	data, err := fs.ReadFile(archive, indexName)
 	if err != nil {
@@ -98,7 +101,8 @@ func readIndex(archive fs.FS) (identifiers, error) {
 	}
 	var index struct {
 		Requirements []struct {
-			ID string `json:"id"`
+			ID          string `json:"id"`
+			Conditional bool   `json:"conditional"`
 		} `json:"requirements"`
 	}
 	if err := json.Unmarshal(data, &index); err != nil {
@@ -107,6 +111,9 @@ func readIndex(archive fs.FS) (identifiers, error) {
 	for _, r := range index.Requirements {
 		ids.order = append(ids.order, r.ID)
 		ids.requirements[r.ID] = true
+		if r.Conditional {
+			ids.conditional[r.ID] = true
+		}
 	}
 	specs, err := fs.Glob(archive, "openspec/specs/*/spec.md")
 	if err != nil {

@@ -94,7 +94,7 @@ func distinctManifestQueries(t testing.TB) []string {
 
 // manifestQueryCount is the number of distinct queries in the pinned manifest. A pin move can change it. A walk that
 // leaves out a member of an entry finds fewer, so the test of [QRY-003.04] fails for it.
-const manifestQueryCount = 557
+const manifestQueryCount = 558
 
 // TestManifestQueriesCompile tests [QRY-003.04]: each distinct query of the manifest compiles.
 func TestManifestQueriesCompile(t *testing.T) {

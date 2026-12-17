@@ -284,6 +284,11 @@ func addToControl(control, add *object, modifyParams map[*object]bool) {
 		return
 	}
 	if position == "starting" || position == "ending" {
+		// PRR-052: the title of an add with a by-id changes the target only, and only a model that has a title takes it.
+		// A part and a nested control have a title. A param, a prop and a link have none.
+		if title, ok := add.get("title"); ok && (target.key == "parts" || target.key == "controls") {
+			target.object.set("title", clone(title))
+		}
 		for _, key := range []string{"params", "props", "links", "parts"} {
 			if len(content[key]) == 0 {
 				continue

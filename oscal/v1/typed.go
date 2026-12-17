@@ -1,6 +1,9 @@
 package oscal
 
-import "github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+import (
+	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
+)
 
 // parseTyped runs the parse path on data and tests the type of the document. For a document of another type, it gives
 // an error in the category [ErrDocumentTypeMismatch] that names rootKey, the root key of the expected type [ERR-005].
@@ -14,9 +17,23 @@ func parseTyped[D OscalDocument](data []byte, rootKey string) (D, error) {
 	}
 	d, ok := doc.(D)
 	if !ok {
-		return zero, oscalerr.NewDocumentTypeMismatch(rootKey)
+		return zero, documentTypeMismatch(doc, rootKey)
 	}
 	return d, nil
+}
+
+// documentTypeMismatch makes the error for a valid document of another type than the expected type, whose root key is
+// rootKey [ERR-005]. The error is in the category [ErrDocumentTypeMismatch], which is a parse error, so it carries the
+// version property of [PRS-027] when the oscal-version of doc is not the active release. It carries none when doc is nil
+// or is a nil pointer to a wrapper, because such a document has no declared version.
+func documentTypeMismatch(doc OscalDocument, rootKey string) error {
+	e := oscalerr.NewDocumentTypeMismatch(rootKey)
+	if f, err := NewFacade(doc); err == nil {
+		if declared := f.OSCALVersion(); declared != specpin.Release() {
+			e.Version = &oscalerr.VersionProperty{Declared: declared, Release: specpin.Release()}
+		}
+	}
+	return e
 }
 
 // ParseAssessmentPlan reads an OSCAL JSON assessment plan from bytes [PRS-003]. A valid document of another type gives

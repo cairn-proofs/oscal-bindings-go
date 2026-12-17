@@ -55,11 +55,10 @@ func (e *emitter) marshalJSON(name string) {
 }
 
 // unmarshalJSON writes UnmarshalJSON of a document wrapper. The method runs the parse path on its input. For a document
-// of another type it reports the document-type mismatch error, and the message names the body key of the receiver
-// [JCD-006]. Only the document wrappers have this method, because the parse path is defined for a document: the root
-// key selects the schema, and no element has a schema check yet.
+// of another type it reports the document-type mismatch error of documentTypeMismatch, and the message names the body
+// key of the receiver [JCD-006]. Only the document wrappers have this method, because the parse path is defined for a
+// document: the root key selects the schema, and no element has a schema check yet.
 func (e *emitter) unmarshalJSON(en *Entry) {
-	e.use(importOscalErr)
 	e.line(fmt.Sprintf("func (v *%s) UnmarshalJSON(data []byte) error {", en.Name))
 	e.line("	doc, err := parseDocument(data)")
 	e.line("	if err != nil {")
@@ -67,7 +66,7 @@ func (e *emitter) unmarshalJSON(en *Entry) {
 	e.line("	}")
 	e.line(fmt.Sprintf("	d, ok := doc.(*%s)", en.Name))
 	e.line("	if !ok {")
-	e.line(fmt.Sprintf("		return oscalerr.NewDocumentTypeMismatch(%s)", goString(en.BodyField)))
+	e.line(fmt.Sprintf("		return documentTypeMismatch(doc, %s)", goString(en.BodyField)))
 	e.line("	}")
 	e.line("	*v = *d")
 	e.line("	return nil")
