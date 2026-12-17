@@ -437,45 +437,42 @@ func runInsertControls(node *object, imported []*imported) []*object {
 	return out
 }
 
+// copyGroupMembers copies the members of an included group into a custom group [PRR-032]. The title and the class of the
+// included group replace those of the custom group. The params, props, links and parts of the included group follow the
+// items that the custom group has. A call for each included group in order leaves the last title and class, and the
+// items in copy order.
+func copyGroupMembers(custom, included *object) {
+	if title, ok := included.get("title"); ok {
+		custom.set("title", clone(title))
+	}
+	if class, ok := included.get("class"); ok {
+		custom.set("class", clone(class))
+	}
+	for _, key := range []string{"params", "props", "links", "parts"} {
+		theirs := included.objects(key)
+		if len(theirs) == 0 {
+			continue
+		}
+		custom.setObjects(key, append(custom.objects(key), cloneObjects(theirs)...))
+	}
+}
+
 func buildCustomGroup(declaration *object, imports []*imported, held map[*poolParam]bool, customParams map[*object]bool) *object {
 	copy := cloneExcept(declaration, "groups", "insert-controls")
-	id, hasID := declaration.str("id")
-	var source *imported
-	var sourceGroup *object
-	if hasID {
-		for _, item := range imports {
-			for _, group := range item.groups {
-				groupID, ok := group.str("id")
-				if ok && groupID == id && item.selection.groupIncluded(group) {
-					source = item
-					sourceGroup = group
-					break
+	if id, hasID := declaration.str("id"); hasID {
+		// PRR-032: copy the members of each included group with the id, in import order and then in document order.
+		for _, source := range imports {
+			for _, sourceGroup := range source.groups {
+				groupID, ok := sourceGroup.str("id")
+				if !ok || groupID != id || !source.selection.groupIncluded(sourceGroup) {
+					continue
 				}
-			}
-			if sourceGroup != nil {
-				break
-			}
-		}
-	}
-	if source != nil && sourceGroup != nil {
-		if title, ok := sourceGroup.get("title"); ok {
-			copy.set("title", clone(title))
-		}
-		if class, ok := sourceGroup.get("class"); ok {
-			copy.set("class", clone(class))
-		}
-		for _, key := range []string{"params", "props", "links", "parts"} {
-			theirs := sourceGroup.objects(key)
-			if len(theirs) == 0 {
-				continue
-			}
-			own := copy.objects(key)
-			combined := append(own, cloneObjects(theirs)...)
-			copy.setObjects(key, combined)
-		}
-		for _, entry := range source.loose {
-			if entry.group == sourceGroup {
-				held[entry] = true
+				copyGroupMembers(copy, sourceGroup)
+				for _, entry := range source.loose {
+					if entry.group == sourceGroup {
+						held[entry] = true
+					}
+				}
 			}
 		}
 	}

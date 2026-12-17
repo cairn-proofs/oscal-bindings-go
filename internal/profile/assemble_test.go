@@ -8,11 +8,11 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 )
 
-func TestParseVersion(t *testing.T) {
+func TestParseVersion(t *testing.T) { // PRR-027.04, PRR-027.06
 	valid := map[string]string{
 		"1.2.3":                              "1.2.3",
-		"01.002.0003":                        "1.2.3",
 		"0.0.0":                              "0.0.0",
+		"10.20.30":                           "10.20.30",
 		"1.2.999999999999999999999999999999": "1.2.999999999999999999999999999999",
 	}
 	for text, want := range valid {
@@ -25,7 +25,8 @@ func TestParseVersion(t *testing.T) {
 			t.Errorf("versionText(parseVersion(%q)) = %q, want %q", text, got, want)
 		}
 	}
-	for _, text := range []string{"1.2", "1.2.3.4", "1.a.3", "1.2.3-rc2", " 1.2.3"} {
+	for _, text := range []string{"1.2", "1.2.3.4", "1.a.3", "1.2.3-rc2", " 1.2.3", "1.0.0-rc2", "01.2.3", "1.02.0",
+		"1.2.003", "1..3", "1.2.\u0663", ""} {
 		if _, ok := parseVersion(text); ok {
 			t.Errorf("parseVersion(%q) succeeded", text)
 		}
@@ -62,18 +63,77 @@ func TestBuildMetadataVersions(t *testing.T) {
 			}
 		})
 	}
-	t.Run("invalid version", func(t *testing.T) {
-		_, err := buildMetadata(profile, []*imported{{catalog: &object{}, versions: []string{"1.0.0-rc2"}}}, "2026-01-02T00:00:00Z", "")
+	t.Run("a version that is not comparable", func(t *testing.T) { // PRR-027.04
+		metadata, err := buildMetadata(profile, []*imported{{catalog: &object{}, versions: []string{"1.0.0-rc2"}}}, "2026-01-02T00:00:00Z", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := metadata.str("oscal-version"); got != "1.2.3" {
+			t.Errorf("oscal-version = %q, want 1.2.3", got)
+		}
+	})
+	t.Run("no comparable value", func(t *testing.T) { // PRR-027.05
+		abc := parseObject(t, `{"uuid":"00000000-0000-4000-8000-000000000001","metadata":{"title":"P","version":"1","oscal-version":"abc"}}`)
+		metadata, err := buildMetadata(abc, []*imported{{catalog: &object{}, versions: []string{"1.0.0-rc2"}}}, "2026-01-02T00:00:00Z", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := metadata.str("oscal-version"); got != "1.2.3" {
+			t.Errorf("oscal-version = %q, want 1.2.3", got)
+		}
+	})
+	t.Run("a leading zero", func(t *testing.T) { // PRR-027.06
+		low := parseObject(t, `{"uuid":"00000000-0000-4000-8000-000000000001","metadata":{"title":"P","version":"1","oscal-version":"1.1.0"}}`)
+		metadata, err := buildMetadata(low, []*imported{{catalog: &object{}, versions: []string{"1.02.0"}}}, "2026-01-02T00:00:00Z", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := metadata.str("oscal-version"); got != "1.1.0" {
+			t.Errorf("oscal-version = %q, want 1.1.0", got)
+		}
+	})
+	t.Run("numeric order", func(t *testing.T) { // PRR-027.07
+		low := parseObject(t, `{"uuid":"00000000-0000-4000-8000-000000000001","metadata":{"title":"P","version":"1","oscal-version":"1.1.9"}}`)
+		metadata, err := buildMetadata(low, []*imported{{catalog: &object{}, versions: []string{"1.1.10"}}}, "2026-01-02T00:00:00Z", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := metadata.str("oscal-version"); got != "1.1.10" {
+			t.Errorf("oscal-version = %q, want 1.1.10", got)
+		}
+	})
+	for _, text := range []string{"2.0.0", "2.0.0-rc1", "0.9.0", "10.0.0", "2"} {
+		t.Run("another major "+text, func(t *testing.T) { // PRR-041.02, PRR-041.03
+			_, err := buildMetadata(profile, []*imported{{catalog: &object{}, versions: []string{text}}}, "2026-01-02T00:00:00Z", "")
+			if !errors.Is(err, oscalerr.ErrResolution) || errors.Is(err, oscalerr.ErrParse) {
+				t.Fatalf("error = %v, want ErrResolution and not ErrParse", err)
+			}
+		})
+	}
+	t.Run("the profile of another major", func(t *testing.T) { // PRR-041.03
+		other := parseObject(t, `{"uuid":"00000000-0000-4000-8000-000000000001","metadata":{"title":"P","version":"1","oscal-version":"2.0.0-rc1"}}`)
+		_, err := buildMetadata(other, nil, "2026-01-02T00:00:00Z", "")
 		if !errors.Is(err, oscalerr.ErrResolution) {
 			t.Fatalf("error = %v, want ErrResolution", err)
 		}
 	})
-	t.Run("another major", func(t *testing.T) {
-		_, err := buildMetadata(profile, []*imported{{catalog: &object{}, versions: []string{"2.0.0"}}}, "2026-01-02T00:00:00Z", "")
-		if !errors.Is(err, oscalerr.ErrResolution) {
-			t.Fatalf("error = %v, want ErrResolution", err)
+}
+
+func TestCheckMajor(t *testing.T) { // PRR-041
+	for _, text := range []string{"1.2.3", "1.0.0-rc2", "1.2", "1", "abc", "", "v2.0.0"} {
+		if err := CheckMajor(text); err != nil {
+			t.Errorf("CheckMajor(%q) = %v, want nil", text, err)
 		}
-	})
+	}
+	for _, text := range []string{"2.0.0", "0.9.0", "10.0.0", "2.0.0-rc1", "2"} {
+		err := CheckMajor(text)
+		if !errors.Is(err, oscalerr.ErrResolution) || errors.Is(err, oscalerr.ErrParse) {
+			t.Errorf("CheckMajor(%q) = %v, want ErrResolution and not ErrParse", text, err)
+		}
+		if err != nil && !strings.Contains(err.Error(), text) {
+			t.Errorf("CheckMajor(%q) message %q does not name the value", text, err)
+		}
+	}
 }
 
 func TestMergeResourcesKeepAlways(t *testing.T) { // PRR-029.03 and PRR-029.04
@@ -109,6 +169,20 @@ func TestPruneInsertMarkerKeepsParam(t *testing.T) { // PRR-038.01
 	body := parseObject(t, `{"params":[{"id":"p1"}],"controls":[{"id":"ac-1","parts":[{"name":"statement","prose":"Use {{ insert: param, p1 }}"}]}]}`)
 	prune(body, &merged{})
 	requireIDs(t, body.objects("params"), "p1")
+}
+
+func TestPruneInsertMarkerOnlyCountsInAMarkupMember(t *testing.T) { // PRR-038.04, PRR-053
+	notMarkup := parseObject(t, `{"params":[{"id":"p1"}],"controls":[{"id":"ac-1","props":[{"name":"marker","value":"{{ insert: param, p1 }}"}]}]}`)
+	prune(notMarkup, &merged{})
+	if len(notMarkup.objects("params")) != 0 {
+		t.Errorf("a marker in the value of a prop kept %q", objectIDs(notMarkup.objects("params")))
+	}
+	inChoice := parseObject(t, `{"params":[{"id":"p1"}],"controls":[{"id":"ac-1","params":[{"id":"ac-1_prm","select":{"choice":["{{ insert: param, p1 }}"]}}]}]}`)
+	prune(inChoice, &merged{})
+	requireIDs(t, inChoice.objects("params"), "p1")
+	reference := parseObject(t, `{"params":[{"id":"p1"}],"controls":[{"id":"ac-1","props":[{"name":"x","value":"#p1"}]}]}`)
+	prune(reference, &merged{})
+	requireIDs(t, reference.objects("params"), "p1")
 }
 
 func TestPruneUsesLongestIdentifier(t *testing.T) { // PRR-038.03

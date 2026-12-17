@@ -28,7 +28,13 @@ import (
 //
 // Each target gets the JSON read and the schema check, so the limit json-depth applies to it, and an error of that read
 // or check is the parse error of the target. The constraint manifest does not run on a target, so a target that fails
-// only the manifest resolves. The operation stops before each call of resolver when ctx is done, and gives the error
+// only the manifest resolves.
+//
+// A target, or the profile, whose oscal-version has another major number than the active release gives [ErrResolution]
+// and never [ErrParse], also when the target fails the schema, because the schema check does not run for it [PRR-041].
+// [ResolveImport] gives [ErrParse] for the same target. A target that a limit of the read stops gives the parse error
+// that names the limit. An oscal-version that is not three numbers without a leading zero, such as 1.0.0-rc2, is no
+// fault and takes no part in the oscal-version of the result [PRR-027]. The operation stops before each call of resolver when ctx is done, and gives the error
 // of ctx as an error of the resolver. It also stops at an embedded (base64) target when ctx is done, with [ErrRead].
 //
 // The operation reads a target once for each import that names it. Two imports of one target give two reads, and a
@@ -69,14 +75,22 @@ func ResolveProfile(ctx context.Context, doc OscalDocument, baseURI string, reso
 
 // parseProfileTarget reads the bytes of a target and checks the tree against the schema. It does not run the constraint
 // manifest, because a target is schema-valid and can fail the manifest [PRR-002]. The errors are those of the first two
-// steps of checkDocument.
+// steps of checkDocument, with one exception [PRR-041]: a target whose declared version has another major number than
+// the active release gives the resolution error of profile.CheckMajor, and the schema check does not run for it. So a
+// target of another major version gives the same category, whether or not it also fails the schema. An error of the
+// read, for example a limit, returns first and is a parse error.
 func parseProfileTarget(data []byte) (jsontree.Value, error) {
 	tree, err := jsontree.Parse(data)
 	if err != nil {
 		return nil, err
 	}
+	if _, declared, ok := schemacheck.DeclaredVersion(tree); ok {
+		if err := profile.CheckMajor(declared); err != nil {
+			return nil, err
+		}
+	}
 	if err := schemacheck.Check(tree); err != nil {
-		return nil, err
+		return nil, withVersion(err, tree)
 	}
 	return tree, nil
 }

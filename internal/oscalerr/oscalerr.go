@@ -70,9 +70,21 @@ type Error struct {
 	// Limit is the name of the limit that stopped the operation [ERR-010]. The empty string means that the error
 	// carries no limit property.
 	Limit string
+	// Version is the version property of a parse error [PRS-027]: the declared version of the input and the active
+	// release. Nil means that the error carries no version property.
+	Version *VersionProperty
 
 	msg   string
 	cause error
+}
+
+// VersionProperty is the version property of a parse error [PRS-027]. A parse error carries it when the input has a
+// declared version [PRS-025] that is not the active release.
+type VersionProperty struct {
+	// Declared is the declared version of the input, as the input writes it.
+	Declared string
+	// Release is the active release of the binding.
+	Release string
 }
 
 // Failure is one structured entry of a parse error [PRS-006].

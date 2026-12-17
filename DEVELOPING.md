@@ -13,7 +13,7 @@ download URL in `pin.archive`. The test `TestRecordRepeatsThePin` fails when the
 when `pin.archive` is not an `https://` URL ([PIN-003](openspec/specs/spec-pin/spec.md)). The tools and the hook take the
 pin only from these two places. The repository holds no copy of the archive.
 
-1. `Version` is the pinned version of the spec artifact: `0.12.0+oscal.1.2.3`.
+1. `Version` is the pinned version of the spec artifact: `0.13.0+oscal.1.2.3`.
 2. `SHA256` is the hash of the release archive of that version.
 3. `ArchiveURL` is the download URL of the release archive.
 4. The OSCAL release is the build metadata of `Version` after `+oscal.`. For this pin, the release is `1.2.3`.
@@ -37,14 +37,22 @@ To change the pin, do these steps in order:
 3. Change `sha256` in `pin` in `openspec/traceability.json`. `TestRecordRepeatsThePin` fails when the record differs
    from the constants.
 4. Extract the new archive to a temporary directory. In the root of the repository, run
-   `mise exec -- sh <extracted archive>/templates/binding/bin/install.sh` with no other argument. The script verifies
-   the file of `OSCAL_SPECS_ARCHIVE` by `pin.sha256`. It writes `pin.archive`, `openspec/config.yaml`,
-   `.githooks/pre-commit`, `AGENTS.md` above the section "Binding notes", and `badge` in the record. It reports each
-   requirement that has no status in the record.
-5. Do not give a status by hand. The statuses come from the evidence, and step 9 derives them and refreshes `badge`. Until
-   then, the script reports each new requirement as one that has no status, and `TestRecordStatuses` fails.
-6. Compare `openspec/config.yaml` with `git diff`, and restore the entries of this binding that the script removed. Do
-   this after the last run of the script, because each run overwrites the file.
+   `mise exec -- sh <extracted archive>/templates/binding/bin/install.sh --openspec` with no other argument. The script
+   verifies the file of `OSCAL_SPECS_ARCHIVE` by `pin.sha256`. It writes `pin.archive`, `.githooks/pre-commit`, the
+   contract store block of `AGENTS.md` between its two marker lines, and `badge` in the record. It registers the
+   archive as an OpenSpec store, and it keeps `openspec/config.yaml` and `openspec/spec-ids.yaml`. It reports each
+   requirement that has no status in the record. Then run
+   `node <extracted archive>/templates/binding/bin/check-binding.mjs --contract-store <extracted archive>`. It exits
+   0, except for the requirements that have no status and for `[record-corpus]` when the new corpus has another number
+   of cases than `corpus.cases`. Step 9 repairs both.
+5. Set the `id` of the `references` entry of `openspec/config.yaml` to the store id that the script prints. The id names
+   the release, so the plan reads the specs of the pinned archive and never the `main` branch. The entry has no
+   `remote`. The script does not write this file after the first install, so the file keeps the other entries of this
+   binding.
+6. Give `not-offered` by hand to each conditional requirement of a feature that this binding does not offer, also when
+   the requirement is not new. These are the requirements of the index with `conditional` `true`. The binding offers no
+   resolver of its own, no evaluator of the archive and no YAML. The section "The requirement statuses" states when
+   `go test ./...` accepts the status.
 7. Copy three files of the new archive into the binding without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
    2. `manifest/<release>/names.json` to `internal/schemacheck/names.json`.
@@ -59,7 +67,8 @@ To change the pin, do these steps in order:
 9. Run `go generate ./oscal/v1`, and then refresh `corpus` with the steps of the section "The corpus result". The
    corpus run uses the generated model, so the model comes first. Until the refresh, the hook fails with
    `[record-corpus]` when the new corpus has another number of cases than `corpus.cases`. Then derive the statuses with
-   the steps of the section "The requirement statuses". They read `corpus`, so they come after it.
+   the steps of the section "The requirement statuses". They read `corpus`, so they come after it. Last, run the command
+   of step 4 again to refresh `badge`, and then the checker, which now exits 0.
 10. Move the contract links in `openspec/specs/` and `docs/` to the tag of the new release. Change the version in item 1
    of this section and in `.agents/summary/`. `docs/performance.md` names the version of its measurements, so change it
    only with new measurements.
@@ -92,17 +101,26 @@ Refresh `corpus` after a pin move, and after a change of `oscal/v1/testdata/conf
 ## The requirement statuses
 
 The member `requirements` of `openspec/traceability.json` holds the status of each requirement of the pinned index. A
-person does not write a status. The status comes from evidence ([RST-003](openspec/specs/requirement-status/spec.md)),
-and the package `internal/reqstatus` derives it from files only: the pinned archive, the record and the Go sources.
+person does not write a status, with one exception: `not-offered`. The status comes from evidence
+([RST-003](openspec/specs/requirement-status/spec.md)), and the package `internal/reqstatus` derives it from files only:
+the pinned archive, the record and the Go sources.
 
 A requirement is `implemented` when it has at least one item of evidence for the requirement or for one of its
-scenarios. It is `not-implemented` when it has none. These are the three kinds of evidence:
+scenarios. It is `not-implemented` when it has none, except for `not-offered`, which the paragraph after the list states. These
+are the three kinds of evidence:
 
 1. A corpus case that cites the requirement or one of its scenarios and passes. A case does not pass when this binding
    skips it (the operation starts with `yaml-`, or the case has `"yaml": true`), or when `corpus.failed` or
    `corpus.expected` holds its id.
 2. An operation entry of the record that cites the requirement.
 3. A test that registers a scenario of the requirement with a directive line in its doc comment, as the next list says.
+
+The status `not-offered` is the one status that a person writes. Give it by hand to a requirement whose index entry has
+`conditional` `true`, when the binding does not offer the feature, also when the requirement is not new. `go test ./...`
+accepts it only for such a requirement that has no evidence. `TestRecordStatuses` fails when the record gives
+`not-offered` to a requirement that is not conditional, or to a requirement that has evidence. The failure names the
+requirement, both statuses, and the reason or the evidence. The command of the steps below keeps `not-offered` under the
+same rule, and it never writes the status itself.
 
 Some requirements have no corpus case and no operation, for example the rules of the generator. A test proves them. To
 register a scenario:

@@ -369,7 +369,7 @@ func TestElementDifferentialWithTheDocument(t *testing.T) {
 			withFailures++
 		}
 	}
-	if checked != 239 || withFailures < 100 {
-		t.Errorf("the test checked %d cases, and %d have a failure, want 239 cases and many failures", checked, withFailures)
+	if checked != 240 || withFailures < 100 {
+		t.Errorf("the test checked %d cases, and %d have a failure, want 240 cases and many failures", checked, withFailures)
 	}
 }

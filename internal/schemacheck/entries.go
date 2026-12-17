@@ -102,9 +102,16 @@ func (b *builder) add(e *jsonschema.ValidationError, rank, order int, name, text
 	if !ok {
 		panic(fmt.Sprintf("schemacheck: the location %v is not in the tree", e.InstanceLocation))
 	}
-	key := path.String()
-	if rank != rankValue {
-		key += "\x00" + strconv.Itoa(rank) + "\x00" + name
+	b.addFault(fault{path: path, position: position, rank: rank, order: order, message: text}, name)
+}
+
+// addFault adds f unless the builder has a fault of the same kind at its location already. A name fault (a rank other
+// than rankValue) is the same as another when its location, rank and name are equal. A value fault is the same as
+// another when its location is equal, so the first value fault at a location stays.
+func (b *builder) addFault(f fault, name string) {
+	key := f.path.String()
+	if f.rank != rankValue {
+		key += "\x00" + strconv.Itoa(f.rank) + "\x00" + name
 		if b.seenName[key] {
 			return
 		}
@@ -115,7 +122,7 @@ func (b *builder) add(e *jsonschema.ValidationError, rank, order int, name, text
 		}
 		b.seenValue[key] = true
 	}
-	b.faults = append(b.faults, fault{path: path, position: position, rank: rank, order: order, message: text})
+	b.faults = append(b.faults, f)
 }
 
 // walk goes through the error tree of the library and adds the faults.

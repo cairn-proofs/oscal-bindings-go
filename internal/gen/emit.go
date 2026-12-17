@@ -76,7 +76,6 @@ const modulePath = "github.com/cairn-proofs/oscal-bindings-go"
 const (
 	importJSON     = "encoding/json"
 	importJSONTree = modulePath + "/internal/jsontree"
-	importOscalErr = modulePath + "/internal/oscalerr"
 )
 
 // use records that the emitted code needs the package at path.

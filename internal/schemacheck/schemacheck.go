@@ -101,24 +101,38 @@ func IsDateTimeWithTimezone(s string) bool {
 	return loaded().dateTime.Validate(s) == nil
 }
 
-// Check checks root against the schema. It returns nil for a tree that conforms to the schema. For another tree it
-// returns an error of internal/oscalerr: a parse error that carries the failure entries, or a parse error with no
-// entries when the input names no document type.
+// Check checks root against the schema and applies the major number rule [PRS-026]. It returns nil for a tree that
+// conforms to the schema and whose declared version has no other major number than the active release. For another
+// tree it returns an error of internal/oscalerr: a parse error that carries the failure entries, or a parse error with
+// no entries when the input names no document type.
+//
+// The entry of the major number rule is at the oscal-version of the metadata. It joins the entries of the schema in the
+// order of their locations. When the schema has a fault at the same location, that entry stays and the entry of the
+// rule is not added.
 func Check(root jsontree.Value) error {
 	ck := loaded()
 	n, err := ck.selectWrapper(root)
 	if err != nil {
 		return err
 	}
+	rule, ruleFound := versionFault(root)
 	verr := ck.wrappers[n].Validate(convert(root))
 	if verr == nil {
-		return nil
+		if !ruleFound {
+			return nil
+		}
+		return oscalerr.NewValidationError([]oscalerr.Failure{{Location: rule.path.String(), Message: rule.message}})
 	}
 	var ve *jsonschema.ValidationError
 	if !errors.As(verr, &ve) {
 		panic(fmt.Sprintf("schemacheck: the library gave an error that is not a validation error: %v", verr))
 	}
-	return oscalerr.NewValidationError(ck.entries(root, nil, ve))
+	b := &builder{ck: ck, root: root, seenValue: map[string]bool{}, seenName: map[string]bool{}}
+	b.walk(ve)
+	if ruleFound {
+		b.addFault(rule, "")
+	}
+	return oscalerr.NewValidationError(b.failures())
 }
 
 // selectWrapper finds the index N of the wrapper #/oneOf/N that the root key of the input names [PRS-013].

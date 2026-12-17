@@ -7,6 +7,13 @@ package oscal
 // the error list the failures of the schema check, or the failures of the constraint manifest. A document that conforms
 // to the schema is checked against the manifest, and each failed constraint is one entry with the id of the constraint.
 // The limits constraint-work and constraint-failures can stop the check. docs/limits.md lists them.
+//
+// The declared version of a document is the oscal-version of its metadata. A declared version whose major number, the
+// integer of its leading ASCII digits, is not the major number of [OSCALRelease] is a fault of the document [PRS-026].
+// The error then has one entry at that oscal-version. A value with no leading digit has no major number, so it is no
+// fault. When the input is JSON that no limit stopped, and its declared version is not the text of the active release,
+// the error also carries the version property in its field Version, with the declared version and the active release
+// [PRS-027]. This holds for each parse error of such an input, not only for a major number that differs.
 func Parse(data []byte) (OscalDocument, error) {
 	return parseDocument(data)
 }
@@ -34,8 +41,8 @@ func ParseFile(path string) (OscalDocument, error) {
 // Valid reports whether data is a valid OSCAL JSON document [ERR-002]. It returns true when [Parse] gives no error for
 // the same bytes, and false otherwise. It never reports an error. It builds no model.
 //
-// The limits of Parse apply to Valid. Valid returns false for a document that breaks a constraint, and for a document
-// that a limit stops.
+// The limits of Parse apply to Valid. Valid returns false for a document that breaks a constraint, for a document of
+// another major version than the active release, and for a document that a limit stops.
 func Valid(data []byte) bool {
 	_, err := checkDocument(data)
 	return err == nil

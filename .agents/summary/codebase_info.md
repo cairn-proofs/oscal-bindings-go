@@ -6,7 +6,7 @@
 2. Purpose: the Go binding of the OSCAL bindings contract. The contract lives in the spec store
    `cairn-proofs/oscal-bindings-specs`. This repository holds only Go code, binding-local specs, the traceability
    record and the record of expected conformance failures.
-3. Pinned contract: spec artifact `0.12.0+oscal.1.2.3` (OSCAL release `1.2.3`). The pin is in
+3. Pinned contract: spec artifact `0.13.0+oscal.1.2.3` (OSCAL release `1.2.3`). The pin is in
    `internal/specpin/specpin.go`. The member `pin` of `openspec/traceability.json` repeats the hash and the download URL
    of the archive. The repository holds no copy of the archive. The pre-commit hook reads the archive from the file of
    `OSCAL_SPECS_ARCHIVE`, which `mise run archive` writes. `DEVELOPING.md`, section "The spec pin", gives the pin-move

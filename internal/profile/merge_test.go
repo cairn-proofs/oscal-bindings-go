@@ -1,6 +1,9 @@
 package profile
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func bodyOf(t *testing.T, text, key string) *object {
 	t.Helper()
@@ -104,6 +107,32 @@ func TestCustomInsertSelectsChildWithoutAncestor(t *testing.T) { // PRR-016.02
 	item := makeImported(catalog, node, 0)
 	result := merge(profile, []*imported{item})
 	requireIDs(t, result.body.objects("controls"), "ac-2.1")
+}
+
+func TestCustomGroupCopiesEachIncludedGroupWithTheID(t *testing.T) { // PRR-032.03
+	first := bodyOf(t, catalogJSON("A", `"groups":[{"id":"g1","title":"S1","class":"c1","props":[{"name":"n","value":"p-a"}],"controls":[{"id":"ac-1"}]}]`), "catalog")
+	second := bodyOf(t, catalogJSON("B", `"groups":[{"id":"g1","title":"S2","props":[{"name":"n","value":"p-b"}],"controls":[{"id":"ac-9"}]}]`), "catalog")
+	profile := bodyOf(t, profileJSON("00000000-0000-4000-8000-000000000001",
+		`{"href":"https://example.org/a.json","include-all":{}},{"href":"https://example.org/b.json","include-all":{}}`,
+		`"merge":{"custom":{"groups":[{"id":"g1","title":"Custom","props":[{"name":"n","value":"p-c"}]}]}}`), "profile")
+	imports := profile.objects("imports")
+	result := merge(profile, []*imported{makeImported(first, imports[0], 0), makeImported(second, imports[1], 1)})
+	groups := result.body.objects("groups")
+	requireIDs(t, groups, "g1")
+	if title, _ := groups[0].str("title"); title != "S2" {
+		t.Errorf("title = %q, want S2", title)
+	}
+	if class, _ := groups[0].str("class"); class != "c1" {
+		t.Errorf("class = %q, want c1", class)
+	}
+	var values []string
+	for _, prop := range groups[0].objects("props") {
+		value, _ := prop.str("value")
+		values = append(values, value)
+	}
+	if strings.Join(values, ",") != "p-c,p-a,p-b" {
+		t.Errorf("props = %q, want p-c, p-a, p-b", values)
+	}
 }
 
 func TestInsertControlsUsesCodePointOrder(t *testing.T) { // PRR-033.04

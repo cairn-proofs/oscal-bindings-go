@@ -206,6 +206,30 @@ func TestResolveProfileTargetThatFailsTheSchema(t *testing.T) { // PRO-004.04
 	}
 }
 
+func TestResolveProfileTargetOfAnotherMajorVersion(t *testing.T) { // PRO-004.06, PRR-041.02, PRR-041.04
+	doc := resolveProfile(t, profileTestURI)
+	otherMajor := strings.Replace(profileTestCatalog, `"oscal-version":"1.2.3"`, `"oscal-version":"2.0.0"`, 1)
+	cases := map[string]string{
+		"a valid document": otherMajor,
+		"a schema fault":   strings.Replace(otherMajor, `"controls":`, `"unknown-field":1,"controls":`, 1),
+	}
+	for name, target := range cases {
+		t.Run(name, func(t *testing.T) {
+			resolver := profileTestResolver(profileTestURI, []byte(target))
+			catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+				resolver, profileTestTimestamp)
+			if catalog != nil || !errors.Is(err, ErrResolution) || errors.Is(err, ErrParse) {
+				t.Fatalf("catalog = %v, error = %v, want ErrResolution and not ErrParse", catalog != nil, err)
+			}
+			_, _, importErr := ResolveImport(context.Background(), doc,
+				"$['profile']['imports'][0]['href']", "https://example.org/p/profile.json", resolver)
+			if !errors.Is(importErr, ErrParse) {
+				t.Errorf("ResolveImport error = %v, want ErrParse", importErr)
+			}
+		})
+	}
+}
+
 func TestResolveProfileStopsWhenTheContextIsDone(t *testing.T) { // PRO-004.05
 	doc := resolveProfile(t, profileTestURI)
 	calls := 0

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
-	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 )
 
 // OSCALRelease is the OSCAL release that the types of this package model.
@@ -719,7 +718,7 @@ func (v *AssessmentPlanDocument) UnmarshalJSON(data []byte) error {
 	}
 	d, ok := doc.(*AssessmentPlanDocument)
 	if !ok {
-		return oscalerr.NewDocumentTypeMismatch("assessment-plan")
+		return documentTypeMismatch(doc, "assessment-plan")
 	}
 	*v = *d
 	return nil
@@ -1065,7 +1064,7 @@ func (v *AssessmentResultsDocument) UnmarshalJSON(data []byte) error {
 	}
 	d, ok := doc.(*AssessmentResultsDocument)
 	if !ok {
-		return oscalerr.NewDocumentTypeMismatch("assessment-results")
+		return documentTypeMismatch(doc, "assessment-results")
 	}
 	*v = *d
 	return nil
@@ -2482,7 +2481,7 @@ func (v *CatalogDocument) UnmarshalJSON(data []byte) error {
 	}
 	d, ok := doc.(*CatalogDocument)
 	if !ok {
-		return oscalerr.NewDocumentTypeMismatch("catalog")
+		return documentTypeMismatch(doc, "catalog")
 	}
 	*v = *d
 	return nil
@@ -3000,7 +2999,7 @@ func (v *ComponentDefinitionDocument) UnmarshalJSON(data []byte) error {
 	}
 	d, ok := doc.(*ComponentDefinitionDocument)
 	if !ok {
-		return oscalerr.NewDocumentTypeMismatch("component-definition")
+		return documentTypeMismatch(doc, "component-definition")
 	}
 	*v = *d
 	return nil
@@ -5874,7 +5873,7 @@ func (v *MappingCollectionDocument) UnmarshalJSON(data []byte) error {
 	}
 	d, ok := doc.(*MappingCollectionDocument)
 	if !ok {
-		return oscalerr.NewDocumentTypeMismatch("mapping-collection")
+		return documentTypeMismatch(doc, "mapping-collection")
 	}
 	*v = *d
 	return nil
@@ -8774,7 +8773,7 @@ func (v *PlanOfActionAndMilestonesDocument) UnmarshalJSON(data []byte) error {
 	}
 	d, ok := doc.(*PlanOfActionAndMilestonesDocument)
 	if !ok {
-		return oscalerr.NewDocumentTypeMismatch("plan-of-action-and-milestones")
+		return documentTypeMismatch(doc, "plan-of-action-and-milestones")
 	}
 	*v = *d
 	return nil
@@ -9117,7 +9116,7 @@ func (v *ProfileDocument) UnmarshalJSON(data []byte) error {
 	}
 	d, ok := doc.(*ProfileDocument)
 	if !ok {
-		return oscalerr.NewDocumentTypeMismatch("profile")
+		return documentTypeMismatch(doc, "profile")
 	}
 	*v = *d
 	return nil
@@ -11945,7 +11944,7 @@ func (v *SystemSecurityPlanDocument) UnmarshalJSON(data []byte) error {
 	}
 	d, ok := doc.(*SystemSecurityPlanDocument)
 	if !ok {
-		return oscalerr.NewDocumentTypeMismatch("system-security-plan")
+		return documentTypeMismatch(doc, "system-security-plan")
 	}
 	*v = *d
 	return nil

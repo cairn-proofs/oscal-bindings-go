@@ -12,6 +12,7 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
 
 // This file holds the runtime of the JSON codec: the writer that the generated encoders use, the readers that the
@@ -324,29 +325,57 @@ var constraintEvaluator constraint.Evaluator = constraint.Default
 // checkDocument runs the steps of the parse path that can fail [JCD-001]. It reads the bytes into a tree, checks the
 // tree against the schema, and checks the tree against the constraint manifest [CEV-005]. It stops at the first step
 // that fails, so a document that fails the schema gives no entry with a constraint identifier. The error of a failed step
-// is a parse error. Valid and parseDocument call it, so both give the same verdict.
+// is a parse error. The error of a step after the read carries the version property when withVersion states it. Valid
+// and parseDocument call it, so both give the same verdict.
 func checkDocument(data []byte) (jsontree.Value, error) {
 	tree, err := jsontree.Parse(data)
 	if err != nil {
 		return nil, err
 	}
+	if err := checkTree(tree); err != nil {
+		return nil, withVersion(err, tree)
+	}
+	return tree, nil
+}
+
+// checkTree runs the schema check and the constraint check on a tree, in that order, and stops at the first step that
+// fails.
+func checkTree(tree jsontree.Value) error {
 	if err := schemacheck.Check(tree); err != nil {
-		return nil, err
+		return err
 	}
 	res, err := constraint.Run(constraintEvaluator, constraint.Entries(), tree)
 	if errors.Is(err, constraint.ErrWorkLimit) {
-		return nil, oscalerr.NewParseLimitError(constraint.WorkLimitName, nil)
+		return oscalerr.NewParseLimitError(constraint.WorkLimitName, nil)
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if res.Incomplete {
-		return nil, oscalerr.NewParseLimitError(constraint.FailureLimitName, entriesOf(res.Failures))
+		return oscalerr.NewParseLimitError(constraint.FailureLimitName, entriesOf(res.Failures))
 	}
 	if len(res.Failures) > 0 {
-		return nil, oscalerr.NewValidationError(entriesOf(res.Failures))
+		return oscalerr.NewValidationError(entriesOf(res.Failures))
 	}
-	return tree, nil
+	return nil
+}
+
+// withVersion gives err the version property of [PRS-027], and returns err unchanged when the property does not apply.
+// The property applies when err is a parse error that identifies no limit, and tree has a declared version [PRS-025]
+// that is not the text of the active release. The tree is the tree that the error comes from, so the input is JSON
+// text that the reader accepted. The function copies the error and leaves err as it is.
+func withVersion(err error, tree jsontree.Value) error {
+	var e *oscalerr.Error
+	if !errors.As(err, &e) || !errors.Is(err, oscalerr.ErrParse) || e.Limit != "" {
+		return err
+	}
+	_, declared, ok := schemacheck.DeclaredVersion(tree)
+	if !ok || declared == specpin.Release() {
+		return err
+	}
+	withProperty := *e
+	withProperty.Version = &oscalerr.VersionProperty{Declared: declared, Release: specpin.Release()}
+	return &withProperty
 }
 
 // entriesOf makes one entry of a parse error for each failure of the constraint check [CEV-005]. The location is the

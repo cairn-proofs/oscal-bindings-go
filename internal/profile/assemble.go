@@ -15,35 +15,50 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/uuid"
 )
 
+// version is a comparable oscal-version [PRR-027]: three runs of ASCII digits, none with a leading zero unless it is the
+// single digit 0. The runs are text, so a run of any length compares exactly.
 type version struct {
 	parts []string
 }
 
+// parseVersion reads a comparable oscal-version [PRR-027]. It reports false for another value: a value with another
+// number of runs than three, an empty run, a character that is not an ASCII digit, or a run of more than one digit that
+// starts with 0.
 func parseVersion(text string) (version, bool) {
 	parts := strings.Split(text, ".")
 	if len(parts) != 3 {
 		return version{}, false
 	}
-	for i, part := range parts {
-		if part == "" {
+	for _, part := range parts {
+		if part == "" || len(part) > 1 && part[0] == '0' {
 			return version{}, false
 		}
-		for _, r := range part {
-			if r < '0' || r > '9' {
+		for i := 0; i < len(part); i++ {
+			if part[i] < '0' || part[i] > '9' {
 				return version{}, false
 			}
 		}
-		parts[i] = normalizeComponent(part)
 	}
 	return version{parts: parts}, true
 }
 
-func normalizeComponent(part string) string {
-	normalized := strings.TrimLeft(part, "0")
-	if normalized == "" {
-		return "0"
+// CheckMajor gives the resolution error of [PRR-041] for an oscal-version whose major number [PRS-025] is not the major
+// number of the active release. It returns nil for a value that has no major number and for a value with the major
+// number of the active release.
+func CheckMajor(oscalVersion string) error {
+	major, ok := schemacheck.MajorNumber(oscalVersion)
+	if !ok {
+		return nil
 	}
-	return normalized
+	active, ok := schemacheck.MajorNumber(specpin.Release())
+	if !ok {
+		return oscalerr.NewResolutionError(fmt.Sprintf("the active release %q has no major number", specpin.Release()))
+	}
+	if major == active {
+		return nil
+	}
+	return oscalerr.NewResolutionError(fmt.Sprintf("the oscal-version %q of the target has another major version than the release %s",
+		oscalVersion, specpin.Release()))
 }
 
 func compareVersions(a, b version) int {
@@ -85,15 +100,11 @@ func buildMetadata(profileObject *object, imported []*imported, timestamp, baseU
 	}
 	parsed := make([]version, 0, len(versions))
 	for _, text := range versions {
-		v, ok := parseVersion(text)
-		if !ok {
-			return nil, oscalerr.NewResolutionError(fmt.Sprintf("the oscal-version %q is not MAJOR.MINOR.PATCH", text))
+		if err := CheckMajor(text); err != nil {
+			return nil, err
 		}
-		parsed = append(parsed, v)
-	}
-	for _, v := range parsed {
-		if v.parts[0] != active.parts[0] {
-			return nil, oscalerr.NewResolutionError(fmt.Sprintf("the oscal-version %q has another major version than the release %s", versionText(v), specpin.Release()))
+		if v, ok := parseVersion(text); ok {
+			parsed = append(parsed, v)
 		}
 	}
 	highest := active
@@ -248,7 +259,10 @@ func walkStrings(value any, out *[]string) {
 	}
 }
 
-func stringsOf(value *object, kind string, out *[]string) {
+// skippedMembers gives the names of the members that the strings of an object of the kind do not include. A control
+// leaves out its nested controls, and a group leaves out its params, controls and groups, because each of them is a
+// holder of its own strings.
+func skippedMembers(kind string) map[string]bool {
 	skip := map[string]bool{}
 	switch kind {
 	case "control":
@@ -258,9 +272,46 @@ func stringsOf(value *object, kind string, out *[]string) {
 		skip["controls"] = true
 		skip["groups"] = true
 	}
+	return skip
+}
+
+// stringsOf collects each string of the object, except those of the members that skippedMembers names for kind.
+func stringsOf(value *object, kind string, out *[]string) {
+	skip := skippedMembers(kind)
 	for _, member := range value.members {
 		if !skip[member.key] {
 			walkStrings(member.value, out)
+		}
+	}
+}
+
+// walkMarkupStrings collects each string that is a value of a member named in markup. The key is the name of the member
+// that holds value. An array takes the name of its member, so each string of a markup array is a markup value. A string
+// of another member is not collected, for example the value of a prop [PRR-053].
+func walkMarkupStrings(key string, value any, markup map[string]bool, out *[]string) {
+	switch value := value.(type) {
+	case string:
+		if markup[key] {
+			*out = append(*out, value)
+		}
+	case []any:
+		for _, item := range value {
+			walkMarkupStrings(key, item, markup, out)
+		}
+	case *object:
+		for _, member := range value.members {
+			walkMarkupStrings(member.key, member.value, markup, out)
+		}
+	}
+}
+
+// markupStringsOf collects each markup value of the object, from the same members as stringsOf. A markup value is a
+// string of a member whose name is in markup [PRR-053].
+func markupStringsOf(value *object, kind string, markup map[string]bool, out *[]string) {
+	skip := skippedMembers(kind)
+	for _, member := range value.members {
+		if !skip[member.key] {
+			walkMarkupStrings(member.key, member.value, markup, out)
 		}
 	}
 }
@@ -361,6 +412,7 @@ func prune(body *object, merged *merged) {
 		}
 	}
 
+	markup := schemacheck.MarkupMembers()
 	scanned := map[*object]bool{}
 	for head := 0; head < len(queue); head++ {
 		entry := queue[head]
@@ -368,9 +420,9 @@ func prune(body *object, merged *merged) {
 			continue
 		}
 		scanned[entry.object] = true
-		var stringsFound []string
-		stringsOf(entry.object, entry.kind, &stringsFound)
-		for _, text := range stringsFound {
+		var markupFound []string
+		markupStringsOf(entry.object, entry.kind, markup, &markupFound)
+		for _, text := range markupFound {
 			for _, match := range insertMarker.FindAllStringSubmatch(text, -1) {
 				for _, item := range byID[match[1]] {
 					if item.kind != "param" || used[item] {
@@ -381,6 +433,10 @@ func prune(body *object, merged *merged) {
 					queue = append(queue, rootObject{object: item.object, kind: "other"})
 				}
 			}
+		}
+		var stringsFound []string
+		stringsOf(entry.object, entry.kind, &stringsFound)
+		for _, text := range stringsFound {
 			for offset := 0; offset < len(text); {
 				index := strings.IndexByte(text[offset:], '#')
 				if index < 0 {
