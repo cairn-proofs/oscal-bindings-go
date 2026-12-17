@@ -280,6 +280,77 @@ func TestReleasePublishesOnlyAfterTheConformanceRun(t *testing.T) {
 	}
 }
 
+// TestReleaseCheckRejectsEachAdditionalMissingFact checks the other fault paths of check [SRF-022.02] [SRF-022.05].
+// Each mutation removes or changes one fact of the release pipeline, and the check must name that fact.
+func TestReleaseCheckRejectsEachAdditionalMissingFact(t *testing.T) {
+	release, build := readFiles(t)
+	cases := []struct {
+		name string
+		// inBuild is true when the change is in build.yml, and false when it is in release.yml.
+		inBuild      bool
+		old, replace string
+		want         string
+	}{
+		{"the job zip does not need gate", false,
+			"    needs: [check, gate]\n", "    needs: [check]\n", "the job zip does not need the job gate"},
+		{"the job proxy does not need tag", false,
+			"    needs: [check, zip, tag]\n", "    needs: [check, zip]\n", "the job proxy does not need the job tag"},
+		{"the job publish does not need proxy", false,
+			"    needs: [check, zip, proxy]\n", "    needs: [check, zip]\n", "the job publish does not need the job proxy"},
+		{"the job gate does not call build.yml", false,
+			"    uses: ./.github/workflows/build.yml\n", "    uses: ./.github/workflows/other.yml\n",
+			"the job gate does not call ./.github/workflows/build.yml"},
+		{"the test of the zip runs outside the extracted module", false,
+			"      - name: Test the module\n" +
+				"        working-directory: ${{ runner.temp }}/module/github.com/cairn-proofs/oscal-bindings-go@${{ needs.check.outputs.tag }}\n" +
+				"        run: go test ./...",
+			"      - name: Test the module\n" +
+				"        working-directory: /tmp\n" +
+				"        run: go test ./...",
+			"does not run in the extracted module"},
+		{"the job test-zip is conditional", false,
+			"  test-zip:\n    name: test the module zip (Go ${{ matrix.go }})\n",
+			"  test-zip:\n    if: false\n    name: test the module zip (Go ${{ matrix.go }})\n",
+			"the job test-zip has no step"},
+		{"the job test of build.yml is conditional", true,
+			"  test:\n    name: vet and test (Go ${{ matrix.go }})\n",
+			"  test:\n    if: false\n    name: vet and test (Go ${{ matrix.go }})\n",
+			"the job test has no step"},
+		{"the attestation step is missing", false,
+			"      - uses: actions/attest-build-provenance@v4\n", "",
+			"the job publish has no step actions/attest-build-provenance"},
+		{"the release command names no asset", false,
+			`gh release create "$TAG" "${args[@]}" "oscal-bindings-go-$TAG.zip" SHA256SUMS`,
+			`gh release create "$TAG" "${args[@]}"`,
+			`the command gh release create names no asset after "${args[@]}"`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			changedRelease, changedBuild := release, build
+			if c.inBuild {
+				changedBuild = strings.Replace(build, c.old, c.replace, 1)
+			} else {
+				changedRelease = strings.Replace(release, c.old, c.replace, 1)
+			}
+			if changedRelease == release && changedBuild == build {
+				t.Fatalf("the text %q is not in the file", c.old)
+			}
+			problems := strings.Join(check(changedRelease, changedBuild), "\n")
+			if !strings.Contains(problems, c.want) {
+				t.Errorf("problems = %q, want one that holds %q", problems, c.want)
+			}
+		})
+	}
+	t.Run("the jobs are missing", func(t *testing.T) {
+		problems := strings.Join(check("jobs:\n", build), "\n")
+		for _, name := range []string{"gate", "zip", "test-zip", "tag", "proxy", "publish"} {
+			if !strings.Contains(problems, "the job "+name+" is missing") {
+				t.Errorf("problems = %q, want the missing job %s", problems, name)
+			}
+		}
+	})
+}
+
 // TestReleaseCheckFindsEachMissingFact checks that the check reports a problem when one fact of the pipeline goes.
 func TestReleaseCheckFindsEachMissingFact(t *testing.T) {
 	release, build := readFiles(t)

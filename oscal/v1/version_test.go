@@ -186,3 +186,45 @@ func TestDocumentTypeMismatchOfNoDocumentHasNoVersionProperty(t *testing.T) {
 		})
 	}
 }
+
+// TestParseErrorOfAnotherMajorVersionAtDepthLimitHasNoVersionProperty checks that the JSON depth limit stops the
+// parse before the major-version rule can read a tree, so the parse error has the limit and no version property
+// [PRS-027.06].
+//
+//spec:proves PRS-027.06
+func TestParseErrorOfAnotherMajorVersionAtDepthLimitHasNoVersionProperty(t *testing.T) {
+	nested := strings.Repeat("[", jsontree.MaxDepth+1) + "0" + strings.Repeat("]", jsontree.MaxDepth+1)
+	input := strings.Replace(catalogOfVersion("2.0.0"), `}}}`, `},"deep":`+nested+`}}`, 1)
+	_, err := ParseString(input)
+	var e *Error
+	if !errors.As(err, &e) || !errors.Is(err, ErrParse) {
+		t.Fatalf("err = %v, want an *Error in the category ErrParse", err)
+	}
+	if e.Limit != "json-depth" || e.Version != nil || e.Incomplete || len(e.Entries) != 0 {
+		t.Errorf("Limit = %q, Version = %+v, Incomplete = %v, Entries = %d, want json-depth, nil, false, 0",
+			e.Limit, e.Version, e.Incomplete, len(e.Entries))
+	}
+}
+
+// TestParseConstraintFailureOfAnotherReleaseHasTheVersionProperty checks that a constraint-manifest failure is a
+// parse error too, so it carries the version property when the declared version differs from the active release
+// [PRS-027]. The catalog passes the schema and fails the manifest for a control with no statement part.
+func TestParseConstraintFailureOfAnotherReleaseHasTheVersionProperty(t *testing.T) {
+	input := strings.Replace(catalogOfVersion("1.2.2"), `}}}`,
+		`},"controls":[{"id":"ac-1","title":"AC-1"}]}}`, 1)
+	_, err := ParseString(input)
+	var e *Error
+	if !errors.As(err, &e) || !errors.Is(err, ErrParse) {
+		t.Fatalf("err = %v, want an *Error in the category ErrParse", err)
+	}
+	hasConstraint := false
+	for _, entry := range e.Entries {
+		hasConstraint = hasConstraint || entry.ConstraintID != ""
+	}
+	if !hasConstraint {
+		t.Fatalf("entries = %+v, want a failure of the constraint manifest", e.Entries)
+	}
+	if e.Version == nil || *e.Version != (VersionProperty{Declared: "1.2.2", Release: "1.2.3"}) {
+		t.Errorf("Version = %+v, want declared 1.2.2 and release 1.2.3", e.Version)
+	}
+}

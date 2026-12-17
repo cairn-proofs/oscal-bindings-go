@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -126,5 +127,32 @@ func TestUpdateWritesNothingForADirectiveProblem(t *testing.T) {
 	}
 	if out.Len() != 0 {
 		t.Errorf("stdout = %q, want nothing", out.String())
+	}
+}
+
+// TestUpdateKeepsNotOfferedStatuses checks the command boundary of RST-006.04: update derives the statuses from the
+// pinned archive and writes them, and each conditional requirement of a feature that this binding does not offer
+// keeps the not-offered status of the record.
+func TestUpdateKeepsNotOfferedStatuses(t *testing.T) {
+	root, record := copyRecord(t)
+	var out, errOut bytes.Buffer
+	if err := update(pinnedArchive(t), root, &out, &errOut); err != nil {
+		t.Fatalf("update: %v\nstderr = %s", err, errOut.String())
+	}
+	text, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Requirements map[string]string `json:"requirements"`
+	}
+	if err := json.Unmarshal(text, &got); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"REF-012", "SRF-020", "YML-002", "YML-003", "YML-004", "YML-005",
+		"YML-006", "YML-007", "YML-008", "YML-009", "YML-010"} {
+		if got.Requirements[id] != "not-offered" {
+			t.Errorf("%s = %q, want not-offered", id, got.Requirements[id])
+		}
 	}
 }
