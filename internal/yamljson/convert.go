@@ -232,12 +232,15 @@ func (w *walker) sequence(n *goyaml.Node, c schemacheck.Cursor, depth int, inAli
 // scalar writes the text of a scalar as the first type of types that the text matches [YML-004]: a string, then a number,
 // then a boolean. A text that matches no named type, or a location with no named type, gives a string.
 func (w *walker) scalar(text string, types schemacheck.ScalarTypes) {
-	isString := types&schemacheck.String != 0
-	if !isString && types&schemacheck.Number != 0 && isJSONNumber(text) {
+	if types&schemacheck.String != 0 {
+		writeString(&w.out, text)
+		return
+	}
+	if types&schemacheck.Number != 0 && isJSONNumber(text) {
 		w.out.WriteString(text)
 		return
 	}
-	if !isString && types&schemacheck.Boolean != 0 && (text == "true" || text == "false") {
+	if types&schemacheck.Boolean != 0 && (text == "true" || text == "false") {
 		w.out.WriteString(text)
 		return
 	}
