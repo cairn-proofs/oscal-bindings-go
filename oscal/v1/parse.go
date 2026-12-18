@@ -15,6 +15,8 @@
 
 package oscal
 
+import "github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+
 // Parse reads an OSCAL JSON document from bytes [PRS-001]. It returns the wrapper of the document type in the
 // [OscalDocument] value, for example a *[CatalogDocument]. Use a type switch to read the type.
 //
@@ -46,7 +48,7 @@ func ParseString(text string) (OscalDocument, error) {
 // as a path that is a directory, gives an *[Error] in the category [ErrRead]. The message of both errors names the
 // path. A file that is not a valid document gives an error in the category [ErrParse].
 func ParseFile(path string) (OscalDocument, error) {
-	data, err := readFile(path)
+	data, err := oscalerr.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}

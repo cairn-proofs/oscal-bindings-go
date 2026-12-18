@@ -6,6 +6,7 @@
 |---|---|---|---|
 | `github.com/santhosh-tekuri/jsonschema/v6` | v6.0.3 | `internal/schemacheck`, `internal/gen` | Compile and validate the OSCAL JSON Schema (draft-07) and the manifest schema. The binding replaces its regex engine (`UseRegexpEngine`) and registers its own formats. |
 | `golang.org/x/text` | v0.14.0 | `internal/schemacheck`, `internal/gen` | `message.NewPrinter(language.English)` for library messages. |
+| `go.yaml.in/yaml/v4` | v4.0.0 (Apache-2.0) | `internal/yamljson`, `internal/conformance`, `oscal/v1/yaml` | Read a YAML document as a `Node` tree, and write the `Node` tree of a YAML serialization. Its `go.mod` has no `require`, so it adds no other module. A program that imports only `oscal/v1` does not link it [ROP-012]. |
 
 Everything else is the Go standard library: `archive/tar`, `compress/gzip`, `crypto/sha256`, `net/http`,
 `testing/fstest`, `go/format`, `go/parser`, `unicode/utf16`.
