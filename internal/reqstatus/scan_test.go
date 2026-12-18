@@ -34,6 +34,28 @@ func problemTexts(problems []Problem) []string {
 	return out
 }
 
+// directiveLines returns the line numbers of the lines of testdata/scan/<name>/<file> that start with the directive, in
+// order. The tests compute the expected lines from the fixture, so they do not depend on how many lines come before the
+// package clause, such as a license header. The test fails unless the fixture has want such lines, so a change to a
+// fixture cannot shift the expectations silently.
+func directiveLines(t *testing.T, name, file string, want int) []int {
+	t.Helper()
+	body, err := os.ReadFile(filepath.Join("testdata", "scan", name, file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []int
+	for i, text := range strings.Split(string(body), "\n") {
+		if strings.HasPrefix(strings.TrimSpace(text), directive) {
+			lines = append(lines, i+1)
+		}
+	}
+	if len(lines) != want {
+		t.Fatalf("%s/%s has directive lines %v, want %d of them", name, file, lines, want)
+	}
+	return lines
+}
+
 // wantProblem fails the test unless exactly one problem has file, line and a text that holds fragment.
 func wantProblem(t *testing.T, problems []Problem, file string, line int, fragment string) {
 	t.Helper()
@@ -54,11 +76,12 @@ func TestScanRegisteredScenario(t *testing.T) {
 	if len(problems) != 0 {
 		t.Fatalf("problems = %q, want none", problemTexts(problems))
 	}
+	lines := directiveLines(t, "registered", "x_test.go", 3)
 	want := []Registration{
-		{Scenario: "SRF-021.01", Test: "TestRecordRepeatsThePin", File: "x_test.go", Line: 7},
-		{Scenario: "PRS-024.01", Test: "TestRecordRepeatsThePin", File: "x_test.go", Line: 7},
-		{Scenario: "SRF-021.01", Test: "Test_upper", File: "x_test.go", Line: 12},
-		{Scenario: "PRS-024.01", Test: "Test", File: "x_test.go", Line: 17},
+		{Scenario: "SRF-021.01", Test: "TestRecordRepeatsThePin", File: "x_test.go", Line: lines[0]},
+		{Scenario: "PRS-024.01", Test: "TestRecordRepeatsThePin", File: "x_test.go", Line: lines[0]},
+		{Scenario: "SRF-021.01", Test: "Test_upper", File: "x_test.go", Line: lines[1]},
+		{Scenario: "PRS-024.01", Test: "Test", File: "x_test.go", Line: lines[2]},
 	}
 	if !slices.Equal(regs, want) {
 		t.Errorf("registrations = %v, want %v", regs, want)
@@ -72,7 +95,7 @@ func TestScanDirectiveOutsideATest(t *testing.T) {
 		t.Errorf("registrations = %v, want none", regs)
 	}
 	const fragment = "not in the doc comment of a top-level function TestXxx"
-	for _, line := range []int{7, 12, 19, 22, 26} {
+	for _, line := range directiveLines(t, "outside", "x_test.go", 5) {
 		wantProblem(t, problems, "x_test.go", line, fragment)
 	}
 	if len(problems) != 5 {
@@ -86,7 +109,8 @@ func TestScanIdentifierThatIsNotAScenario(t *testing.T) {
 	if len(regs) != 0 {
 		t.Errorf("registrations = %v, want none", regs)
 	}
-	wantProblem(t, problems, "x_test.go", 7, "PRS-024.99 is not a scenario of the pinned archive")
+	line := directiveLines(t, "unknown", "x_test.go", 1)[0]
+	wantProblem(t, problems, "x_test.go", line, "PRS-024.99 is not a scenario of the pinned archive")
 }
 
 // A registered function that calls Skip, Skipf or SkipNow, also in a subtest, is a problem (RST-001.04).
@@ -95,9 +119,10 @@ func TestScanRegisteredTestThatCanSkip(t *testing.T) {
 	if len(problems) != 3 {
 		t.Fatalf("problems = %q, want 3", problemTexts(problems))
 	}
-	wantProblem(t, problems, "x_test.go", 7, "TestSkips calls Skip")
-	wantProblem(t, problems, "x_test.go", 16, "TestSkipf calls Skipf")
-	wantProblem(t, problems, "x_test.go", 21, "TestSkipNow calls SkipNow")
+	lines := directiveLines(t, "skips", "x_test.go", 4)
+	wantProblem(t, problems, "x_test.go", lines[0], "TestSkips calls Skip")
+	wantProblem(t, problems, "x_test.go", lines[1], "TestSkipf calls Skipf")
+	wantProblem(t, problems, "x_test.go", lines[2], "TestSkipNow calls SkipNow")
 	if len(regs) != 1 || regs[0].Test != "TestNoSkip" {
 		t.Errorf("registrations = %v, want only TestNoSkip", regs)
 	}
@@ -109,7 +134,8 @@ func TestScanRequirementIdentifier(t *testing.T) {
 	if len(regs) != 0 {
 		t.Errorf("registrations = %v, want none", regs)
 	}
-	wantProblem(t, problems, "x_test.go", 7, "PRS-024 is a requirement identifier")
+	line := directiveLines(t, "requirement", "x_test.go", 1)[0]
+	wantProblem(t, problems, "x_test.go", line, "PRS-024 is a requirement identifier")
 }
 
 // A file with //go:build race is not built when the tag race is off, so its directive is a problem (RST-001.06).
@@ -118,7 +144,8 @@ func TestScanFileThatGoTestDoesNotBuild(t *testing.T) {
 	if len(regs) != 0 {
 		t.Errorf("registrations = %v, want none", regs)
 	}
-	wantProblem(t, problems, "x_test.go", 9, "a file that go test ./... does not build")
+	line := directiveLines(t, "buildtag", "x_test.go", 1)[0]
+	wantProblem(t, problems, "x_test.go", line, "a file that go test ./... does not build")
 }
 
 // A directive with no identifier is a problem (RST-001.07).
@@ -127,7 +154,8 @@ func TestScanDirectiveWithNoIdentifier(t *testing.T) {
 	if len(regs) != 0 {
 		t.Errorf("registrations = %v, want none", regs)
 	}
-	wantProblem(t, problems, "x_test.go", 7, "names no scenario identifier")
+	line := directiveLines(t, "empty", "x_test.go", 1)[0]
+	wantProblem(t, problems, "x_test.go", line, "names no scenario identifier")
 }
 
 // A function TestXxx without the single parameter *testing.T is a problem (RST-001.08).
@@ -136,9 +164,10 @@ func TestScanFunctionWithoutTestSignature(t *testing.T) {
 	if len(regs) != 0 {
 		t.Errorf("registrations = %v, want none", regs)
 	}
-	wantProblem(t, problems, "x_test.go", 7, "TestBenchmark does not have the single parameter *testing.T")
-	wantProblem(t, problems, "x_test.go", 12, "TestNoParameter does not have")
-	wantProblem(t, problems, "x_test.go", 17, "TestTwo does not have")
+	lines := directiveLines(t, "signature", "x_test.go", 3)
+	wantProblem(t, problems, "x_test.go", lines[0], "TestBenchmark does not have the single parameter *testing.T")
+	wantProblem(t, problems, "x_test.go", lines[1], "TestNoParameter does not have")
+	wantProblem(t, problems, "x_test.go", lines[2], "TestTwo does not have")
 }
 
 // A line that only looks like a directive is not a directive.
@@ -155,7 +184,8 @@ func TestScanExternalTestPackage(t *testing.T) {
 	if len(regs) != 2 || regs[0].Test != "TestExternal" || regs[1].Test != "TestSecond" || regs[1].File != "z_test.go" {
 		t.Errorf("registrations = %v, want TestExternal and TestSecond", regs)
 	}
-	wantProblem(t, problems, "y_test.go", 5, "does not build")
+	line := directiveLines(t, "mixed", "y_test.go", 1)[0]
+	wantProblem(t, problems, "y_test.go", line, "does not build")
 }
 
 // A directory named testdata, a directory with a dot or an underscore prefix, and a nested module are not scanned.
