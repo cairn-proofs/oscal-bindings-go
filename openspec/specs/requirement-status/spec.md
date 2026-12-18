@@ -78,8 +78,9 @@ An item of evidence for a requirement SHALL be one of these:
 
 #### Scenario: RST-002.02 A skipped case
 
-- **WHEN** the only cases that cite a scenario of YML-002 have the operation `yaml-parse`
-- **THEN** YML-002 has no evidence from the corpus
+- **WHEN** the case `resolve-import/yaml-rlink-without-yaml` has `"yaml": false`, and cites the
+  scenario REF-006.06
+- **THEN** the case is not an item of evidence for REF-006
 
 #### Scenario: RST-002.03 A failed or expected case
 

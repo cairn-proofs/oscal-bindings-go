@@ -258,15 +258,62 @@ then not call the resolver.
 - **THEN** the operation reports the read-error category and `errors.Is(err, context.Canceled)`
   is true
 
+### Requirement: ROP-012 An operation reads a YAML target only when the program imports oscal/v1/yaml
+
+This rule applies to each operation that reads a target, and to `ResolveProfile`. When the program
+imports the package `oscal/v1/yaml`, the operation SHALL parse a target whose first byte selects
+YAML ([REF-009]) with the steps of `yaml.Parse`. It SHALL use an `rlink` or a `base64` object with
+a YAML type ([REF-014]) as a candidate ([REF-006]). When the program does not import that package,
+the operation SHALL act as a binding that offers no YAML.
+
+#### Scenario: ROP-012.01 A YAML target with the import
+
+- **WHEN** the program imports `oscal/v1/yaml`, and the resolver gives the bytes of a valid catalog
+  in YAML for the `href` of the import of a profile
+- **THEN** `ResolveImport` returns a `*CatalogDocument` that is equal to the result of
+  `yaml.Parse` on those bytes, and no error
+
+#### Scenario: ROP-012.02 A YAML rlink before a base64 object with the import
+
+- **WHEN** the program imports `oscal/v1/yaml`, and a resource has an `rlink` with the media type
+  `application/yaml` and a `base64` object with no media type
+- **THEN** the operation calls the resolver for the `href` of the `rlink`
+
+#### Scenario: ROP-012.03 A YAML target that the YAML reader rejects
+
+- **WHEN** the program imports `oscal/v1/yaml`, and the bytes of the target hold two YAML documents
+- **THEN** the operation reports the parse-error category
+
+#### Scenario: ROP-012.04 A YAML target without the import
+
+- **WHEN** the program does not import `oscal/v1/yaml`, and the bytes of the target start with
+  `catalog:`
+- **THEN** the operation reports the parse-error category, and its message names the package
+  `oscal/v1/yaml`
+
+#### Scenario: ROP-012.05 Only a YAML rlink without the import
+
+- **WHEN** the program does not import `oscal/v1/yaml`, and the only `rlink` of a resource has the
+  media type `application/oscal.catalog+yaml`
+- **THEN** the operation reports the reference-error category, and does not call the resolver
+
+#### Scenario: ROP-012.06 A program without the import links no YAML parser
+
+- **WHEN** a program imports `oscal/v1` only
+- **THEN** no package of the module `go.yaml.in/yaml/v4` is in its build
+
 [CEV-004]: ../constraint-evaluation/spec.md#requirement-cev-004-the-failures-are-in-the-order-of-their-locations
 [CEV-007]: ../constraint-evaluation/spec.md#requirement-cev-007-the-work-of-an-evaluation-has-a-limit-that-grows-with-the-document
 [CNS-028]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/constraint-validation/spec.md#requirement-cns-028-check-the-entries-that-read-another-document
 [ERR-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-001-error-situations-map-to-a-fixed-taxonomy
 [REF-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/reference-resolution/spec.md#requirement-ref-001-a-resolver-from-the-caller-reads-each-target
 [REF-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/reference-resolution/spec.md#requirement-ref-002-the-caller-gives-the-base-uri-of-a-document
+[REF-006]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/reference-resolution/spec.md#requirement-ref-006-the-binding-reads-the-first-candidate-of-a-resource
 [REF-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/reference-resolution/spec.md#requirement-ref-008-the-binding-checks-each-hash-of-an-rlink
+[REF-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/reference-resolution/spec.md#requirement-ref-009-the-first-byte-selects-json-or-yaml
 [REF-010]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/reference-resolution/spec.md#requirement-ref-010-resolve-an-import-reference
 [REF-011]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/reference-resolution/spec.md#requirement-ref-011-resolve-a-link-to-a-back-matter-resource
+[REF-014]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/reference-resolution/spec.md#requirement-ref-014-a-media-type-names-json-or-yaml
 [REF-016]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/reference-resolution/spec.md#requirement-ref-016-resolve-a-document-link
 [ROP-002]: #requirement-rop-002-a-location-is-a-normalized-path-in-the-written-document
 [ROP-003]: #requirement-rop-003-resolveimport-resolves-an-import-reference

@@ -15,7 +15,7 @@ the `id` of the case. The result of a case SHALL be one of these:
 1. Passed: the binding meets each check of the case in the [corpus README].
 2. Failed: the binding does not meet a check of the case.
 3. Not run: the [corpus README] says that the case is not run.
-4. Skipped: the operation of the case starts with `yaml-`, or the case has `"yaml": true`.
+4. Skipped: the case has `"yaml": false`.
 
 #### Scenario: CFR-001.01 Each case has a subtest
 
@@ -36,6 +36,21 @@ the `id` of the case. The result of a case SHALL be one of these:
 #### Scenario: CFR-001.04 A case for a binding with YAML is skipped
 
 - **WHEN** a case has `"yaml": true`, and the binding offers no YAML
+- **THEN** the result of the case is skipped
+
+#### Scenario: CFR-001.05 A YAML operation runs
+
+- **WHEN** the operation of a case starts with `yaml-`
+- **THEN** the result of the case is passed, failed or not run, and not skipped
+
+#### Scenario: CFR-001.06 A case for a binding with YAML runs
+
+- **WHEN** a case has `"yaml": true`
+- **THEN** the result of the case is passed, failed or not run, and not skipped
+
+#### Scenario: CFR-001.07 A case for a binding without YAML is skipped
+
+- **WHEN** a case has `"yaml": false`
 - **THEN** the result of the case is skipped
 
 ### Requirement: CFR-002 The expected-failure record decides the result of the run

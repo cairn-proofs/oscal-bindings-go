@@ -55,13 +55,16 @@ prefixes:
     next: 8
   ROP:
     capability: reference-operations
-    next: 12
+    next: 13
   RST:
     capability: requirement-status
     next: 7
   SCC:
     capability: schema-conformance
     next: 8
+  YOP:
+    capability: yaml-operations
+    next: 9
 
 # One entry for each retired identifier: id, reason and, for a relocation, replaced_by.
 retired:
