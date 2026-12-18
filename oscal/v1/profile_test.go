@@ -166,7 +166,7 @@ func TestResolveProfileBaseURICheckComesFirst(t *testing.T) { // PRO-003.03
 
 func TestResolveProfileImportNotJSON(t *testing.T) { // PRO-004.01
 	doc := resolveProfile(t, profileTestURI)
-	resolver := profileTestResolver(profileTestURI, []byte("not json"))
+	resolver := profileTestResolver(profileTestURI, []byte("["))
 	_, _, importErr := ResolveImport(context.Background(), doc,
 		"$['profile']['imports'][0]['href']", "https://example.org/p/profile.json", resolver)
 	catalog, profileErr := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",

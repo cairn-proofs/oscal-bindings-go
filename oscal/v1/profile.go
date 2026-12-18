@@ -36,6 +36,12 @@ import (
 // checks baseURI before the document type and the timestamp. A document that is not a profile gives [ErrAccess].
 // A nil doc or resolver gives an error with no category. An error of [Serialize] is unchanged.
 //
+// A target whose first byte is not `{` is YAML [REF-009]. The operation reads a YAML target, and uses an rlink or a
+// base64 object with a YAML media type as a candidate [REF-006], only when the program imports the package
+// oscal/v1/yaml [ROP-012]. Without that import, a target that is not JSON gives [ErrParse] with a message that names the
+// package. With the import, the limits yaml-alias-nodes and yaml-alias-bytes apply to a YAML target, as docs/limits.md
+// states.
+//
 // The result gets a schema check, and each catalog of an imported profile gets a schema check. The operation does not
 // run the constraint manifest on a resolved catalog. A catalog that does not conform gives [ErrResolution]. The
 // categories of an import are those of [ResolveImport], except a circular import, which gives [ErrResolution]. A URI

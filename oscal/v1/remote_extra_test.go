@@ -67,7 +67,7 @@ func TestCheckRemoteConstraintsErrorPaths(t *testing.T) {
 	})
 
 	t.Run("a target that is not JSON, strict", func(t *testing.T) {
-		resolver := func(context.Context, string) ([]byte, string, error) { return []byte("not json"), uri, nil }
+		resolver := func(context.Context, string) ([]byte, string, error) { return []byte("["), uri, nil }
 		failures, err := CheckRemoteConstraints(context.Background(), doc, "", resolver, true)
 		if !errors.Is(err, ErrParse) || len(failures) != 0 {
 			t.Fatalf("failures = %v, error = %v, want a parse error and no failure", failures, err)
@@ -75,7 +75,7 @@ func TestCheckRemoteConstraintsErrorPaths(t *testing.T) {
 	})
 
 	t.Run("a target that is not JSON, non-strict", func(t *testing.T) {
-		resolver := func(context.Context, string) ([]byte, string, error) { return []byte("not json"), uri, nil }
+		resolver := func(context.Context, string) ([]byte, string, error) { return []byte("["), uri, nil }
 		failures, err := CheckRemoteConstraints(context.Background(), doc, "", resolver, false)
 		if err != nil || len(failures) != 0 {
 			t.Fatalf("failures = %v, error = %v, want neither (the index is incomplete)", failures, err)

@@ -37,33 +37,33 @@
 
 ## 4. The package oscal/v1/yaml
 
-- [ ] 4.1 Add `oscal/v1/yaml` with `doc.go`, `parse.go` (`Parse`, `ParseString`, `ParseFile` and
+- [x] 4.1 Add `oscal/v1/yaml` with `doc.go`, `parse.go` (`Parse`, `ParseString`, `ParseFile` and
   the eight typed parsers) and `serialize.go`
   ([design decision 1](design.md#1-the-public-package-is-oscalv1yaml-with-the-package-name-yaml) and
   [design decision 6](design.md#6-serialize-writes-the-compact-json-as-a-node-tree)). Each new file
   has the license header. Verify with `go vet ./oscal/v1/yaml`.
-- [ ] 4.2 Add tests for the scenarios of [YOP-001] to [YOP-008], each named in a trailing comment or in the subtest name (`//spec:proves` accepts only a
+- [x] 4.2 Add tests for the scenarios of [YOP-001] to [YOP-008], each named in a trailing comment or in the subtest name (`//spec:proves` accepts only a
   scenario of the pinned archive, for example YML-004.01), and an example of `Parse` and `Serialize`. Verify with `go test ./oscal/v1/yaml`.
-- [ ] 4.3 Add the test of scenario ROP-012.06 that runs `go list -deps` on `oscal/v1` and fails
+- [x] 4.3 Add the test of scenario ROP-012.06 that runs `go list -deps` on `oscal/v1` and fails
   for a module path that starts with `go.yaml.in/`. Verify that it passes, and that it fails when a temporary import of
   `internal/yamljson` is added to a file of `oscal/v1`.
 
 ## 5. YAML targets of the resolve operations
 
-- [ ] 5.1 Add `internal/reference/yaml.go` with `SetYAML`, and change `candidates` and
+- [x] 5.1 Add `internal/reference/yaml.go` with `SetYAML`, and change `candidates` and
   `parseTarget` as
   [design decision 7](design.md#7-the-resolve-operations-read-yaml-through-a-hook-that-oscalv1yaml-sets)
   states. Add tests for both modes, with ROP-012.04 and ROP-012.05 in the mode without YAML, each named in a trailing comment or a
   subtest name. Verify
   with `go test ./internal/reference ./internal/profile`.
-- [ ] 5.2 Add `register.go` to `oscal/v1/yaml`, which calls `reference.SetYAML(yamljson.Convert)`,
+- [x] 5.2 Add `register.go` to `oscal/v1/yaml`, which calls `reference.SetYAML(yamljson.Convert)`,
   and add tests for ROP-012.01 to ROP-012.03 with `oscal.ResolveImport`, named as in task 5.1, and
   a test of `yaml-alias-nodes` on a YAML resolver target. Then run `go test ./oscal/v1`. The hook
   is set in that test binary through `conformance_test.go`, so change each test that gives a
   non-JSON target and expects the JSON error (start with `profile_test.go:169`,
   `TestResolveProfileImportNotJSON`) to bytes that neither JSON nor YAML accepts, such as `[`.
   Verify with `go test ./oscal/v1/yaml ./oscal/v1`.
-- [ ] 5.3 Update the godoc of `Resolver`, `ResolveImport`, `ResolveDocumentLink`,
+- [x] 5.3 Update the godoc of `Resolver`, `ResolveImport`, `ResolveDocumentLink`,
   `CheckRemoteConstraints` and `ResolveProfile` to state that a YAML target is read only when the
   program imports `oscal/v1/yaml`. Verify with `go doc ./oscal/v1 ResolveImport`.
 
