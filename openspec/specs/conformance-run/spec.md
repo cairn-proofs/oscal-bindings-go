@@ -28,16 +28,6 @@ the `id` of the case. The result of a case SHALL be one of these:
 - **WHEN** the binding has no implementation of the operation of a case
 - **THEN** the result of the case is not run, and not passed
 
-#### Scenario: CFR-001.03 A YAML case is skipped
-
-- **WHEN** the operation of a case starts with `yaml-`
-- **THEN** the result of the case is skipped
-
-#### Scenario: CFR-001.04 A case for a binding with YAML is skipped
-
-- **WHEN** a case has `"yaml": true`, and the binding offers no YAML
-- **THEN** the result of the case is skipped
-
 #### Scenario: CFR-001.05 A YAML operation runs
 
 - **WHEN** the operation of a case starts with `yaml-`

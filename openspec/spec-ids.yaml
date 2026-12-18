@@ -82,3 +82,5 @@ retired:
   - { id: GEN-012, reason: The contract store owns the prefix GEN, replaced_by: MGN-012 }
   - { id: PIN-003.03, reason: The record names the archive by URL, not by a file of the repository }
   - { id: PIN-003.04, reason: The record names the archive by URL, not by a file of the repository }
+  - { id: CFR-001.03, reason: A binding that offers YAML runs the YAML cases }
+  - { id: CFR-001.04, reason: A binding that offers YAML runs the YAML cases }
