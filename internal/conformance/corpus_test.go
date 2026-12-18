@@ -146,17 +146,19 @@ func TestCaseRequirements(t *testing.T) {
 	}
 }
 
-// A case is skipped when its operation starts with "yaml-" or when it has "yaml": true.
+// A case is skipped only when it has "yaml": false, because this binding offers YAML (CFR-001.05, CFR-001.06,
+// CFR-001.07).
 func TestCaseSkipped(t *testing.T) {
 	tests := []struct {
 		name string
 		json string
 		want bool
 	}{
-		{"yaml operation", `{"id":"x","operation":"yaml-parse"}`, true},
-		{"yaml flag", `{"id":"x","operation":"parse","yaml":true}`, true},
-		{"other operation", `{"id":"x","operation":"parse"}`, false},
-		{"yaml false", `{"id":"x","operation":"parse","yaml":false}`, false},
+		{"yaml operation CFR-001.05", `{"id":"x","operation":"yaml-parse"}`, false},
+		{"yaml true CFR-001.06", `{"id":"x","operation":"parse","yaml":true}`, false},
+		{"no yaml field", `{"id":"x","operation":"parse"}`, false},
+		{"yaml false CFR-001.07", `{"id":"x","operation":"parse","yaml":false}`, true},
+		{"yaml false and a yaml operation", `{"id":"x","operation":"yaml-parse","yaml":false}`, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -164,6 +166,26 @@ func TestCaseSkipped(t *testing.T) {
 				t.Errorf("Skipped() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// The yaml field reads as nil for an absent field, and as a pointer to the value otherwise. The field
+// expected-absent-keys is kept, also when it is empty.
+func TestCaseYAMLFields(t *testing.T) {
+	if c := mustCase(t, `{"id":"x","operation":"parse"}`); c.YAML != nil || c.ExpectedAbsentKeys != nil {
+		t.Errorf("absent fields read as YAML %v and keys %v, want nil", c.YAML, c.ExpectedAbsentKeys)
+	}
+	if c := mustCase(t, `{"id":"x","operation":"parse","yaml":true}`); c.YAML == nil || !*c.YAML {
+		t.Errorf("yaml true reads as %v", c.YAML)
+	}
+	if c := mustCase(t, `{"id":"x","operation":"parse","yaml":false}`); c.YAML == nil || *c.YAML {
+		t.Errorf("yaml false reads as %v", c.YAML)
+	}
+	if c := mustCase(t, `{"id":"x","operation":"yaml-round-trip","expected-absent-keys":["a","b"]}`); !slices.Equal(c.ExpectedAbsentKeys, []string{"a", "b"}) {
+		t.Errorf("expected-absent-keys reads as %v", c.ExpectedAbsentKeys)
+	}
+	if c := mustCase(t, `{"id":"x","operation":"yaml-round-trip","expected-absent-keys":[]}`); c.ExpectedAbsentKeys == nil {
+		t.Error("an empty expected-absent-keys reads as nil")
 	}
 }
 

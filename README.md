@@ -11,13 +11,13 @@
 Typed Go data bindings for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security Controls Assessment Language) v1.2.3, generated from the NIST JSON Schema and the naming manifest of [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs).
 
 > [!NOTE]
-> **Ready to use, pre-1.0.** The module passes all 572 cases of the conformance corpus of the pinned spec artifact. It has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document, check the constraint manifest, validate a single element, and resolve a profile. YAML, which the contract makes optional, is not available yet (see [Not yet available](#not-yet-available)). Until `v1.0.0`, a minor version can change the API (see [Versions](#versions)).
+> **Ready to use, pre-1.0.** The module passes all 572 cases of the conformance corpus of the pinned spec artifact. It has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document, check the constraint manifest, validate a single element, and resolve a profile. It also reads and writes YAML, which the contract makes optional, in the separate package `oscal/v1/yaml` (see [YAML](#yaml)). Until `v1.0.0`, a minor version can change the API (see [Versions](#versions)).
 
 - **Every OSCAL document type.** Catalog, Profile, Component Definition, System Security Plan, Assessment Plan, Assessment Results, Plan of Action and Milestones, and Mapping Collection, as Go types with their canonical names from the naming manifest.
 - **Generated, and checked in CI.** The types come from the pinned spec artifact. CI fails when the committed file differs from the generator output.
 - **One error type.** Each error is an `*oscal.Error` with a category. Test the category with `errors.Is`. Read the failure entries and the limit with `errors.As`.
 - **Conformance corpus.** The tests run every case of the conformance corpus of the pinned spec artifact, and all 572 pass. A record lists any case that does not pass, and the run fails when a listed case passes.
-- **Two dependencies.** `github.com/santhosh-tekuri/jsonschema/v6` and `golang.org/x/text`.
+- **Three dependencies.** `github.com/santhosh-tekuri/jsonschema/v6` and `golang.org/x/text` for `oscal/v1`, and `go.yaml.in/yaml/v4` for YAML. A program that imports only `oscal/v1` does not link the YAML library.
 
 ## Installation
 
@@ -193,11 +193,27 @@ if errors.Is(err, oscal.ErrParse) {
 
 The eleven categories are `ErrParse`, `ErrDocumentTypeMismatch` (a kind of parse error), `ErrNotFound`, `ErrAccess`, `ErrUnknownElementType`, `ErrLimitExceeded`, `ErrRead`, `ErrBuilder`, `ErrReference`, `ErrIntegrity` and `ErrResolution`. `ErrResolution` is the category of a profile that cannot be resolved, such as a circular import or a resolved catalog that does not conform to the schema.
 
-## Not yet available
+## YAML
 
-The [tracking issue](https://github.com/cairn-proofs/oscal-bindings-go/issues/1) lists the work. These operations of the contract have no public implementation yet:
+YAML is optional in the contract, and this module offers it in a separate package, so that a program that reads only JSON links no YAML library:
 
-1. YAML, which the contract makes optional. It is deferred.
+```go
+import "github.com/cairn-proofs/oscal-bindings-go/oscal/v1/yaml"
+```
+
+The package `yaml` has `Parse`, `ParseString`, `ParseFile`, the eight typed parsers such as `ParseCatalog`, and `Serialize`. Each returns the types and the errors of `oscal/v1`, with the same categories. The JSON text of a YAML input goes through the parse path of `oscal/v1`, so a YAML document and the JSON document with the same value give equal results. The schema decides the type of each scalar: the plain scalar `1.0` at a string location is the string `"1.0"`. `Serialize` writes block style with double-quoted strings, so the output reads back to an equal document.
+
+```go
+doc, err := yaml.ParseFile("catalog.yaml")
+if err != nil {
+	return err
+}
+out, err := yaml.Serialize(doc)
+```
+
+The import of `oscal/v1/yaml` also makes `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and `ResolveProfile` read a target that is YAML, and use an `rlink` or a `base64` object with a YAML media type. A program that does not import the package gets a parse error for a YAML target, and the message names the package. A blank import (`import _ "github.com/cairn-proofs/oscal-bindings-go/oscal/v1/yaml"`) is enough.
+
+The YAML parse applies the limits `json-depth`, `yaml-alias-nodes` and `yaml-alias-bytes` ([resource limits](docs/limits.md)). The YAML library does not read some valid YAML 1.2 inputs, and it reads a few inputs that are not well-formed. [docs/yaml.md](docs/yaml.md) lists them. Each valid input that the package rejects gives `ErrParse`.
 
 ## OSCAL versions
 
@@ -242,6 +258,7 @@ gh attestation verify SHA256SUMS --repo cairn-proofs/oscal-bindings-go \
   the main branch. It is not the reference of a release, and it can differ from the release that
   you use.
 - [Resource limits](docs/limits.md): the limits of the binding.
+- [YAML](docs/yaml.md): the YAML 1.2 inputs that the YAML library does not read as the contract requires.
 - [Regular expressions](docs/regex.md): how the patterns of the OSCAL JSON Schema map to the regular expression engine of Go.
 - [DEVELOPING.md](DEVELOPING.md): the tools, the spec pin, the commands, and how to move the pin.
 - [AGENTS.md](AGENTS.md): how this binding relates to the spec store, and where each kind of change goes.

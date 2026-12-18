@@ -52,9 +52,9 @@ type FacadeResult struct {
 	BodyID string
 }
 
-// Adapter translates between the corpus and the binding. There is one method for each operation of the corpus README
-// that does not start with "yaml-". A method returns ErrNotImplemented when the binding does not implement the
-// operation. For an error situation, a method returns an error that carries a category, as the contract defines.
+// Adapter translates between the corpus and the binding. There is one method for each operation of the corpus README.
+// The four methods whose names start with YAML are for the operations whose names start with "yaml-". A method returns
+// ErrNotImplemented when the binding does not implement the operation. For an error situation, a method returns an error that carries a category, as the contract defines.
 type Adapter interface {
 	// RoundTrip parses the input with the generic parser, and with the typed parser of documentType. It returns the
 	// JSON that the serialization of the generic parse gives, the result of the non-raising validity check, and the
@@ -67,6 +67,17 @@ type Adapter interface {
 	ParseTyped(text, documentType string) error
 	// ParseFile parses the file at path.
 	ParseFile(path string) error
+	// YAMLRoundTrip parses the input with the YAML parse operation of its form: the bytes for the form "bytes", the file
+	// at the path for the form "path", and the text otherwise. It returns the JSON that the JSON serialization of the
+	// result gives, the YAML that the YAML serialization of the result gives, and the error of the parse.
+	YAMLRoundTrip(in Input) (serializedJSON, serializedYAML []byte, err error)
+	// YAMLParse parses the input with the YAML parse operation of its form: the bytes for the form "bytes", and the
+	// text otherwise. It returns the error of the parse.
+	YAMLParse(in Input) error
+	// YAMLParseFile parses the file at path with the YAML parse-from-file operation.
+	YAMLParseFile(path string) error
+	// YAMLParseTyped parses text with the typed YAML parser of documentType.
+	YAMLParseTyped(text, documentType string) error
 	// AssessmentPeriod parses text, wraps the result in the document facade and requests the assessment period.
 	// A bound is nil when the facade returns no datetime for it.
 	AssessmentPeriod(text string) (start, end *string, err error)

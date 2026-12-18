@@ -40,7 +40,7 @@ const (
 	Failed
 	// NotRun means that the corpus README says that the case is not run.
 	NotRun
-	// Skipped means that the operation of the case starts with "yaml-", or that the case has "yaml": true.
+	// Skipped means that the case has "yaml": false, which is for a binding that offers no YAML.
 	Skipped
 )
 
@@ -72,6 +72,10 @@ var operationFields = map[string][]string{
 		"expected-min-failures", "expected-version-property"},
 	"parse-typed":              {"expected-category"},
 	"parse-file":               {"expected-category"},
+	"yaml-round-trip":          {"expected", "expected-absent-keys"},
+	"yaml-parse":               {"expected-category", "expected-min-failures"},
+	"yaml-parse-file":          {"expected-category"},
+	"yaml-parse-typed":         {"expected-category"},
 	"assessment-period":        {"expected-category", "expected-period"},
 	"validate-element":         {"expected-category", "expected-constraints", "expected-locations", "expected-valid"},
 	"element-types":            {"expected"},
@@ -89,15 +93,17 @@ var operationFields = map[string][]string{
 // operationForms holds the input forms that the README permits for an operation. An operation that is not in the map
 // permits no input form.
 var operationForms = map[string][]string{
-	"round-trip": {"bytes", "path"},
-	"parse":      {"bytes"},
-	"facade":     {"bytes", "path"},
+	"round-trip":      {"bytes", "path"},
+	"parse":           {"bytes"},
+	"yaml-round-trip": {"bytes", "path"},
+	"yaml-parse":      {"bytes"},
+	"facade":          {"bytes", "path"},
 }
 
 // Evaluate runs the case with the adapter, and gives its result.
 func (c *Corpus) Evaluate(cs Case, a Adapter) Result {
 	if cs.Skipped() {
-		return Result{Skipped, "this binding has no YAML operations"}
+		return Result{Skipped, "this binding offers YAML, and the case is for a binding without YAML"}
 	}
 	fields, ok := operationFields[cs.Operation]
 	if !ok {
@@ -137,6 +143,20 @@ func (c *Corpus) run(cs Case, a Adapter) error {
 	case "parse-file":
 		err := a.ParseFile(in.Path)
 		return c.expectErrorWithPath(cs, in.Path, err)
+	case "yaml-round-trip":
+		return c.yamlRoundTrip(cs, a, in)
+	case "yaml-parse":
+		err := a.YAMLParse(in)
+		if err := c.expectError(cs, err); err != nil {
+			return err
+		}
+		return checkEntryCounts(cs, err)
+	case "yaml-parse-file":
+		err := a.YAMLParseFile(in.Path)
+		return c.expectErrorWithPath(cs, in.Path, err)
+	case "yaml-parse-typed":
+		err := a.YAMLParseTyped(in.Text, cs.DocumentType)
+		return c.expectError(cs, err)
 	case "assessment-period":
 		return c.assessmentPeriod(cs, a, in)
 	case "validate-element":
@@ -246,17 +266,8 @@ func (c *Corpus) parse(cs Case, a Adapter, in Input) error {
 	}
 	var oe *oscalerr.Error
 	errors.As(err, &oe)
-	if cs.ExpectedMinFailures != nil || cs.ExpectedMaxFailures != nil {
-		if oe == nil {
-			return fmt.Errorf("the error is not an *oscalerr.Error, so it has no entries: %v", err)
-		}
-		n := len(oe.Entries)
-		if cs.ExpectedMinFailures != nil && n < *cs.ExpectedMinFailures {
-			return fmt.Errorf("the error has %d entries, want at least %d", n, *cs.ExpectedMinFailures)
-		}
-		if cs.ExpectedMaxFailures != nil && n > *cs.ExpectedMaxFailures {
-			return fmt.Errorf("the error has %d entries, want at most %d", n, *cs.ExpectedMaxFailures)
-		}
+	if err := checkEntryCounts(cs, err); err != nil {
+		return err
 	}
 	if err := sameVersionProperty(cs.VersionProperty, oe); err != nil {
 		return err
@@ -272,6 +283,26 @@ func (c *Corpus) parse(cs Case, a Adapter, in Input) error {
 		failures = oe.Entries
 	}
 	return c.sameFailures(cs, failures)
+}
+
+// checkEntryCounts compares the number of entries of the parse error err with expected-min-failures and
+// expected-max-failures of the case. A field that the case does not have is not checked.
+func checkEntryCounts(cs Case, err error) error {
+	if cs.ExpectedMinFailures == nil && cs.ExpectedMaxFailures == nil {
+		return nil
+	}
+	var oe *oscalerr.Error
+	if !errors.As(err, &oe) {
+		return fmt.Errorf("the error is not an *oscalerr.Error, so it has no entries: %v", err)
+	}
+	n := len(oe.Entries)
+	if cs.ExpectedMinFailures != nil && n < *cs.ExpectedMinFailures {
+		return fmt.Errorf("the error has %d entries, want at least %d", n, *cs.ExpectedMinFailures)
+	}
+	if cs.ExpectedMaxFailures != nil && n > *cs.ExpectedMaxFailures {
+		return fmt.Errorf("the error has %d entries, want at most %d", n, *cs.ExpectedMaxFailures)
+	}
+	return nil
 }
 
 // sameVersionProperty compares the version property of a parse error with the expected-version-property of the case. A

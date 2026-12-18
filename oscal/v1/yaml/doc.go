@@ -34,6 +34,14 @@
 // text in one mapping, and an alias inside its own anchored node. A scalar that matches no type of its location gives
 // the entry of the schema check at that location [YML-010].
 //
+// # Valid YAML 1.2 that the package rejects
+//
+// The YAML library does not read all of YAML 1.2. Each of these inputs is valid YAML 1.2, and each gives an error in the
+// category [oscal.ErrParse] with no entry: a directive, such as %YAML 1.2 or %FOO bar, and an anchor or alias name that
+// holds a character that the library does not scan, such as a colon, or that holds a non-ASCII character. The library
+// also reads a few inputs that are not well-formed YAML 1.2, such as a tab as indentation. The package does not work
+// around these gaps. docs/yaml.md lists the test cases.
+//
 // # Writing
 //
 // [Serialize] writes the JSON value that [oscal.Serialize] gives for the document as one YAML document in block

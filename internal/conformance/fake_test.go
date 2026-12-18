@@ -31,6 +31,10 @@ type fakeAdapter struct {
 	parse                  func(in Input) (bool, error)
 	parseTyped             func(text, documentType string) error
 	parseFile              func(path string) error
+	yamlRoundTrip          func(in Input) ([]byte, []byte, error)
+	yamlParse              func(in Input) error
+	yamlParseFile          func(path string) error
+	yamlParseTyped         func(text, documentType string) error
 	assessmentPeriod       func(text string) (*string, *string, error)
 	validateElement        func(text, elementType string) (bool, []oscalerr.Failure, string, error)
 	elementTypes           func() ([]string, error)
@@ -71,6 +75,34 @@ func (f fakeAdapter) ParseFile(path string) error {
 		return ErrNotImplemented
 	}
 	return f.parseFile(path)
+}
+
+func (f fakeAdapter) YAMLRoundTrip(in Input) ([]byte, []byte, error) {
+	if f.yamlRoundTrip == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.yamlRoundTrip(in)
+}
+
+func (f fakeAdapter) YAMLParse(in Input) error {
+	if f.yamlParse == nil {
+		return ErrNotImplemented
+	}
+	return f.yamlParse(in)
+}
+
+func (f fakeAdapter) YAMLParseFile(path string) error {
+	if f.yamlParseFile == nil {
+		return ErrNotImplemented
+	}
+	return f.yamlParseFile(path)
+}
+
+func (f fakeAdapter) YAMLParseTyped(text, documentType string) error {
+	if f.yamlParseTyped == nil {
+		return ErrNotImplemented
+	}
+	return f.yamlParseTyped(text, documentType)
 }
 
 func (f fakeAdapter) AssessmentPeriod(text string) (*string, *string, error) {

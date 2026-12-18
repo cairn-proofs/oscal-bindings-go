@@ -69,22 +69,22 @@
 
 ## 6. Conformance runner
 
-- [ ] 6.1 Change `Case.YAML` to `*bool` and `Case.Skipped` to skip only `"yaml": false`, with the
+- [x] 6.1 Change `Case.YAML` to `*bool` and `Case.Skipped` to skip only `"yaml": false`, with the
   new reason, and update the comments that cite [CFR-001]
   ([design decision 8](design.md#8-the-conformance-runner-offers-yaml)). Change `oscal/v1/constraint_test.go:349` to `c.YAML != nil`, because the test wants the cases
   with no `yaml` field. Update the tests of `internal/conformance` and `internal/reqstatus` that
   use YAML cases as skipped fixtures. Verify with `go vet ./...` and
   `go test ./internal/conformance ./internal/reqstatus -run 'Skip|Corpus|Evaluate|Derive'`.
-- [ ] 6.2 Add the four YAML methods to the `Adapter`, the YAML operations to `operationFields` and
+- [x] 6.2 Add the four YAML methods to the `Adapter`, the YAML operations to `operationFields` and
   `operationForms`, and the YAML steps of the runner, with the generic YAML read for
   `expected-absent-keys`. Add unit tests with a fake adapter for each YAML operation. Verify with
   `go test ./internal/conformance`.
-- [ ] 6.3 Add the bodies of the YAML methods to `oscal/v1/conformance_test.go`, with calls of
+- [x] 6.3 Add the bodies of the YAML methods to `oscal/v1/conformance_test.go`, with calls of
   `oscal/v1/yaml` and `oscal/v1` only. Verify with
   `go test ./oscal/v1 -run 'TestConformance/(yaml-|resolve-import/)'`: the 31 YAML cases pass, and
   the 5 cases with `"yaml": false` are skipped.
 
-- [ ] 6.4 Run the YAML test suite cases that `go.yaml.in/yaml/v4@v4.0.0/yts/known-failing-tests`
+- [x] 6.4 Run the YAML test suite cases that `go.yaml.in/yaml/v4@v4.0.0/yts/known-failing-tests`
   lists as load failures, and classify each as valid or invalid YAML 1.2. List the valid inputs
   that the binding rejects in `README.md` and `docs/`, and state in the godoc of `oscal/v1/yaml`
   that they give `ErrParse`. Record the gap against [YML-002] in a new issue of the
