@@ -104,7 +104,7 @@
   targets), `DEVELOPING.md` (the YAML skip rule and the evaluator note), the code map of
   `AGENTS.md` outside the markers, and `.agents/summary/` (components, interfaces, workflows).
   Verify that `grep -rn -i "deferred" README.md` finds no line about YAML.
-- [ ] 7.4 Run `go vet ./...`, `go test ./...`, `go run ./internal/cmd/gen -check` and
+- [x] 7.4 Run `go vet ./...`, `go test ./...`, `go run ./internal/cmd/gen -check` and
   `openspec validate add-yaml-parse-serialize --strict`. Verify that each command passes, and that
   `corpus.failed` and `corpus.expected` stay empty. Then run the binding checker with `--write`
   (with `OSCAL_SPECS_ARCHIVE` set, as `DEVELOPING.md` shows) as the last command, to refresh
@@ -115,7 +115,7 @@
 - Archive the change in the pull request that implements it.
 - In the archive commit, update `openspec/spec-ids.yaml`: add the prefix `YOP` for
   `yaml-operations` with `next: 9`, set `next` of `ROP` to 13, and run the binding checker.
-- [ ] After the archive, in the same pull request: delete the scenarios CFR-001.03 and CFR-001.04
+- After the archive, in the same pull request: delete the scenarios CFR-001.03 and CFR-001.04
   from `openspec/specs/conformance-run/spec.md`, because `openspec validate` rejects a MODIFIED
   block that omits them. Add a `retired` entry for each to `openspec/spec-ids.yaml` with the reason
   "A binding that offers YAML runs the YAML cases", and run the binding checker. No test cites

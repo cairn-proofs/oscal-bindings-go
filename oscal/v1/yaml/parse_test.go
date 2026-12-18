@@ -321,3 +321,53 @@ func TestEachTypedParserReadsItsOwnType(t *testing.T) { // YOP-004.02
 		}
 	}
 }
+
+func TestTypedParserFaultReturnsNoDocument(t *testing.T) {
+	parsers := map[string]func([]byte) (any, error){
+		"assessment-plan":               typed(yaml.ParseAssessmentPlan),
+		"assessment-results":            typed(yaml.ParseAssessmentResults),
+		"catalog":                       typed(yaml.ParseCatalog),
+		"component-definition":          typed(yaml.ParseComponentDefinition),
+		"mapping-collection":            typed(yaml.ParseMappingCollection),
+		"plan-of-action-and-milestones": typed(yaml.ParsePlanOfActionAndMilestones),
+		"profile":                       typed(yaml.ParseProfile),
+		"system-security-plan":          typed(yaml.ParseSystemSecurityPlan),
+	}
+	for name, parse := range parsers {
+		t.Run(name, func(t *testing.T) {
+			doc, err := parse([]byte(catalogYAML + "---\n" + catalogYAML))
+			if doc != nil {
+				value := reflect.ValueOf(doc)
+				if value.Kind() != reflect.Pointer || !value.IsNil() {
+					t.Errorf("document %T, want nil", doc)
+				}
+			}
+			oe := asOscalError(t, err)
+			if !errors.Is(err, oscal.ErrParse) || len(oe.Entries) != 0 {
+				t.Errorf("error = %v, want ErrParse with no entry", err)
+			}
+		})
+	}
+}
+
+// corpusFile returns a file of the pinned corpus, relative to the corpus root.
+func corpusFile(t testing.TB, name string) []byte {
+	t.Helper()
+	source, err := specartifact.Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive, err := source.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	corpus, err := conformance.LoadCorpus(archive, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(corpus.Dir, filepath.FromSlash(name)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}

@@ -225,3 +225,80 @@ func TestGrammarErrorHasALocation(t *testing.T) { // YML-010.01
 		t.Errorf("no entry at the start of the first port range: %v", err)
 	}
 }
+
+func TestSerializeScalarAndArrayForms(t *testing.T) {
+	t.Run("number text", func(t *testing.T) {
+		doc, err := yaml.Parse(corpusFile(t, "documents/valid/number-scalars.yaml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := yaml.Serialize(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range []string{`"start": 443.0`, `"end": 443`} {
+			if !strings.Contains(string(out), line) {
+				t.Errorf("output does not hold %q:\n%s", line, out)
+			}
+		}
+	})
+
+	t.Run("booleans", func(t *testing.T) {
+		in := string(corpusFile(t, "documents/valid/boolean-scalar.yaml"))
+		for _, value := range []string{"true", "false"} {
+			t.Run(value, func(t *testing.T) {
+				text := strings.Replace(in, "as-is: true", "as-is: "+value, 1)
+				doc, err := yaml.Parse([]byte(text))
+				if err != nil {
+					t.Fatal(err)
+				}
+				out, err := yaml.Serialize(doc)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if want := `"as-is": ` + value; !strings.Contains(string(out), want) {
+					t.Errorf("output does not hold %q:\n%s", want, out)
+				}
+				if quoted := `"as-is": "` + value + `"`; strings.Contains(string(out), quoted) {
+					t.Errorf("output holds the boolean %s as a string:\n%s", value, out)
+				}
+			})
+		}
+	})
+
+	t.Run("an empty array", func(t *testing.T) {
+		doc := &oscal.ProfileDocument{Profile: oscal.Profile{
+			Uuid: "22222222-2222-4222-8222-222222222222",
+			Metadata: oscal.Metadata{
+				Title:        "Empty imports",
+				LastModified: "2024-01-02T03:04:05Z",
+				Version:      "1.0",
+				OscalVersion: "1.2.3",
+			},
+			Imports: []oscal.Import{},
+		}}
+		out, err := yaml.Serialize(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(out), `"imports": []`) {
+			t.Errorf("output does not hold an empty array as []:\n%s", out)
+		}
+	})
+
+	t.Run("a long string stays on one line", func(t *testing.T) {
+		doc, err := yaml.Parse([]byte(catalogYAML))
+		if err != nil {
+			t.Fatal(err)
+		}
+		long := strings.Repeat("0123456789", 30)
+		doc.(*oscal.CatalogDocument).Catalog.Metadata.Title = long
+		out, err := yaml.Serialize(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := `"title": "` + long + `"`; !strings.Contains(string(out), want) {
+			t.Errorf("output does not hold the long title on one line:\n%s", out)
+		}
+	})
+}

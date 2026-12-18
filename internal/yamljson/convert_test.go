@@ -425,3 +425,67 @@ func TestLimitsDocument(t *testing.T) {
 		t.Errorf("docs/limits.md has no entry %q", jsontree.DepthLimit)
 	}
 }
+
+func TestMixedBlockAndFlowDepthLimit(t *testing.T) {
+	mixed := func(block, flow int) []byte {
+		var b strings.Builder
+		for i := 0; i < block; i++ {
+			b.WriteString(strings.Repeat(" ", i) + "k:\n")
+		}
+		b.WriteString(strings.Repeat(" ", block) + nestedFlow(flow) + "\n")
+		return []byte(b.String())
+	}
+	t.Run("at the limit", func(t *testing.T) {
+		convert(t, string(mixed(500, 500)))
+	})
+	t.Run("over the limit", func(t *testing.T) {
+		oe := convertFault(t, mixed(500, 501))
+		if oe.Limit != jsontree.DepthLimit {
+			t.Errorf("limit %q, want %q", oe.Limit, jsontree.DepthLimit)
+		}
+	})
+}
+
+func TestLimitOperationsAreDocumented(t *testing.T) {
+	data, err := os.ReadFile("../../docs/limits.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flat := strings.Join(strings.Fields(string(data)), " ")
+	section := func(name string) string {
+		t.Helper()
+		marker := "## " + name
+		start := strings.Index(flat, marker)
+		if start < 0 {
+			t.Fatalf("docs/limits.md has no entry %q", name)
+		}
+		rest := flat[start+len(marker):]
+		if end := strings.Index(rest, " ## "); end >= 0 {
+			rest = rest[:end]
+		}
+		return rest
+	}
+	yamlOperations := []string{"yaml.Parse", "yaml.ParseString", "yaml.ParseFile", "the eight typed YAML parsers"}
+	resolveOperations := []string{"ResolveImport", "ResolveDocumentLink", "CheckRemoteConstraints", "ResolveProfile"}
+	for _, name := range []string{jsontree.DepthLimit, "constraint-work", "constraint-failures"} {
+		text := section(name)
+		for _, operation := range yamlOperations {
+			if !strings.Contains(text, operation) {
+				t.Errorf("the entry %q does not name %q", name, operation)
+			}
+		}
+	}
+	aliasNodes := section(AliasNodesLimit)
+	for _, operation := range append(append([]string{}, yamlOperations...), resolveOperations...) {
+		if !strings.Contains(aliasNodes, operation) {
+			t.Errorf("the entry %q does not name %q", AliasNodesLimit, operation)
+		}
+	}
+	if !strings.Contains(aliasNodes, "for each YAML target") {
+		t.Errorf("the entry %q does not state the budget of each YAML target", AliasNodesLimit)
+	}
+	aliasBytes := section(AliasBytesLimit)
+	if !strings.Contains(aliasBytes, "same operations as") || !strings.Contains(aliasBytes, AliasNodesLimit) {
+		t.Errorf("the entry %q does not use the operation list of %q", AliasBytesLimit, AliasNodesLimit)
+	}
+}
