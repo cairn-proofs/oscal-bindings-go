@@ -3,10 +3,10 @@
 //
 // Run it in the repository or below it. It lists the tracked files with "git ls-files", so that untracked and ignored
 // files never count, and it makes no network call. Without -fix it writes nothing. With -fix it writes the header into
-// each owned file that has no copyright or SPDX marker, and leaves every other file alone.
+// each owned file that has no header marker, and leaves every other file alone.
 //
 // The command exits with status 1 and prints the failing paths and the expected header when a file fails the check,
-// when an owned file has a marker but a different header, when a third-party file contains the copyright line, when a
+// when an owned file has a marker but a different header, when a third-party file contains the owner line, when a
 // line of .git-blame-ignore-revs is malformed, or when git or a file cannot be read.
 package main
 

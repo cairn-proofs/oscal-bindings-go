@@ -2,7 +2,7 @@
 //
 // The header is the Public_Header_Text of the license-headers spec: the Apache-2.0 header with an SPDX line, written as
 // line comments. Render gives it for one comment style. Check tests that a file starts with it, directly after an
-// optional "#!" line, and that an empty line follows it. Fix inserts it into a file that has no copyright or SPDX
+// optional "#!" line, and that an empty line follows it. Fix inserts it into a file that has no header
 // marker. Config.Classify decides which files carry it, and Config.Run applies all of this to the files that
 // "git ls-files" lists.
 //
@@ -10,9 +10,6 @@
 package headers
 
 import "strings"
-
-// CopyrightLine is the owner line of the header. No file under a third-party path may contain it.
-const CopyrightLine = "Copyright 2026 Always August, LLC"
 
 // Style is the line-comment style of a file type.
 type Style int
@@ -37,6 +34,9 @@ func (s Style) marker() string {
 
 // String returns the comment marker of the style.
 func (s Style) String() string { return s.marker() }
+
+// CopyrightLine is the owner line of the header. No file under a third-party path may contain it.
+const CopyrightLine = "Copyright 2026 Always August, LLC"
 
 // headerText is the Public_Header_Text. The empty strings are the empty lines of the header.
 var headerText = [...]string{
