@@ -229,6 +229,14 @@ The first run of a command that needs the archive needs network access to GitHub
     nested module, so the commands in the root do not reach it. The job `release tool` of
     `.github/workflows/build.yml` runs them.
 
+12. `go run ./internal/cmd/headers` checks that each owned source file starts with the license header, and
+    `go run ./internal/cmd/headers -fix` inserts the header into each owned file that has none. `go test ./...` runs
+    the same check as `TestRepositoryHeaders`.
+13. `git blame` skips the commit that inserted the license headers when you set the ignore file once in each clone:
+    ```sh
+    git config blame.ignoreRevsFile .git-blame-ignore-revs
+    ```
+    GitHub reads `.git-blame-ignore-revs` without configuration.
 Commit `oscal/v1/models_gen.go` together with each change to the pin or the generator.
 Two Go releases can format code in different ways. Run the generator with the Go release of `mise.toml`.
 
