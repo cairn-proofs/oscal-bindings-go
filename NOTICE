@@ -1,0 +1,15 @@
+oscal-bindings (Go)
+Copyright 2026 Always August, LLC
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The generated models (oscal/v1/models_gen.go) are derived from the OSCAL JSON
+Schema developed by the National Institute of Standards and Technology (NIST),
+https://github.com/usnistgov/OSCAL. internal/cmd/gen generates the models from
+that schema. The generator obtains the schema from the pinned spec artifact of
+cairn-proofs/oscal-bindings-specs. The package internal/schemacheck embeds a
+byte copy of that schema (oscal_complete_schema.json).
+
+As a work of the United States government, the NIST OSCAL materials are in the
+public domain within the United States and are made available worldwide under
+the CC0 1.0 Universal public domain dedication. NIST is acknowledged as the
+source of these materials; see https://www.nist.gov/open/license.
