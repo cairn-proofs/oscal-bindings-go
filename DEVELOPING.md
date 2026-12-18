@@ -51,7 +51,8 @@ To change the pin, do these steps in order:
    binding.
 6. Give `not-offered` by hand to each conditional requirement of a feature that this binding does not offer, also when
    the requirement is not new. These are the requirements of the index with `conditional` `true`. The binding offers no
-   resolver of its own, no evaluator of the archive and no YAML. The section "The requirement statuses" states when
+   resolver of its own and no evaluator of the archive. It offers YAML in the package `oscal/v1/yaml`, so no YAML
+   requirement gets `not-offered`. The section "The requirement statuses" states when
    `go test ./...` accepts the status.
 7. Copy three files of the new archive into the binding without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
@@ -110,7 +111,8 @@ scenarios. It is `not-implemented` when it has none, except for `not-offered`, w
 are the three kinds of evidence:
 
 1. A corpus case that cites the requirement or one of its scenarios and passes. A case does not pass when this binding
-   skips it (the operation starts with `yaml-`, or the case has `"yaml": true`), or when `corpus.failed` or
+   skips it (the case has `"yaml": false`, which is for a binding without YAML, because this binding offers YAML and runs
+   each case whose operation starts with `yaml-` and each case with `"yaml": true`), or when `corpus.failed` or
    `corpus.expected` holds its id.
 2. An operation entry of the record that cites the requirement.
 3. A test that registers a scenario of the requirement with a directive line in its doc comment, as the next list says.

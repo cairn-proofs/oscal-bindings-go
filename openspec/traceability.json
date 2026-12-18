@@ -557,6 +557,101 @@
         "ERR-001",
         "ERR-016"
       ]
+    },
+    {
+      "name": "yaml.Parse",
+      "requirements": [
+        "YML-001",
+        "YML-002",
+        "YML-003",
+        "YML-004",
+        "YML-005",
+        "YML-009",
+        "YML-010",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseString",
+      "requirements": [
+        "YML-001",
+        "YML-002",
+        "YML-003",
+        "YML-004",
+        "YML-005",
+        "YML-009",
+        "YML-010",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseFile",
+      "requirements": [
+        "YML-006",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseAssessmentPlan",
+      "requirements": [
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseAssessmentResults",
+      "requirements": [
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseCatalog",
+      "requirements": [
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseComponentDefinition",
+      "requirements": [
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseMappingCollection",
+      "requirements": [
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParsePlanOfActionAndMilestones",
+      "requirements": [
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseProfile",
+      "requirements": [
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseSystemSecurityPlan",
+      "requirements": [
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.Serialize",
+      "requirements": [
+        "YML-008"
+      ]
     }
   ],
   "requirements": {
@@ -739,16 +834,16 @@
     "VER-002": "implemented",
     "VER-005": "implemented",
     "VER-007": "implemented",
-    "YML-001": "not-implemented",
-    "YML-002": "not-offered",
-    "YML-003": "not-offered",
-    "YML-004": "not-offered",
-    "YML-005": "not-offered",
-    "YML-006": "not-offered",
-    "YML-007": "not-offered",
-    "YML-008": "not-offered",
-    "YML-009": "not-offered",
-    "YML-010": "not-offered"
+    "YML-001": "implemented",
+    "YML-002": "implemented",
+    "YML-003": "implemented",
+    "YML-004": "implemented",
+    "YML-005": "implemented",
+    "YML-006": "implemented",
+    "YML-007": "implemented",
+    "YML-008": "implemented",
+    "YML-009": "implemented",
+    "YML-010": "implemented"
   },
   "corpus": {
     "cases": 572,

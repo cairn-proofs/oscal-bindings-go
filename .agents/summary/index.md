@@ -60,6 +60,9 @@ graph LR
    operations), then `components.md` (`internal/reference` and `internal/uri`).
 10. Resolving a profile to a catalog: `interfaces.md` (`ResolveProfile`), then `components.md`
     (`internal/profile` and `internal/canonical`).
+11. Reading or writing a YAML document, or a YAML resolver target: `workflows.md` ("Read and write YAML"), then
+    `components.md` (`oscal/v1/yaml`, `internal/yamljson`, `internal/reference`) and `docs/yaml.md` for the YAML 1.2
+    inputs that the library rejects.
 
 ## Example queries
 

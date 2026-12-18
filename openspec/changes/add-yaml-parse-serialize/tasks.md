@@ -94,13 +94,13 @@
 
 ## 7. Traceability and documentation
 
-- [ ] 7.1 Extend `exportedOperations` in `oscal/v1/traceability_test.go` to read `oscal/v1/yaml`
+- [x] 7.1 Extend `exportedOperations` in `oscal/v1/traceability_test.go` to read `oscal/v1/yaml`
   with the prefix `yaml.`, and add the entries of
   [design decision 10](design.md#10-the-traceability-record-names-the-new-identifiers-with-the-prefix-yaml)
   to `openspec/traceability.json`. Verify with `go test ./oscal/v1 -run TestTraceability`.
-- [ ] 7.2 Run `go run ./internal/cmd/reqstatus` to write the derived statuses. Verify that YML-001 to YML-010 are `implemented`, and
+- [x] 7.2 Run `go run ./internal/cmd/reqstatus` to write the derived statuses. Verify that YML-001 to YML-010 are `implemented`, and
   that `go test ./internal/reqstatus -run TestRecordStatuses` passes.
-- [ ] 7.3 Update `README.md` (YAML is offered, and the import of `oscal/v1/yaml` enables YAML
+- [x] 7.3 Update `README.md` (YAML is offered, and the import of `oscal/v1/yaml` enables YAML
   targets), `DEVELOPING.md` (the YAML skip rule and the evaluator note), the code map of
   `AGENTS.md` outside the markers, and `.agents/summary/` (components, interfaces, workflows).
   Verify that `grep -rn -i "deferred" README.md` finds no line about YAML.
