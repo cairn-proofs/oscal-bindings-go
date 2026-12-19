@@ -32,6 +32,8 @@ Builds, tests and the binding checker use the pinned archive only.
 ```mermaid
 graph TD
     pub[oscal/v1<br/>public API: model types, Error, Category, Failure]
+    yamlpub[oscal/v1/yaml<br/>public API: YAML parse and serialize]
+    yamljson[internal/yamljson<br/>YAML to JSON text]
     oscalerr[internal/oscalerr<br/>error model]
     jsontree[internal/jsontree<br/>reader and tree]
     schemacheck[internal/schemacheck<br/>schema check]
@@ -44,6 +46,10 @@ graph TD
     specpin[internal/specpin]
 
     pub -->|type aliases| oscalerr
+    yamlpub --> pub
+    yamlpub --> yamljson
+    yamljson --> schemacheck
+    yamljson --> jsontree
     jsontree --> oscalerr
     schemacheck --> jsontree
     schemacheck --> oscalerr
@@ -91,5 +97,6 @@ The conformance test `oscal/v1/conformance_test.go` connects the runner to the b
 
 ## Limits
 
-The binding has one documented limit, `json-depth` = 1000 (`docs/limits.md`). A limit that `docs/limits.md` does not
+The binding documents the limits `json-depth` = 1000, `yaml-alias-nodes` = 1000000 and `yaml-alias-bytes` = 64 MiB
+(`docs/limits.md`). A limit that `docs/limits.md` does not
 list must not exist ([PRS-010]).

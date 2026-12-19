@@ -45,9 +45,28 @@ type record struct {
 	Requirements map[string]string `json:"requirements"`
 }
 
-// exportedOperations lists the exported identifiers of the package that need a record entry. It leaves out the
+// exportedOperations lists the exported identifiers of the package in dir, and of the package yaml in the directory
+// yaml of dir, that need a record entry. The name of an identifier of the package yaml has the prefix "yaml.", because
+// the record holds each name once, and the package yaml has the names Parse and Serialize too. The list leaves out the
 // manifest types and the enum constants that models_gen.go declares ([SRF-001] scenario SRF-001.03).
 func exportedOperations(dir string) ([]string, error) {
+	names, err := exportedNames(dir, "oscal")
+	if err != nil {
+		return nil, err
+	}
+	yamlNames, err := exportedNames(filepath.Join(dir, "yaml"), "yaml")
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range yamlNames {
+		names = append(names, "yaml."+name)
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
+// exportedNames lists the exported identifiers of the package pkg in dir, without the identifiers of the test files.
+func exportedNames(dir, pkg string) ([]string, error) {
 	fset := token.NewFileSet()
 	pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
 		return !strings.HasSuffix(fi.Name(), "_test.go")
@@ -57,7 +76,7 @@ func exportedOperations(dir string) ([]string, error) {
 	}
 	generated := map[string]bool{} // the exported types of models_gen.go
 	var names []string
-	files := pkgs["oscal"].Files
+	files := pkgs[pkg].Files
 	for path, file := range files {
 		if filepath.Base(path) != "models_gen.go" {
 			continue

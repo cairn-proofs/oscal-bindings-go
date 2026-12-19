@@ -89,6 +89,22 @@ keeps only the wrapper. Each method runs a type switch on it at each call, and a
 keeps the earliest start and the latest end. A tie keeps the first value. The conformance adapter calls the public
 operations only.
 
+## Read and write YAML
+
+`yaml.Parse` (and `ParseString`, `ParseFile` and the typed parsers) calls `yamljson.Convert`, and then the function of
+`oscal/v1` with the same name on the JSON text. `Convert` checks UTF-8, loads the YAML `Node` tree, and walks it with a
+`schemacheck.Cursor` to write the JSON text: the schema decides whether a scalar is a string, a number or a boolean. It
+stops with a parse error for a fault (not UTF-8, not well-formed, no or two documents, a key that is not a scalar, a
+repeated key, an alias inside its own anchored node) and for the limits `json-depth`, `yaml-alias-nodes` and
+`yaml-alias-bytes`. `yaml.Serialize` writes `oscal.Serialize(doc, oscal.Compact())` as a block-style YAML tree with
+double-quoted strings.
+
+The `init` function of `oscal/v1/yaml` calls `reference.SetYAML(yamljson.Convert)`. With the hook set,
+`internal/reference` treats a YAML rlink or base64 object as a candidate and converts a target whose first byte is not
+`{` before the parse. A program that does not import `oscal/v1/yaml` has no hook and acts as a binding with no YAML.
+The test binary of `oscal/v1` has the hook set, because `conformance_test.go` imports `oscal/v1/yaml`, so a test of
+`oscal/v1` that gives a non-JSON target must give bytes that YAML rejects, such as `[`.
+
 ## Generate the model types
 
 ```mermaid
@@ -120,7 +136,7 @@ flowchart TD
     rec --> each[for each case: subtest named by id]
     each --> eval[Evaluate with adapter]
     eval --> st{status}
-    st -->|yaml-*| skip[Skipped]
+    st -->|"yaml": false| skip[Skipped]
     st -->|passed and listed| fail1[run fails: remove from record]
     st -->|failed or not run and not listed| fail2[run fails]
     st -->|failed or not run and listed| xfail[skip as expected failure]

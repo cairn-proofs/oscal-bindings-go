@@ -30,6 +30,7 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 	oscal "github.com/cairn-proofs/oscal-bindings-go/oscal/v1"
+	"github.com/cairn-proofs/oscal-bindings-go/oscal/v1/yaml"
 )
 
 // expectedFailures is the record of the expected conformance failures of this binding [VER-007].
@@ -55,6 +56,18 @@ var typedParsers = map[string]func([]byte) (any, error){
 
 func typedParser[D any](parse func([]byte) (D, error)) func([]byte) (any, error) {
 	return func(data []byte) (any, error) { return parse(data) }
+}
+
+// yamlTypedParsers maps a document type to the typed YAML parser of that type, as typedParsers does for JSON.
+var yamlTypedParsers = map[string]func([]byte) (any, error){
+	"catalog":                       typedParser(yaml.ParseCatalog),
+	"profile":                       typedParser(yaml.ParseProfile),
+	"component-definition":          typedParser(yaml.ParseComponentDefinition),
+	"system-security-plan":          typedParser(yaml.ParseSystemSecurityPlan),
+	"assessment-plan":               typedParser(yaml.ParseAssessmentPlan),
+	"assessment-results":            typedParser(yaml.ParseAssessmentResults),
+	"plan-of-action-and-milestones": typedParser(yaml.ParsePlanOfActionAndMilestones),
+	"mapping-collection":            typedParser(yaml.ParseMappingCollection),
 }
 
 // parseInput runs the generic parse operation that the input form selects: ParseFile for the form path, Parse for the
@@ -110,6 +123,57 @@ func (adapter) ParseTyped(text, documentType string) error {
 
 func (adapter) ParseFile(path string) error {
 	_, err := oscal.ParseFile(path)
+	return err
+}
+
+// parseYAMLInput runs the YAML parse operation that the input form selects: ParseFile for the form path, Parse for the
+// form bytes, and ParseString for no form.
+func parseYAMLInput(in conformance.Input) (oscal.OscalDocument, error) {
+	switch in.Form {
+	case "path":
+		return yaml.ParseFile(in.Path)
+	case "bytes":
+		return yaml.Parse(in.Bytes)
+	}
+	return yaml.ParseString(in.Text)
+}
+
+// YAMLRoundTrip parses the input with the YAML parse operation of its form, and writes the result with Serialize and
+// no option, and with the YAML Serialize.
+func (adapter) YAMLRoundTrip(in conformance.Input) ([]byte, []byte, error) {
+	doc, err := parseYAMLInput(in)
+	if err != nil {
+		return nil, nil, err
+	}
+	serializedJSON, err := oscal.Serialize(doc)
+	if err != nil {
+		return nil, nil, err
+	}
+	serializedYAML, err := yaml.Serialize(doc)
+	if err != nil {
+		return nil, nil, err
+	}
+	return serializedJSON, serializedYAML, nil
+}
+
+// YAMLParse runs the YAML parse operation of the input form.
+func (adapter) YAMLParse(in conformance.Input) error {
+	_, err := parseYAMLInput(in)
+	return err
+}
+
+func (adapter) YAMLParseFile(path string) error {
+	_, err := yaml.ParseFile(path)
+	return err
+}
+
+// YAMLParseTyped runs the typed YAML parser of documentType on the text.
+func (adapter) YAMLParseTyped(text, documentType string) error {
+	parseTyped, ok := yamlTypedParsers[documentType]
+	if !ok {
+		return fmt.Errorf("the document type %q is not a document type", documentType)
+	}
+	_, err := parseTyped([]byte(text))
 	return err
 }
 

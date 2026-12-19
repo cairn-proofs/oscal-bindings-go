@@ -138,7 +138,11 @@ This section applies when this binding has `openspec/spec-ids.yaml`.
 
 The detailed knowledge base is `.agents/summary/index.md`. Read it before you look for code.
 
-1. `oscal/v1` (package `oscal`) is the one public package. Today it exports the generated model types,
+1. `oscal/v1` (package `oscal`) is the public package of the JSON operations, and `oscal/v1/yaml` (package `yaml`) holds
+   the YAML operations: `Parse`, `ParseString`, `ParseFile`, the eight typed parsers and `Serialize`. The package
+   `yaml` imports `oscal/v1`, and `oscal/v1` never imports it, so a program that imports only `oscal/v1` links no YAML
+   library. The `init` function of `oscal/v1/yaml` calls `reference.SetYAML`, which makes the resolve operations read a
+   YAML target. Today `oscal/v1` exports the generated model types,
    `OSCALRelease`, the error model and the document operations. The document operations are `Parse`,
    `ParseString`, `ParseFile`, the eight typed parsers such as `ParseCatalog`, `Valid`, `Serialize`,
    `SerializeOption` and `Compact`. The element operations are `ElementTypes`, `ValidateElement` and
@@ -156,18 +160,21 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    entries. The profile operation is `ResolveProfile`, in `oscal/v1/profile.go`. It resolves a
    profile and its imports to a catalog.
 2. `internal/oscalerr` holds the error model. `oscal/v1/errors.go` exports it again as aliases, because an internal
-   package cannot import `oscal/v1`.
+   package cannot import `oscal/v1`. Its `ReadFile` reads a file for `ParseFile` and `yaml.ParseFile`, and maps the
+   errors of the platform to `ErrNotFound` and `ErrRead`.
 3. `internal/jsontree` is the JSON reader. It keeps the member order and the number text, and has the `json-depth`
    limit.
 4. `internal/schemacheck` checks a tree against the embedded schema and builds the failure entries. It also holds
    the table of the 244 element types (`ElementTypes`, `ElementInfo`) and checks one element against the schema of
-   its type (`CheckElement`). Its `formats.go` calls the URI grammar of `internal/uri` for the formats `uri` and
+   its type (`CheckElement`). Its `types.go` gives the cursor over the schema (`Root`, `Cursor.Member`, `Cursor.Item`,
+   `Cursor.Types`) that the YAML conversion uses to type a scalar. Its `formats.go` calls the URI grammar of `internal/uri` for the formats `uri` and
    `uri-reference`. Its `version.go` gives the declared version, the major number and the version property of an input,
    and `Check` applies the major number rule [PRS-026] with them. Its `markup.go` gives the names of the markup members
    (`MarkupMembers`), which the pruning of `internal/profile` reads.
 5. `internal/gen` and `internal/cmd/gen` generate `oscal/v1/models_gen.go`.
 6. `internal/conformance` runs the corpus through the `Adapter` interface. It has no reference to `oscal/v1`. The
-   adapter is in `oscal/v1/conformance_test.go`. The canonical JSON helper moved to `internal/canonical`.
+   adapter is in `oscal/v1/conformance_test.go`. The four YAML methods of `Adapter` run the `yaml-*` operations, and the
+   runner skips only a case with `"yaml": false`. `yaml.go` holds the `yaml-round-trip` step. The canonical JSON helper moved to `internal/canonical`.
 7. `internal/specartifact` and `internal/specpin` hold the pin and give hash-checked access to the archive.
 8. `internal/cmd/specfetch` fills the archive cache and prints its path. Use that path for the binding checker.
 9. `internal/query` compiles the RFC 9535 queries of the constraint manifest and selects nodes from
@@ -200,7 +207,7 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
     `IsURI`, `IsReference` and `Resolve`. It has no reference to `oscal/v1`. `internal/schemacheck` uses the grammar
     for the `uri` and `uri-reference` formats.
 16. `internal/reference` runs the steps of reference resolution on a JSON tree. It exports `Fetch`, `Parse`, `Target`,
-    `HashAlgorithms`, `Import`, `DocumentLink`, `Link` and `BaseURIError`. It reads a target only through `Fetch`, and
+    `HashAlgorithms`, `Import`, `DocumentLink`, `Link`, `BaseURIError` and `SetYAML`. It reads a target only through `Fetch`, and
     it has no reference to `oscal/v1`. `oscal/v1/resolve.go` calls it.
 17. `internal/profile` resolves an OSCAL profile to a catalog. It has the mutable tree, the selection, the three
     merges, the modify phase, the metadata, the back-matter, the pruning and the import chain. It has no reference to
@@ -220,6 +227,11 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
     text, and checks that the release pipeline runs `go test ./...` (the corpus) before it creates the tag, and that the
     attestation covers each published asset [SRF-022].
 
+21. `internal/yamljson` converts one YAML document to JSON text (`Convert`). It is the only package of the module,
+    besides `internal/conformance`, that imports `go.yaml.in/yaml/v4`. It types each scalar from the schema with the
+    cursor of `internal/schemacheck`, and applies the limits `json-depth`, `yaml-alias-nodes` and `yaml-alias-bytes`.
+    It has no reference to `oscal/v1`. The requirements of the YAML operations have the prefix `YOP`.
+
 ### Gotchas
 
 <!-- tags: generated-code, tests, traceability. Detail: .agents/summary/workflows.md -->
@@ -237,8 +249,9 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    statuses" of `DEVELOPING.md`.
 3. When an adapter method gets a body, the run fails for each listed case that now passes. Remove those ids from
    `oscal/v1/testdata/conformance-expected-failures.txt`.
-4. The methods `Parse`, `ParseTyped`, `ParseFile`, `RoundTrip`, `ResolveImport`, `ResolveDocumentLink`,
-   `ResolveLink` and `CheckRemoteConstraints` of the adapter call the public API only. Do not add a test export or an
+4. The methods `Parse`, `ParseTyped`, `ParseFile`, `RoundTrip`, `YAMLRoundTrip`, `YAMLParse`, `YAMLParseFile`,
+   `YAMLParseTyped`, `ResolveImport`, `ResolveDocumentLink`, `ResolveLink` and `CheckRemoteConstraints` of the adapter
+   call the public API only. Do not add a test export or an
    import of an internal package to `oscal/v1/conformance_test.go`.
 5. `encoding/json` conforms to the contract for the document wrappers and for `MarshalJSON`. `json.Unmarshal` into
    a document wrapper runs the parse path. `json.Marshal` of a generated struct type writes OSCAL JSON. No element

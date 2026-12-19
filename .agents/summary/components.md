@@ -9,7 +9,8 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
 1. `models_gen.go`: generated model types and `OSCALRelease`. Never edit.
 2. `doc.go`: package documentation and the `//go:generate go run ../../internal/cmd/gen` directive.
 3. `errors.go`: `Category`, `Error`, `Failure` and the eleven `Err*` constants, as aliases of `internal/oscalerr`.
-4. `readfile.go`: unexported `readFile`. Maps a missing path to `ErrNotFound` and each other failure to `ErrRead`.
+4. `parse.go` calls `oscalerr.ReadFile` for `ParseFile`. `ReadFile` maps a missing path to `ErrNotFound` and each other
+   failure to `ErrRead`.
    `ParseFile` calls it.
 5. `codec.go`: the runtime of the JSON codec [JCD-001]. The `encoder` writes the compact form and keeps the first
    error, with the `json-depth` limit. `render` makes the compact form or the pretty form. The `read*` functions give the
@@ -58,12 +59,38 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
     10. `remote_test.go`: the scenarios of `CheckRemoteConstraints`, including the schema
         check, the strict mode, the work limit and a context that ends during the resolver call.
 
+## oscal/v1/yaml (package `yaml`)
+
+Public package of the YAML operations. It imports `oscal/v1`, and `oscal/v1` never imports it. Spec:
+`openspec/specs/yaml-operations` (prefix `YOP`), and the contract capability yaml-documents (`YML`).
+
+1. `doc.go`: the package godoc, with the limits and the YAML 1.2 inputs that the library rejects (`docs/yaml.md`).
+2. `parse.go`: `Parse`, `ParseString`, `ParseFile` and the eight typed parsers. Each calls `yamljson.Convert`, and then
+   the function of `oscal/v1` with the same name, so a YAML result is the JSON result of the converted text.
+3. `serialize.go`: `Serialize` writes the output of `oscal.Serialize(doc, oscal.Compact())` as a `Node` tree with
+   double-quoted strings and block style.
+4. `register.go`: the `init` function calls `reference.SetYAML(yamljson.Convert)`, so the resolve operations of
+   `oscal/v1` read YAML targets in a program that imports this package.
+5. The tests cover the scenarios of `YOP-001` to `YOP-008` and `ROP-012`, and a test that `oscal/v1` links no YAML
+   library (`go list -deps`).
+
+## internal/yamljson
+
+Converts one YAML document to JSON text. Imports `go.yaml.in/yaml/v4`. It has no reference to `oscal/v1`.
+
+1. `convert.go`: `Convert(data) ([]byte, error)` checks UTF-8, loads the `Node` tree with the loader limits plugin
+   (depth through `json-depth`, no library alias ratio check), and walks the tree with a `schemacheck.Cursor`. A scalar
+   takes the first type of YML-004 that the schema names and the text matches. An alias is read at its own location, a
+   tag and the key `<<` add no meaning. Faults are parse errors with no entry. The limits `yaml-alias-nodes` and
+   `yaml-alias-bytes` count the nodes and bytes that aliases add.
+
 ## internal/oscalerr
 
 The error model of the contract. Spec: `openspec/specs/error-values`.
 
 1. `oscalerr.go`: `Category` (an `int` that implements `error`), `Error`, `Failure`, `Error.Is` with the parent chain.
-2. `new.go`: one constructor for each situation, such as `NewParseError`, `NewValidationError`, `NewParseLimitError`,
+2. `readfile.go`: `ReadFile`, the file read of both the JSON and the YAML parse-from-file operations.
+3. `new.go`: one constructor for each situation, such as `NewParseError`, `NewValidationError`, `NewParseLimitError`,
    `NewNotFound`, `NewReferenceError` and `NewIntegrityError`. Constructors panic on a broken rule (an empty location,
    a validation error with no entries, a limit error with 1 to 99 entries [PRS-012]). A panic marks a binding bug,
    not bad input.
@@ -189,6 +216,9 @@ Checks a tree against the complete OSCAL JSON Schema and builds the failure entr
 8. `oscal_complete_schema.json`, `names.json`: byte copies of the pinned archive. Do not edit.
 9. `version.go`: `DeclaredVersion`, `MajorNumber` and `VersionProperty` [PRS-025], [PRS-027], and the major number rule of
    `Check` [PRS-026]. A document of another major version gives one value fault at its `oscal-version`.
+11. `types.go`: `Root`, `Cursor.Member`, `Cursor.Item` and `Cursor.Types`. A cursor is the set of schema objects that
+    apply at a location. The table is built once from the embedded schema and is read-only. `internal/yamljson` types
+    a scalar with it.
 10. `markup.go`: `MarkupMembers()` gives the names of the properties whose type is `MarkupLine` or `MarkupMultiline`
     [PRR-053]. It reads the properties in the branches of an `anyOf` too, so `label` and `usage` of a parameter count.
 
@@ -212,8 +242,10 @@ through the `Fetch` function that the caller gives. It does no file or network o
    tree of the written document.
 2. `tables.go`: the import references of REF-004 and the document links of REF-015. A test compares the document link
    table with the `remote` entries of the pinned manifest.
-3. `content.go`: the candidates of REF-006 for a binding without YAML, the media types of REF-014, the base64 decoder,
-   the hash check with the eight algorithms of ROP-008, and the first-byte check of REF-009.
+3. `content.go`: the candidates of REF-006, the media types of REF-014, the base64 decoder, the hash check with the
+   eight algorithms of ROP-008, and the first-byte check of REF-009. `yaml.go` has `SetYAML`, the hook that turns on
+   YAML targets: with it, a YAML rlink or base64 object is a candidate and `parseTarget` converts a YAML target to JSON
+   text. Without it, the package acts as a binding with no YAML [ROP-012].
 4. `resolve.go`: `BaseURIError`, `Import`, `DocumentLink` and `Link`. It searches the back-matter resources, resolves
    earlier component-definition imports at most once, calls `Fetch`, and applies the type check.
 5. The tests hold the scenarios of REF-005 to REF-010, REF-013 and REF-016, and of ROP-007.
@@ -240,12 +272,14 @@ The model generator. Spec: `openspec/specs/model-generation`.
 Runs the corpus of the archive against any binding through `Adapter`. It has no reference to `oscal/v1`. Spec:
 `openspec/specs/conformance-run`.
 
-1. `adapter.go`: `Adapter` (one method per non-YAML corpus operation), `Input`, `Resolve`, `FacadeResult`,
+1. `adapter.go`: `Adapter` (one method per corpus operation, with `YAMLRoundTrip`, `YAMLParse`, `YAMLParseFile` and
+   `YAMLParseTyped` for the `yaml-*` operations), `Input`, `Resolve`, `FacadeResult`,
    `ErrNotImplemented`. The resolve methods take a `Resolve` function that the runner builds from the resolver table
    of a case.
 2. `corpus.go`: `Case`, `LoadCorpus`. Writes the corpus to a temporary directory so path inputs are real files.
 3. `evaluate.go`: `Corpus.Evaluate`. A case with an expected field that the runner has no check for is `NotRun`.
-   `yaml-*` cases are `Skipped`.
+   Only a case with `"yaml": false` is `Skipped`, because this binding offers YAML. `yaml.go` runs `yaml-round-trip`,
+   including the second parse and `expected-absent-keys`.
 4. `run.go`: `Record`, `Verdict`, `Run`, `WrapT`.
 5. `category.go`: checks the category tree with `errors.Is` against the corpus category names. The runner holds its
    own copy of the tree because it is the oracle.

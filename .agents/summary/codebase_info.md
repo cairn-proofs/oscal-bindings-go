@@ -34,8 +34,8 @@
 | YAML | `openspec/*.yaml`, `.github/workflows/build.yml`, `mise.toml` (TOML) | OpenSpec config, identifier ledger, CI. |
 | Plain text | `oscal/v1/testdata/conformance-expected-failures.txt` | One corpus case id per line. |
 
-No other language is in the repository. The binding has no YAML operations, so the conformance runner skips each
-`yaml-*` case.
+No other language is in the repository. The binding offers YAML in the package `oscal/v1/yaml`, so the conformance
+runner runs each `yaml-*` case and skips only a case with `"yaml": false`.
 
 ## Structure
 

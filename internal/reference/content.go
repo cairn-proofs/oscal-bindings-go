@@ -65,17 +65,39 @@ func isJSONMediaType(mediaType string) bool {
 	return normalized == "application/json" || strings.HasSuffix(normalized, "+json")
 }
 
-// isYAMLMediaType reports whether mediaType is a YAML type [REF-014]. This binding offers no YAML, so it uses no such
-// candidate.
+// isYAMLMediaType reports whether mediaType is a YAML type [REF-014]. A resource has a candidate with a YAML type only
+// when the program offers YAML, that is, when [SetYAML] has set the conversion of a YAML target [ROP-012].
 func isYAMLMediaType(mediaType string) bool {
 	normalized := normalizedMediaType(mediaType)
 	return normalized == "application/yaml" || strings.HasSuffix(normalized, "+yaml")
 }
 
-// candidates returns the candidates of resource for a binding without YAML: the rlink objects with no media type or a
-// JSON type in document order, then the base64 object with no media type or a JSON type [REF-006].
+// rlinkOf makes the candidate of one rlink object, with its hashes.
+func rlinkOf(rlink jsontree.Object, mediaType string) candidate {
+	c := candidate{kind: rlinkCandidate, href: stringMember(rlink, "href"), mediaType: mediaType}
+	if value, ok := member(rlink, "hashes"); ok {
+		if hashes, ok := value.(jsontree.Array); ok {
+			for _, item := range hashes {
+				if hash, ok := item.(jsontree.Object); ok {
+					c.hashes = append(c.hashes, hashValue{
+						Algorithm: stringMember(hash, "algorithm"),
+						Value:     stringMember(hash, "value"),
+					})
+				}
+			}
+		}
+	}
+	return c
+}
+
+// candidates returns the candidates of resource in the order of [REF-006]: the rlink objects with no media type or a
+// JSON type in document order, then the rlink objects with a YAML type in document order, then the base64 object with no
+// media type, a JSON type or a YAML type. When the program offers no YAML ([ROP-012]), the candidates with a YAML type
+// are left out, and the result is the rlink objects with no media type or a JSON type and the base64 object with no
+// media type or a JSON type.
 func candidates(resource jsontree.Object) []candidate {
-	var out []candidate
+	offersYAML := yamlToJSON != nil
+	var out, yamlRlinks []candidate
 	if value, ok := member(resource, "rlinks"); ok {
 		if rlinks, ok := value.(jsontree.Array); ok {
 			for _, item := range rlinks {
@@ -84,30 +106,20 @@ func candidates(resource jsontree.Object) []candidate {
 					continue
 				}
 				mediaType := stringMember(rlink, "media-type")
-				if mediaType != "" && !isJSONMediaType(mediaType) {
-					continue
+				switch {
+				case mediaType == "" || isJSONMediaType(mediaType):
+					out = append(out, rlinkOf(rlink, mediaType))
+				case offersYAML && isYAMLMediaType(mediaType):
+					yamlRlinks = append(yamlRlinks, rlinkOf(rlink, mediaType))
 				}
-				c := candidate{kind: rlinkCandidate, href: stringMember(rlink, "href"), mediaType: mediaType}
-				if value, ok := member(rlink, "hashes"); ok {
-					if hashes, ok := value.(jsontree.Array); ok {
-						for _, item := range hashes {
-							if hash, ok := item.(jsontree.Object); ok {
-								c.hashes = append(c.hashes, hashValue{
-									Algorithm: stringMember(hash, "algorithm"),
-									Value:     stringMember(hash, "value"),
-								})
-							}
-						}
-					}
-				}
-				out = append(out, c)
 			}
 		}
 	}
+	out = append(out, yamlRlinks...)
 	if value, ok := member(resource, "base64"); ok {
 		if object, ok := value.(jsontree.Object); ok {
 			mediaType := stringMember(object, "media-type")
-			if mediaType == "" || isJSONMediaType(mediaType) {
+			if mediaType == "" || isJSONMediaType(mediaType) || (offersYAML && isYAMLMediaType(mediaType)) {
 				out = append(out, candidate{
 					kind:      base64Candidate,
 					base64:    stringMember(object, "value"),
@@ -214,11 +226,22 @@ func hasJSONFirstByte(data []byte) bool {
 	return false
 }
 
-// parseTarget parses data when its first byte selects JSON [REF-009]. target names the target in the error message.
+// parseTarget parses data as [REF-009] states. When the first byte selects JSON, it calls parse on data. Otherwise, when
+// the program offers YAML, it converts data to JSON text with the conversion of [SetYAML], and calls parse on the text.
+// An error of the conversion is returned unchanged, so a fault of a YAML target is a parse error [ROP-012]. When the
+// program offers no YAML, the first byte that does not select JSON gives a parse error that names the package to
+// import. target names the target in the error message.
 func parseTarget(data []byte, parse Parse, target string) (jsontree.Value, error) {
-	if !hasJSONFirstByte(data) {
-		return nil, oscalerr.NewParseError(fmt.Sprintf(
-			"the target %q is not JSON, and this binding reads no YAML", target))
+	if hasJSONFirstByte(data) {
+		return parse(data)
 	}
-	return parse(data)
+	if yamlToJSON == nil {
+		return nil, oscalerr.NewParseError(fmt.Sprintf(
+			"the target %q is not JSON, and the program does not import oscal/v1/yaml", target))
+	}
+	text, err := yamlToJSON(data)
+	if err != nil {
+		return nil, err
+	}
+	return parse(text)
 }

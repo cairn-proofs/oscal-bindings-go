@@ -55,13 +55,16 @@ prefixes:
     next: 8
   ROP:
     capability: reference-operations
-    next: 12
+    next: 13
   RST:
     capability: requirement-status
     next: 7
   SCC:
     capability: schema-conformance
     next: 8
+  YOP:
+    capability: yaml-operations
+    next: 9
 
 # One entry for each retired identifier: id, reason and, for a relocation, replaced_by.
 retired:
@@ -79,3 +82,5 @@ retired:
   - { id: GEN-012, reason: The contract store owns the prefix GEN, replaced_by: MGN-012 }
   - { id: PIN-003.03, reason: The record names the archive by URL, not by a file of the repository }
   - { id: PIN-003.04, reason: The record names the archive by URL, not by a file of the repository }
+  - { id: CFR-001.03, reason: A binding that offers YAML runs the YAML cases }
+  - { id: CFR-001.04, reason: A binding that offers YAML runs the YAML cases }

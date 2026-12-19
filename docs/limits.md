@@ -24,6 +24,12 @@ Each entry gives four facts:
    operation runs the parse path, and the JSON reader of `internal/jsontree` applies this limit.
    The encoder applies the same limit to the arrays and objects that it writes.
 
+   The YAML parse operations `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile` and the eight typed YAML parsers apply
+   the limit to the mappings and the sequences of the YAML input. A mapping counts as an object and a sequence counts
+   as an array. An alias is read at its own location, so the depth of an alias is the depth of its location plus the
+   depth of its anchored node. When the program imports `oscal/v1/yaml`, `ResolveImport`, `ResolveDocumentLink`,
+   `CheckRemoteConstraints` and `ResolveProfile` apply the same limit to a YAML target.
+
    For `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and `ResolveLink`, the
    write of the document and the read of its JSON apply the limit. For `ResolveImport`,
    `ResolveDocumentLink` and `CheckRemoteConstraints`, the parse of each target applies the limit
@@ -52,6 +58,8 @@ Each entry gives four facts:
    `NewResource`, `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and the
    `UnmarshalJSON` method of each document wrapper. Each of these runs the constraint
    evaluation after the schema check. The parse error carries no entry. `Valid` returns false.
+   The YAML parse operations `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile` and the eight typed YAML parsers run
+   the same evaluation on the JSON text of the YAML input, so the limit applies to them in the same way.
 
    For `ResolveImport`, `ResolveDocumentLink` and `CheckRemoteConstraints`, the parse of each
    target runs the constraint evaluation. The limit applies to each target on its own. For
@@ -96,7 +104,8 @@ Each entry gives four facts:
    `ParseFacadeString`, `ParseFacadeFile`, `ValidateElement`, `NewHash`, `NewRlink`,
    `NewResource`, `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and the
    `UnmarshalJSON` method of each document wrapper. `Valid` returns false for the document and
-   reports no entry.
+   reports no entry. The YAML parse operations `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile` and the eight typed
+   YAML parsers apply the limit to the JSON text of the YAML input, in the same way.
 
    For `ResolveImport`, `ResolveDocumentLink` and `CheckRemoteConstraints`, the limit applies to
    the parse of each target. For `ResolveImport` and `ResolveDocumentLink`, the error is the parse
@@ -113,6 +122,35 @@ Each entry gives four facts:
 
    For `NewHash`, `NewRlink` and `NewResource`, the limit stops the check of the result. The builder gives an error in
    the category `ErrBuilder` with no entry and no limit property ([BOP-007]).
+
+## yaml-alias-nodes
+
+1. Name: `yaml-alias-nodes`.
+2. Value: 1000000 nodes.
+3. Measure: The number of nodes that the aliases of one input add. An alias adds the nodes of its anchored node at its
+   own location. A node is a mapping, a sequence or a scalar, and each key of a mapping counts as a node. The budget is
+   for each input or target: the count starts at 0 for each call, and it counts the nodes of all aliases of the input
+   together. When the count passes the value, the parse stops and gives an error in the category `ErrParse` with the
+   limit property `yaml-alias-nodes` and no entry. The value is about five times the 184,785 nodes of the NIST
+   SP 800-53 rev5 catalog, so an input can repeat content with aliases up to about five such catalogs. The cost of the
+   YAML read is linear in the size of the input plus this value.
+4. Operations: `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile` and the eight typed YAML parsers. When the program
+   imports `oscal/v1/yaml`, also `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and `ResolveProfile`,
+   for each YAML target that they read. For `ResolveImport` and `ResolveDocumentLink`, the error is the parse error of
+   the target. For `CheckRemoteConstraints` with `strict` true, the error is the parse error of the target. With
+   `strict` false, a target over the limit gives no error: its link leaves the index incomplete, and that index gives
+   no failure. For `ResolveProfile`, the error is the parse error of the target.
+
+## yaml-alias-bytes
+
+1. Name: `yaml-alias-bytes`.
+2. Value: 67108864 bytes (64 MiB).
+3. Measure: The sum of the lengths, in bytes, of the text of the scalars and the keys that the aliases of one input
+   write. The count of nodes of [`yaml-alias-nodes`](#yaml-alias-nodes) does not bound the size of the output, because
+   one scalar can hold any number of bytes. The budget is for each input or target: the sum starts at 0 for each call.
+   When the sum passes the value, the parse stops and gives an error in the category `ErrParse` with the limit property
+   `yaml-alias-bytes` and no entry.
+4. Operations: the same operations as [`yaml-alias-nodes`](#yaml-alias-nodes), with the same errors.
 
 ## Input size
 
@@ -146,6 +184,12 @@ documents, so the caller sets the limit before the parse. This note is not a lim
    and in the non-strict mode, also when the resolver fails at once. The caller gives a context with
    a deadline, and caps the bytes of the document before the call. The operation checks the context
    before each call of the resolver.
+7. `yaml.Parse`, `yaml.ParseString` and the typed YAML parsers take bytes that the caller already holds, and
+   `yaml.ParseFile` reads a file. The caller caps the bytes as for item 1 and item 2. The binding sets no limit on the
+   bytes of a YAML input. The limits [`yaml-alias-nodes`](#yaml-alias-nodes) and
+   [`yaml-alias-bytes`](#yaml-alias-bytes) bound the content that aliases repeat, and [`json-depth`](#json-depth)
+   bounds the nesting. When the program imports `oscal/v1/yaml`, the caller caps the bytes of a YAML target in the
+   resolver, as item 4 states.
 
 The constraint check costs time in proportion to the input. [`performance.md`](performance.md) has the measures. For the
 NIST SP 800-53 rev5 catalog (10.4 MB, 184,785 nodes), `Parse` takes about 0.33 seconds. The check of

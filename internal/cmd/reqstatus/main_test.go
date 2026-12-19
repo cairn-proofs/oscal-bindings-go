@@ -75,8 +75,8 @@ func TestUpdateIsIdempotent(t *testing.T) {
 	if !strings.Contains(string(first), `"PRS-005": "implemented"`) {
 		t.Errorf("PRS-005 is not implemented after the run")
 	}
-	if !strings.Contains(out.String(), "YML-001: not-implemented It has no passing corpus case") {
-		t.Errorf("stdout = %q, want a line with the reason of YML-001", out.String())
+	if !strings.Contains(out.String(), "PRR-053: not-implemented It has no passing corpus case") {
+		t.Errorf("stdout = %q, want a line with the reason of PRR-053", out.String())
 	}
 	if err := update(archive, root, &out, &errOut); err != nil {
 		t.Fatal(err)
@@ -164,10 +164,16 @@ func TestUpdateKeepsNotOfferedStatuses(t *testing.T) {
 	if err := json.Unmarshal(text, &got); err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{"REF-012", "SRF-020", "YML-002", "YML-003", "YML-004", "YML-005",
-		"YML-006", "YML-007", "YML-008", "YML-009", "YML-010"} {
+	for _, id := range []string{"REF-012", "SRF-020"} {
 		if got.Requirements[id] != "not-offered" {
 			t.Errorf("%s = %q, want not-offered", id, got.Requirements[id])
+		}
+	}
+	// The binding offers YAML, so the YAML requirements have evidence and derive implemented.
+	for _, id := range []string{"YML-001", "YML-002", "YML-003", "YML-004", "YML-005",
+		"YML-006", "YML-007", "YML-008", "YML-009", "YML-010"} {
+		if got.Requirements[id] != "implemented" {
+			t.Errorf("%s = %q, want implemented", id, got.Requirements[id])
 		}
 	}
 }

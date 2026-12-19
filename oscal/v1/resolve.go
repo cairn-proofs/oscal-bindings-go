@@ -35,6 +35,10 @@ import (
 // caller must not return data from a different
 // URI than the retrieval URI names.
 //
+// The bytes of a target are JSON, or YAML when the program imports the package oscal/v1/yaml. That import sets the hook
+// that makes each operation convert a target that is not JSON from YAML to JSON text [ROP-012]. The hook is part of
+// the program, not of a call, so a resolver cannot turn it on or off.
+//
 // An operation gives its context to each call. A resolver is safe for use from several goroutines when the caller's
 // function is safe.
 type Resolver func(ctx context.Context, uri string) (data []byte, retrievalURI string, err error)
@@ -51,9 +55,16 @@ type Resolver func(ctx context.Context, uri string) (data []byte, retrievalURI s
 //
 // The categories are [ErrReference] for a base URI or href that the operation cannot follow, [ErrNotFound] or
 // [ErrRead] from the resolver, [ErrRead] for a retrieval URI that is not an absolute URI, [ErrIntegrity] when a hash of
-// an rlink differs, [ErrParse] when the target is not JSON or fails the parse path,
+// an rlink differs, [ErrParse] when the target is not JSON (or not YAML, when the program imports oscal/v1/yaml) or fails
+// the parse path,
 // [ErrDocumentTypeMismatch] when the target has another document type, and [ErrAccess] when the location names no
 // import reference. A nil document or resolver gives an error with no category. An error of [Serialize] is unchanged.
+//
+// A target whose first byte is not `{` (after a byte order mark and white space) is YAML [REF-009]. The operation reads
+// a YAML target, and uses an rlink or a base64 object with a YAML media type as a candidate [REF-006], only when the
+// program imports the package oscal/v1/yaml [ROP-012]. Without that import, a target that is not JSON gives [ErrParse]
+// with a message that names the package, and the only YAML rlink of a resource gives [ErrReference]. With the import,
+// the limits yaml-alias-nodes and yaml-alias-bytes apply to a YAML target, as docs/limits.md states.
 //
 // Each call costs time and memory in proportion to the size of doc, because it writes doc and reads the JSON again, and
 // it keeps nothing between calls. To resolve N references of one large document, the cost is N times the size of the
@@ -89,9 +100,16 @@ func ResolveImport(ctx context.Context, doc OscalDocument, reference, baseURI st
 //
 // The categories are [ErrReference] for a base URI or href that the operation cannot follow, [ErrNotFound] or
 // [ErrRead] from the resolver, [ErrRead] for a retrieval URI that is not an absolute URI, [ErrIntegrity] when a hash of
-// an rlink differs, [ErrParse] when the target is not JSON or fails the parse path,
+// an rlink differs, [ErrParse] when the target is not JSON (or not YAML, when the program imports oscal/v1/yaml) or fails
+// the parse path,
 // [ErrDocumentTypeMismatch] when the target has another document type, and [ErrAccess] when the location names no
 // document link. A nil document or resolver gives an error with no category. An error of [Serialize] is unchanged.
+//
+// A target whose first byte is not `{` (after a byte order mark and white space) is YAML [REF-009]. The operation reads
+// a YAML target, and uses an rlink or a base64 object with a YAML media type as a candidate [REF-006], only when the
+// program imports the package oscal/v1/yaml [ROP-012]. Without that import, a target that is not JSON gives [ErrParse]
+// with a message that names the package, and the only YAML rlink of a resource gives [ErrReference]. With the import,
+// the limits yaml-alias-nodes and yaml-alias-bytes apply to a YAML target, as docs/limits.md states.
 //
 // Each call costs time and memory in proportion to the size of doc, because it writes doc and reads the JSON again, and
 // it keeps nothing between calls. To resolve N references of one large document, the cost is N times the size of the

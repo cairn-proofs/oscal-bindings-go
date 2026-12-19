@@ -13,26 +13,25 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package oscal
+package oscalerr
 
 import (
 	"errors"
 	"io/fs"
 	"os"
-
-	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 )
 
-// readFile reads the file at path. A path that the platform reports as missing gives a not-found error [ERR-006]. Each
-// other failure gives a read error [ERR-012]. The message of both errors names the path. The file-path parse operations
-// call readFile.
-func readFile(path string) ([]byte, error) {
+// ReadFile reads the file at path. A path that the platform reports as missing gives a not-found error [ERR-006]. Each
+// other failure gives a read error [ERR-012]. The message of both errors names the path, and the error is an *Error.
+// The file-path parse operations of the JSON and the YAML packages call ReadFile, so both formats map the errors of the
+// platform in the same way.
+func ReadFile(path string) ([]byte, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return nil, oscalerr.NewNotFound(path, err)
+			return nil, NewNotFound(path, err)
 		}
-		return nil, oscalerr.NewReadError(path, err)
+		return nil, NewReadError(path, err)
 	}
 	return data, nil
 }

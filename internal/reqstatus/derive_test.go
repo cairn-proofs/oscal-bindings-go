@@ -40,6 +40,14 @@ func testCase(id, operation string, requirements ...string) conformance.Case {
 	return conformance.Case{ID: id, Operation: operation, Requirements: requirements}
 }
 
+// noYAMLCase makes a case that has "yaml": false, so this binding skips it [CFR-001].
+func noYAMLCase(id, operation string, requirements ...string) conformance.Case {
+	no := false
+	c := testCase(id, operation, requirements...)
+	c.YAML = &no
+	return c
+}
+
 // A passing case is evidence for the requirement of the scenario that it cites (RST-002.01).
 func TestDerivePassingCase(t *testing.T) {
 	results := Derive(Inputs{
@@ -64,8 +72,8 @@ func TestDeriveCasesThatAreNotEvidence(t *testing.T) {
 	results := Derive(Inputs{
 		Requirements: []string{"YML-002"},
 		Cases: []conformance.Case{
-			testCase("yaml/a", "yaml-parse", "YML-002.01"),
-			{ID: "yaml/flag", Operation: "parse", YAML: true, Requirements: []string{"YML-002.02"}},
+			noYAMLCase("yaml/a", "resolve-import", "YML-002.01"),
+			noYAMLCase("yaml/flag", "parse", "YML-002.02"),
 			testCase("fail/a", "parse", "YML-002.03"),
 			testCase("expect/a", "parse", "YML-002.04"),
 			testCase("other/a", "parse", "YML-003.01"),
@@ -163,7 +171,7 @@ func TestDeriveReasonNamesEveryCaseID(t *testing.T) {
 	for i := range count {
 		suffix := string(rune('a' + i))
 		cases = append(cases,
-			testCase("skip/"+suffix, "yaml-parse", "YML-004.01"),
+			noYAMLCase("skip/"+suffix, "parse", "YML-004.01"),
 			testCase("fail/"+suffix, "parse", "YML-004.02"),
 			testCase("expect/"+suffix, "parse", "YML-004.03"))
 		failed = append(failed, "fail/"+suffix)

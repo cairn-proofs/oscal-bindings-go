@@ -85,7 +85,7 @@ func smallRunCorpus(t *testing.T) *Corpus {
 		mustCase(t, `{"id":"good","operation":"parse-typed","input":"documents/doc.json","document-type":"catalog","expected-category":"parse-error"}`),
 		mustCase(t, `{"id":"wrong","operation":"parse","input":"documents/doc.json","expected-category":"parse-error"}`),
 		mustCase(t, `{"id":"open","operation":"parse-file","input":"documents/dir","expected-category":"read-error"}`),
-		mustCase(t, `{"id":"yaml","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error"}`),
+		mustCase(t, `{"id":"yaml","operation":"parse","yaml":false,"input":"documents/doc.json","expected-category":"parse-error"}`),
 	}
 	return corpus
 }

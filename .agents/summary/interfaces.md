@@ -84,6 +84,17 @@ Each new exported identifier of `oscal/v1` needs an entry in `openspec/traceabil
 fails otherwise. The test also fails for an entry that cites a requirement whose status is not `implemented`. The JSON
 methods are methods, so they need no entry.
 
+## Public API of oscal/v1/yaml
+
+`Parse`, `ParseString`, `ParseFile`, the eight typed parsers (`ParseCatalog` and seven more) and `Serialize`. They use
+the types and errors of `oscal/v1`. The package has no option, no `Valid` and no facade. Importing the package also
+sets the hook that makes `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and `ResolveProfile` read
+YAML targets [ROP-012].
+
+Each exported identifier needs an entry in `openspec/traceability.json` with the prefix `yaml.`, for example
+`yaml.Parse`, because the record holds each name once. `exportedOperations` in `oscal/v1/traceability_test.go` reads
+the directory `oscal/v1/yaml`.
+
 ## Error text
 
 `(*Error).Error()` gives `oscal: <category>[: <message>][: entries: <n>, first at <path>: <message>[ (list
@@ -99,6 +110,10 @@ classDiagram
         Parse(in Input) valid, err
         ParseTyped(text, documentType) err
         ParseFile(path) err
+        YAMLRoundTrip(in Input) serializedJSON, serializedYAML, err
+        YAMLParse(in Input) err
+        YAMLParseFile(path) err
+        YAMLParseTyped(text, documentType) err
         AssessmentPeriod(text) start, end, err
         ValidateElement(text, elementType) valid, failures, limit, err
         ElementTypes() types, err

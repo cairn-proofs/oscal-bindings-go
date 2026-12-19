@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package oscal
+package oscalerr
 
 import (
 	"errors"
@@ -28,20 +28,20 @@ func TestReadFileReadsAFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte("{}"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := readFile(path)
+	got, err := ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if string(got) != "{}" {
-		t.Errorf("readFile = %q, want %q", got, "{}")
+		t.Errorf("ReadFile = %q, want %q", got, "{}")
 	}
 }
 
 func TestReadFileMissingPathIsNotFound(t *testing.T) { // ERR-006.01, ERR-006.02
 	path := filepath.Join(t.TempDir(), "missing.json")
-	_, err := readFile(path)
+	_, err := ReadFile(path)
 	if err == nil {
-		t.Fatal("readFile gave no error")
+		t.Fatal("ReadFile gave no error")
 	}
 	if !errors.Is(err, ErrNotFound) {
 		t.Errorf("errors.Is(err, ErrNotFound) = false for %v", err)
@@ -61,7 +61,7 @@ func TestReadFileMissingPathIsNotFound(t *testing.T) { // ERR-006.01, ERR-006.02
 func requireReadError(t *testing.T, path string, err error) {
 	t.Helper()
 	if err == nil {
-		t.Fatal("readFile gave no error")
+		t.Fatal("ReadFile gave no error")
 	}
 	if !errors.Is(err, ErrRead) {
 		t.Errorf("errors.Is(err, ErrRead) = false for %v", err)
@@ -79,7 +79,7 @@ func requireReadError(t *testing.T, path string, err error) {
 
 func TestReadFileDirectoryIsAReadError(t *testing.T) { // ERR-012.01, ERR-012.03
 	path := t.TempDir()
-	_, err := readFile(path)
+	_, err := ReadFile(path)
 	requireReadError(t, path, err)
 }
 
@@ -91,7 +91,7 @@ func TestReadFileWithoutPermissionIsAReadError(t *testing.T) { // ERR-012.02
 	if err := os.WriteFile(path, []byte("{}"), 0o000); err != nil {
 		t.Fatal(err)
 	}
-	_, err := readFile(path)
+	_, err := ReadFile(path)
 	requireReadError(t, path, err)
 }
 
@@ -104,6 +104,6 @@ func TestReadFileSymbolicLinkLoopIsAReadError(t *testing.T) { // ERR-012.03
 	if err := os.Symlink(a, b); err != nil {
 		t.Fatal(err)
 	}
-	_, err := readFile(a)
+	_, err := ReadFile(a)
 	requireReadError(t, a, err)
 }

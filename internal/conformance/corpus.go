@@ -38,8 +38,9 @@ type Case struct {
 	InputForm    string
 	DocumentType string
 	ElementType  string
-	// YAML is true when the case needs a binding that offers YAML.
-	YAML bool
+	// YAML is the yaml field of the case: true when only a binding that offers YAML runs the case, and false when only
+	// a binding that offers no YAML runs it. It is nil when the case has no yaml field, and every binding runs it.
+	YAML *bool
 	// Arguments are the arguments of a builder case, as JSON.
 	Arguments json.RawMessage
 	// Reference is the location of the import reference, document link, or link of a resolve case.
@@ -81,6 +82,9 @@ type Case struct {
 	// ExpectedMinFailures and ExpectedMaxFailures are nil when the case has no such field.
 	ExpectedMinFailures *int
 	ExpectedMaxFailures *int
+	// ExpectedAbsentKeys are the keys that a serialized YAML document must not hold at any depth, for a yaml-round-trip
+	// case. It is nil when the case has no expected-absent-keys field.
+	ExpectedAbsentKeys []string
 	// VersionProperty is the expected-version-property of a parse case. It is nil when the case has no such field.
 	VersionProperty *VersionExpectation
 
@@ -144,10 +148,11 @@ type Period struct {
 	End   *string `json:"end"`
 }
 
-// Skipped reports whether this binding skips the case [CFR-001]. A binding that has no YAML operations skips each case
-// whose operation starts with "yaml-" and each case that has "yaml": true. A skipped case is not a passing case.
+// Skipped reports whether this binding skips the case [CFR-001]. This binding offers YAML, so it skips only a case that
+// has "yaml": false, which is for a binding without YAML. It runs a case whose operation starts with "yaml-", a case that
+// has "yaml": true, and a case with no yaml field. A skipped case is not a passing case.
 func (c Case) Skipped() bool {
-	return strings.HasPrefix(c.Operation, "yaml-") || c.YAML
+	return c.YAML != nil && !*c.YAML
 }
 
 // UnmarshalJSON reads a case, and records the names of its expected fields.
@@ -159,7 +164,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		InputForm           string                   `json:"input-form"`
 		DocumentType        string                   `json:"document-type"`
 		ElementType         string                   `json:"element-type"`
-		YAML                bool                     `json:"yaml"`
+		YAML                *bool                    `json:"yaml"`
 		Arguments           json.RawMessage          `json:"arguments"`
 		Reference           string                   `json:"reference"`
 		Strict              bool                     `json:"strict"`
@@ -180,6 +185,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		ExpectedMinFailures *int                     `json:"expected-min-failures"`
 		ExpectedMaxFailures *int                     `json:"expected-max-failures"`
 		VersionProperty     json.RawMessage          `json:"expected-version-property"`
+		ExpectedAbsentKeys  []string                 `json:"expected-absent-keys"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
@@ -215,6 +221,10 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		ExpectedLocations:   raw.ExpectedLocations,
 		ExpectedMinFailures: raw.ExpectedMinFailures,
 		ExpectedMaxFailures: raw.ExpectedMaxFailures,
+		ExpectedAbsentKeys:  raw.ExpectedAbsentKeys,
+	}
+	if c.ExpectedAbsentKeys == nil && fields["expected-absent-keys"] != nil {
+		c.ExpectedAbsentKeys = []string{}
 	}
 	if c.ExpectedConstraints == nil && fields["expected-constraints"] != nil {
 		c.ExpectedConstraints = []ExpectedConstraint{}

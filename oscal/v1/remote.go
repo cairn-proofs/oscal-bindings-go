@@ -51,6 +51,11 @@ import (
 // target has another document type, and [ErrAccess] when a selected location is not a document link. A strict call
 // reports the category of the first unresolved link. A non-strict call reports no error for such a link.
 //
+// A target whose first byte is not `{` is YAML [REF-009]. The operation reads a YAML target, and uses an rlink or a
+// base64 object with a YAML media type as a candidate [REF-006], only when the program imports the package
+// oscal/v1/yaml [ROP-012]. Without that import, a target that is not JSON gives [ErrParse] for that link. With the
+// import, the limits yaml-alias-nodes and yaml-alias-bytes apply to a YAML target, as docs/limits.md states.
+//
 // When ctx is done before or during a call of resolver, the operation stops with [ErrRead] that wraps the error of ctx,
 // also when strict is false [ROP-011]. Work over the limit constraint-work gives [ErrLimitExceeded] with that limit and
 // no failure. The operation has no failure limit. The result is in the order of the locations [CEV-004].

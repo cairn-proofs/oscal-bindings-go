@@ -344,6 +344,7 @@ func TestEvaluateNotRunAndSkipped(t *testing.T) {
 		roundTrip:  func(Input, string) ([]byte, bool, error) { return []byte(docExpected), true, nil },
 		facade:     func(Input) (FacadeResult, error) { return FacadeResult{}, nil },
 		buildHash:  func(json.RawMessage) ([]byte, error) { return nil, oscalerr.NewBuilderError("x") },
+		yamlParse:  func(Input) error { return oscalerr.NewParseError("x") },
 	}
 	runEvalTests(t, []evalTest{
 		{"method returns ErrNotImplemented", `{"id":"n","operation":"parse","input":"documents/doc.json","expected-category":"parse-error"}`,
@@ -362,12 +363,15 @@ func TestEvaluateNotRunAndSkipped(t *testing.T) {
 		{"input form for a builder", `{"id":"n","operation":"build-hash","input-form":"bytes","arguments":{"value":"x"},"expected-category":"builder-error"}`, all, NotRun, `"bytes"`},
 		{"permitted input form", `{"id":"n","operation":"round-trip","input":"documents/doc.json","input-form":"path","document-type":"catalog","expected":"expected/doc.json"}`,
 			all, Passed, ""},
-		{"yaml-parse", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error"}`, all, Skipped, "YAML"},
-		{"yaml-round-trip with an unknown expected field", `{"id":"y","operation":"yaml-round-trip","expected-absent-keys":["a"]}`, all, Skipped, "YAML"},
-		{"case with yaml true", `{"id":"y","operation":"parse","input":"documents/doc.json","yaml":true,"expected-category":"parse-error"}`, all, Skipped, "YAML"},
-		{"case with yaml true and an unknown operation", `{"id":"y","operation":"resolve-import","yaml":true,"expected-future":1}`, all, Skipped, "YAML"},
-		{"case with yaml false", `{"id":"y","operation":"parse-typed","input":"documents/doc.json","yaml":false,"document-type":"catalog","expected-category":"parse-error"}`, all, Passed, ""},
-		{"yaml operation that does not exist yet", `{"id":"y","operation":"yaml-future","expected-future":1}`, all, Skipped, "YAML"},
+		{"yaml-parse is run, not skipped", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error"}`, all, Passed, ""},
+		{"yaml-parse with no adapter method", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error"}`,
+			fakeAdapter{}, NotRun, "does not implement"},
+		{"yaml-round-trip with an unknown expected field", `{"id":"y","operation":"yaml-round-trip","expected-future":1}`, all, NotRun, "expected-future"},
+		{"case with yaml true is run", `{"id":"y","operation":"parse","input":"documents/doc.json","yaml":true,"expected-category":"parse-error"}`, all, Passed, ""},
+		{"case with yaml true and an unknown operation", `{"id":"y","operation":"resolve-import","yaml":true,"expected-future":1}`, all, NotRun, "resolve-import"},
+		{"case with yaml false", `{"id":"y","operation":"parse-typed","input":"documents/doc.json","yaml":false,"document-type":"catalog","expected-category":"parse-error"}`, all, Skipped, "without YAML"},
+		{"case with yaml false and an unknown operation", `{"id":"y","operation":"resolve-import","yaml":false,"expected-future":1}`, all, Skipped, "without YAML"},
+		{"yaml operation that does not exist yet", `{"id":"y","operation":"yaml-future","expected-future":1}`, all, NotRun, "yaml-future"},
 	})
 }
 

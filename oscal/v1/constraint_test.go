@@ -346,7 +346,7 @@ func TestConstraintLimitsGiveNoCorpusCase(t *testing.T) {
 	}
 	checked := 0
 	for _, c := range corpus.Cases {
-		if c.Operation != "parse" || c.YAML || c.Input == "" {
+		if c.Operation != "parse" || c.YAML != nil || c.Input == "" {
 			continue
 		}
 		data, err := os.ReadFile(filepath.Join(corpus.Dir, filepath.FromSlash(c.Input)))
