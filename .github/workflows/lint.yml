@@ -22,11 +22,11 @@ jobs:
         with:
           go-version: ${{ steps.versions.outputs.go }}
       - name: Lint the module
-        uses: golangci/golangci-lint-action@v10
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: ${{ steps.versions.outputs.golangci-lint }}
       - name: Lint the release tool
-        uses: golangci/golangci-lint-action@v10
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: ${{ steps.versions.outputs.golangci-lint }}
           working-directory: .github/release
