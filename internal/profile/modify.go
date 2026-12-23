@@ -263,9 +263,10 @@ func addToControl(control, add *object, modifyParams map[*object]bool) {
 		position = "ending"
 	}
 	implicitPosition := position
-	if implicitPosition == "before" {
+	switch implicitPosition {
+	case "before":
 		implicitPosition = "starting"
-	} else if implicitPosition == "after" {
+	case "after":
 		implicitPosition = "ending"
 	}
 	content := map[string][]*object{}

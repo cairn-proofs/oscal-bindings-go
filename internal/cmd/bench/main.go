@@ -253,7 +253,7 @@ func buildCases(read func(dir, name string) ([]byte, error), nist []byte) ([]ben
 				id: "valid/" + in.name, name: in.name, group: groupValid, bytes: len(in.data),
 				check: func() error {
 					if !oscal.Valid(in.data) {
-						return errors.New("Valid reports false for a valid document")
+						return errors.New("oscal.Valid reports false for a valid document")
 					}
 					return nil
 				},
@@ -286,7 +286,7 @@ func buildCases(read func(dir, name string) ([]byte, error), nist []byte) ([]ben
 				_, err := oscal.Parse(data)
 				var e *oscal.Error
 				if !errors.As(err, &e) {
-					return fmt.Errorf("Parse gives %v, want an *oscal.Error", err)
+					return fmt.Errorf("oscal.Parse gives %v, want an *oscal.Error", err)
 				}
 				return nil
 			},

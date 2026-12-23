@@ -68,15 +68,27 @@ func exportedOperations(dir string) ([]string, error) {
 // exportedNames lists the exported identifiers of the package pkg in dir, without the identifiers of the test files.
 func exportedNames(dir, pkg string) ([]string, error) {
 	fset := token.NewFileSet()
-	pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
-		return !strings.HasSuffix(fi.Name(), "_test.go")
-	}, 0)
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
+	files := map[string]*ast.File{}
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		path := filepath.Join(dir, name)
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return nil, err
+		}
+		if file.Name.Name == pkg {
+			files[path] = file
+		}
+	}
 	generated := map[string]bool{} // the exported types of models_gen.go
 	var names []string
-	files := pkgs[pkg].Files
 	for path, file := range files {
 		if filepath.Base(path) != "models_gen.go" {
 			continue
@@ -101,7 +113,7 @@ func exportedNames(dir, pkg string) ([]string, error) {
 				for _, spec := range d.Specs {
 					switch s := spec.(type) {
 					case *ast.TypeSpec:
-						if s.Name.IsExported() && !(isGenerated && generated[s.Name.Name]) {
+						if s.Name.IsExported() && (!isGenerated || !generated[s.Name.Name]) {
 							names = append(names, s.Name.Name)
 						}
 					case *ast.ValueSpec:

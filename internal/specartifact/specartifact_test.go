@@ -67,7 +67,7 @@ func server(t *testing.T, body []byte, wantHash string) (Source, *atomic.Int32) 
 	var hits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		hits.Add(1)
-		w.Write(body)
+		_, _ = w.Write(body)
 	}))
 	t.Cleanup(srv.Close)
 	return Source{URL: srv.URL, SHA256: wantHash, CacheDir: t.TempDir(), Client: srv.Client()}, &hits
@@ -154,7 +154,7 @@ func TestExpandSkipsPaxGlobalHeader(t *testing.T) {
 	if err := tw.WriteHeader(&tar.Header{Name: "top/f", Typeflag: tar.TypeReg, Mode: 0o644, Size: 1}); err != nil {
 		t.Fatal(err)
 	}
-	tw.Write([]byte("x"))
+	_, _ = tw.Write([]byte("x"))
 	tw.Close()
 	gz.Close()
 	fsys, err := Expand(buf.Bytes())

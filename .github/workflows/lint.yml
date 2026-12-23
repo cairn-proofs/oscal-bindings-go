@@ -1,0 +1,33 @@
+name: lint
+# golangci-lint runs here and not in build.yml, because release.yml calls build.yml as its gate. The release does not
+# run golangci-lint: a newer linter must not stop the release of code that build.yml and this workflow passed on main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  lint:
+    name: golangci-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the Go and golangci-lint versions of mise.toml
+        id: versions
+        run: |
+          echo "go=$(sed -n 's/^go = "\(.*\)"$/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+          echo "golangci-lint=v$(sed -n 's/^golangci-lint = "\(.*\)"$/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ steps.versions.outputs.go }}
+      - name: Lint the module
+        uses: golangci/golangci-lint-action@v10.0.0
+        with:
+          version: ${{ steps.versions.outputs.golangci-lint }}
+      - name: Lint the release tool
+        uses: golangci/golangci-lint-action@v10.0.0
+        with:
+          version: ${{ steps.versions.outputs.golangci-lint }}
+          working-directory: .github/release
+          args: --config ../../.golangci.yml

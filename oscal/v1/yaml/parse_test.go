@@ -195,12 +195,12 @@ func TestSameKeyTextIsAFault(t *testing.T) { // YOP-002.01
 }
 
 func TestUTF16IsAFault(t *testing.T) { // YOP-002.02
-	var in []byte = []byte{0xff, 0xfe}
+	in := []byte{0xff, 0xfe}
 	for _, r := range catalogYAML {
 		in = append(in, byte(r), 0)
 	}
 	doc, err := yaml.Parse(in)
-	requireParseFault(t, doc, err)
+	_ = requireParseFault(t, doc, err)
 }
 
 func TestAliasInsideItsOwnAnchoredNodeIsAFault(t *testing.T) { // YOP-002.03
@@ -257,7 +257,7 @@ func TestParseFile(t *testing.T) {
 			t.Fatal(err)
 		}
 		doc, err := yaml.ParseFile(path)
-		requireParseFault(t, doc, err)
+		_ = requireParseFault(t, doc, err)
 	})
 }
 

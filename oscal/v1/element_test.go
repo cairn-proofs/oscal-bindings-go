@@ -150,9 +150,9 @@ func TestElementList(t *testing.T) {
 
 // TestElementUnknownType tests [EOP-004.01] and [EOP-004.02]: the type is checked before the bytes are read.
 func TestElementUnknownType(t *testing.T) {
-	elementError(t, "no-such-element", []byte(`{"name":"a","value":"b"}`), ErrUnknownElementType)
-	elementError(t, "no-such-element", []byte(`{`), ErrUnknownElementType)
-	elementError(t, "Hash", []byte(`{}`), ErrUnknownElementType)
+	_ = elementError(t, "no-such-element", []byte(`{"name":"a","value":"b"}`), ErrUnknownElementType)
+	_ = elementError(t, "no-such-element", []byte(`{`), ErrUnknownElementType)
+	_ = elementError(t, "Hash", []byte(`{}`), ErrUnknownElementType)
 }
 
 // TestElementBytesThatAreNotJSON tests [EOP-004.03].
