@@ -125,12 +125,12 @@ This section applies when this binding has `openspec/spec-ids.yaml`.
 3. The Go tools read the archive from the cache file `<sha256>.tar.gz` in the user cache directory of Go, and check
    its hash at each use. They do not read `OSCAL_SPECS_ARCHIVE`.
 4. Checks: the hook runs the binding checker and `openspec validate --all --strict`. It does not run the Go checks.
-   Run `go vet ./...`, `go test ./...` and `go run ./internal/cmd/gen -check` by hand before each commit. The hook needs
-   Node.js 22 or later, `openspec` and `go` on the path, and `OSCAL_SPECS_ARCHIVE` set to an existing archive file. CI
-   runs the Go checks. The workflow `docs.yml` also builds and publishes the API reference on each push to `main`. The
-   workflow `release.yml` makes a release by manual dispatch on `main`. Its release tool is the nested module
-   `.github/release/`, which the root `go test ./...` does not reach. Run `go vet ./...` and `go test ./...` in that
-   directory after a change to it.
+   Run `go vet ./...`, `go test ./...`, `go run ./internal/cmd/gen -check` and `mise run lint` (golangci-lint) by hand
+   before each commit. The hook needs Node.js 22 or later, `openspec` and `go` on the path, and `OSCAL_SPECS_ARCHIVE`
+   set to an existing archive file. CI runs the Go checks. The workflow `docs.yml` also builds and publishes the API
+   reference on each push to `main`. The workflow `release.yml` makes a release by manual dispatch on `main`. Its
+   release tool is the nested module `.github/release/`, which the root `go test ./...` does not reach. Run
+   `go vet ./...` and `go test ./...` in that directory after a change to it.
 
 ### Code map
 
@@ -256,11 +256,12 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 5. `encoding/json` conforms to the contract for the document wrappers and for `MarshalJSON`. `json.Unmarshal` into
    a document wrapper runs the parse path. `json.Marshal` of a generated struct type writes OSCAL JSON. No element
    has `UnmarshalJSON`, so do not read an element with `json.Unmarshal`.
-6. CI runs `go vet`, `go test` and `gen -check`. It does not run `openspec validate` or the binding checker. The
-   workflow `docs.yml` builds and publishes the API reference on each push to `main`. The workflow `release.yml`
-   makes a release by manual dispatch on `main`: it tests the commit and the module zip, creates the tag, checks the
-   module on `proxy.golang.org`, and publishes the GitHub release. The job `release tool` of `build.yml` tests the
-   nested module `.github/release/`. Do not create a `v*` tag by hand: the rulesets reject it.
+6. CI runs `go vet`, `go test` and `gen -check` in `build.yml`, and golangci-lint in `lint.yml`. The release calls
+   `build.yml` as its gate, so it does not run golangci-lint. CI does not run `openspec validate` or the binding
+   checker. The workflow `docs.yml` builds and publishes the API reference on each push to `main`. The workflow
+   `release.yml` makes a release by manual dispatch on `main`: it tests the commit and the module zip, creates the tag,
+   checks the module on `proxy.golang.org`, and publishes the GitHub release. The job `release tool` of `build.yml`
+   tests the nested module `.github/release/`. Do not create a `v*` tag by hand: the rulesets reject it.
 
 ## Custom Instructions
 <!-- This section is for human and agent-maintained operational knowledge.

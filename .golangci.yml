@@ -1,0 +1,16 @@
+# golangci-lint configuration. The version of golangci-lint is pinned in mise.toml. The root module and the nested
+# release tool module .github/release/ both use this file. DEVELOPING.md gives the commands.
+version: "2"
+linters:
+  # The standard set: errcheck, govet, ineffassign, staticcheck and unused.
+  default: standard
+  exclusions:
+    # Generated files, such as oscal/v1/models_gen.go, are not linted. Their code is in the generator internal/gen,
+    # which is linted.
+    generated: lax
+    presets:
+      # Do not report an unchecked error of a Close, a Flush, an os.Remove or a print call.
+      - std-error-handling
+formatters:
+  enable:
+    - gofmt

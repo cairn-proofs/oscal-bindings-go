@@ -2,7 +2,7 @@
 
 ## Tools
 
-1. Install the tools of `mise.toml`: `mise install`. This installs Go `1.27.4` and `actionlint`.
+1. Install the tools of `mise.toml`: `mise install`. This installs Go `1.27.4`, `actionlint` and `golangci-lint`.
 2. The module supports Go 1.26 and Go 1.27. `go.mod` declares `go 1.26.0`.
 
 ## The spec pin
@@ -176,7 +176,9 @@ The first run of a command that needs the archive needs network access to GitHub
 
 1. `go run ./internal/cmd/specfetch` downloads the archive if the cache has no copy, checks the hash, and prints the
    cache path.
-2. `go vet ./...` checks the code.
+2. `go vet ./...` checks the code. `mise run lint` runs `golangci-lint` with the configuration `.golangci.yml`, on the
+   root module and on the release tool module `.github/release`. The workflow `.github/workflows/lint.yml` runs the
+   same two checks. The release does not run `golangci-lint`.
 3. `go test ./...` runs the tests. Tests that need the archive download it on the first run.
 4. `go generate ./oscal/v1` runs the generator. The generator reads the checked archive and writes
    `oscal/v1/models_gen.go`. Do not edit that file by hand. A failed run does not change the file.

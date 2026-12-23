@@ -78,7 +78,7 @@ var disallowedTexts = []string{`$[?!@['a'] == 'x']`, `$[?!!@['a']]`, `$[01]`, `$
 // TestTextThatRFC9535DoesNotAllow tests [QRY-003.05].
 func TestTextThatRFC9535DoesNotAllow(t *testing.T) {
 	for _, text := range disallowedTexts {
-		t.Run(text, func(t *testing.T) { compileError(t, text) })
+		t.Run(text, func(t *testing.T) { _ = compileError(t, text) })
 	}
 }
 
@@ -89,7 +89,7 @@ var descendantInFilterTexts = []string{`$[?@..['a']]`, `$[?!@..['a']]`, `$[?@['a
 // TestDescendantSegmentInFilter tests [QRY-003.06].
 func TestDescendantSegmentInFilter(t *testing.T) {
 	for _, text := range descendantInFilterTexts {
-		t.Run(text, func(t *testing.T) { compileError(t, text) })
+		t.Run(text, func(t *testing.T) { _ = compileError(t, text) })
 	}
 }
 
@@ -99,7 +99,7 @@ func TestTextThatIsNotAQuery(t *testing.T) {
 		t.Errorf("the offset is %d, want 5", e.Offset)
 	}
 	for _, text := range []string{"", " ", "$ x", "hello", "$[", `$['a`, "$['a']\x00", "$[\x00]"} {
-		compileError(t, text)
+		_ = compileError(t, text)
 	}
 }
 

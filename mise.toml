@@ -1,6 +1,7 @@
 [tools]
 actionlint = "1.7.12"
 go = "1.27.4"
+golangci-lint = "2.16.0"
 "npm:@fission-ai/openspec" = "2.4.1"
 
 # The pre-commit hook reads the pinned spec artifact archive from this file. It has no default
@@ -12,3 +13,6 @@ OSCAL_SPECS_ARCHIVE = "{{config_root}}/.cache/oscal-bindings-specs.tar.gz"
 [tasks.archive]
 description = "Copy the pinned, hash-checked spec artifact archive to the file of OSCAL_SPECS_ARCHIVE"
 run = 'set -e; src=$(go run ./internal/cmd/specfetch); mkdir -p "$(dirname "$OSCAL_SPECS_ARCHIVE")"; cp "$src" "$OSCAL_SPECS_ARCHIVE"'
+[tasks.lint]
+description = "Run golangci-lint on the root module and on the release tool module .github/release"
+run = ['golangci-lint run ./...', 'cd .github/release && golangci-lint run --config ../../.golangci.yml ./...']

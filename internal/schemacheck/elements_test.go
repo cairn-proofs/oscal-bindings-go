@@ -329,7 +329,7 @@ func TestPositiveElements(t *testing.T) {
 		}
 		for _, name := range names {
 			root, _ := mustTree(t, string(mustRead(t, archive, name))).(jsontree.Object)
-			if len(root) != 1 && !(len(root) == 2 && root[0].Key == "$schema") {
+			if len(root) != 1 && (len(root) != 2 || root[0].Key != "$schema") {
 				continue
 			}
 			for _, m := range root {

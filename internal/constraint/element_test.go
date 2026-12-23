@@ -54,7 +54,7 @@ func texts(res Result) []string {
 
 func wantTexts(t *testing.T, got []string, expected ...string) {
 	t.Helper()
-	if !slices.Equal(got, expected) && !(len(got) == 0 && len(expected) == 0) {
+	if !slices.Equal(got, expected) && (len(got) != 0 || len(expected) != 0) {
 		t.Errorf("the failures are %q, want %q", got, expected)
 	}
 }

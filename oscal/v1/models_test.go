@@ -134,7 +134,7 @@ func TestDocumentWrapperFields(t *testing.T) { // MGN-002.03
 }
 
 func TestClosedEnumConstants(t *testing.T) { // MGN-003.01
-	var one, many ParameterSelectionHowMany = ParameterSelectionHowManyOne, ParameterSelectionHowManyOneOrMore
+	one, many := ParameterSelectionHowManyOne, ParameterSelectionHowManyOneOrMore
 	if one != "one" || many != "one-or-more" {
 		t.Errorf("constants = %q, %q", one, many)
 	}

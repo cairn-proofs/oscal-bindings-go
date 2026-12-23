@@ -74,7 +74,7 @@ func TestBlankSpace(t *testing.T) {
 	}
 	// Blank space is not allowed before the root, after the last segment, or between the two dots and the bracket.
 	for _, text := range []string{` $`, `$ `, `$['a'] `, `$.. ['a']`, `$[?@['a'] ]  `, `$[?match (@['a'], 'x')]`} {
-		compileError(t, text)
+		_ = compileError(t, text)
 	}
 }
 
@@ -134,7 +134,7 @@ func TestBadEscapes(t *testing.T) {
 		// Text that is not valid UTF-8.
 		"$['a\xffb']", "$['\xed\xa0\x80']",
 	} {
-		t.Run(text, func(t *testing.T) { compileError(t, text) })
+		t.Run(text, func(t *testing.T) { _ = compileError(t, text) })
 	}
 	// The raw 0x7f character and a character outside ASCII are allowed in a name.
 	compile(t, "$['\x7f']")

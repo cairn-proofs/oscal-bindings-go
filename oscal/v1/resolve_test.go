@@ -390,10 +390,9 @@ func TestResolveHashAlgorithms(t *testing.T) {
 	})
 	t.Run("ROP-008.03 one of two hashes differs", func(t *testing.T) {
 		sha256sum := sha256.Sum256(target)
-		sha512sum := sha512.Sum512(target)
 		profile := withResource(
 			Hash{Algorithm: HashAlgorithmSha256, Value: hex.EncodeToString(sha256sum[:])},
-			Hash{Algorithm: HashAlgorithmSha512, Value: strings.Repeat("0", hex.EncodedLen(len(sha512sum)))})
+			Hash{Algorithm: HashAlgorithmSha512, Value: strings.Repeat("0", hex.EncodedLen(sha512.Size))})
 		_, _, err := ResolveImport(context.Background(), profile, "$['profile']['imports'][0]['href']", "", resolver)
 		if !errors.Is(err, ErrIntegrity) {
 			t.Fatalf("error = %v, want ErrIntegrity", err)

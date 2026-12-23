@@ -152,20 +152,20 @@ func TestConstructorsPanicOnBrokenRules(t *testing.T) {
 		name string
 		call func()
 	}{
-		{"limit error with 1 entry", func() { NewParseLimitError("depth", entries(1)) }},
-		{"limit error with 99 entries", func() { NewParseLimitError("depth", entries(99)) }},
-		{"limit error with an empty limit", func() { NewParseLimitError("", nil) }},
-		{"limit error with an empty limit and 100 entries", func() { NewParseLimitError("", entries(100)) }},
-		{"limit exceeded with an empty limit", func() { NewLimitExceeded("") }},
-		{"validation error with nil entries", func() { NewValidationError(nil) }},
-		{"validation error with no entries", func() { NewValidationError([]Failure{}) }},
+		{"limit error with 1 entry", func() { _ = NewParseLimitError("depth", entries(1)) }},
+		{"limit error with 99 entries", func() { _ = NewParseLimitError("depth", entries(99)) }},
+		{"limit error with an empty limit", func() { _ = NewParseLimitError("", nil) }},
+		{"limit error with an empty limit and 100 entries", func() { _ = NewParseLimitError("", entries(100)) }},
+		{"limit exceeded with an empty limit", func() { _ = NewLimitExceeded("") }},
+		{"validation error with nil entries", func() { _ = NewValidationError(nil) }},
+		{"validation error with no entries", func() { _ = NewValidationError([]Failure{}) }},
 		{"validation error with an empty location", func() {
-			NewValidationError([]Failure{{Location: "$['a']", Message: "x"}, {Message: "y"}})
+			_ = NewValidationError([]Failure{{Location: "$['a']", Message: "x"}, {Message: "y"}})
 		}},
 		{"limit error with an empty location", func() {
 			in := entries(100)
 			in[57].Location = ""
-			NewParseLimitError("depth", in)
+			_ = NewParseLimitError("depth", in)
 		}},
 	}
 	for _, tt := range tests {

@@ -291,7 +291,7 @@ func TestFacadeZeroValuePanics(t *testing.T) { // FOP-006.01
 
 func TestFacadeNilPanics(t *testing.T) { // FOP-006.02
 	var f *Facade
-	mustPanicNamingNewFacade(t, func() { f.AssessmentPeriod() })
+	mustPanicNamingNewFacade(t, func() { _, _, _ = f.AssessmentPeriod() })
 }
 
 func TestFacadeEachMethodPanics(t *testing.T) { // FOP-006

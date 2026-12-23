@@ -234,7 +234,7 @@ func TestHashRejectsAlgorithm(t *testing.T) {
 	if got != (Hash{}) {
 		t.Errorf("NewHash gives %+v, want the zero Hash", got)
 	}
-	builderError(t, err)
+	_ = builderError(t, err)
 	if errors.Is(err, ErrParse) {
 		t.Error("the builder error is a parse error")
 	}
@@ -258,7 +258,7 @@ func TestResourceEmptyRlinks(t *testing.T) {
 	if !reflect.DeepEqual(got, BackMatterResource{}) {
 		t.Errorf("NewResource gives %+v, want the zero value", got)
 	}
-	builderError(t, err)
+	_ = builderError(t, err)
 }
 
 // TestRlinkEmptyHashes tests BOP-006.07.
@@ -267,7 +267,7 @@ func TestRlinkEmptyHashes(t *testing.T) {
 	if !reflect.DeepEqual(got, BackMatterResourceRlink{}) {
 		t.Errorf("NewRlink gives %+v, want the zero value", got)
 	}
-	builderError(t, err)
+	_ = builderError(t, err)
 }
 
 // TestResourceEmptyNestedHashes tests BOP-006.09.
@@ -277,7 +277,7 @@ func TestResourceEmptyNestedHashes(t *testing.T) {
 	if !reflect.DeepEqual(got, BackMatterResource{}) {
 		t.Errorf("NewResource gives %+v, want the zero value", got)
 	}
-	builderError(t, err)
+	_ = builderError(t, err)
 }
 
 // TestResourceEmptyDocumentIDs tests BOP-006.08.
@@ -286,7 +286,7 @@ func TestResourceEmptyDocumentIDs(t *testing.T) {
 	if !reflect.DeepEqual(got, BackMatterResource{}) {
 		t.Errorf("NewResource gives %+v, want the zero value", got)
 	}
-	builderError(t, err)
+	_ = builderError(t, err)
 }
 
 // TestResourceKeyAndIdentifierRejected tests BOP-006.04.
@@ -295,7 +295,7 @@ func TestResourceKeyAndIdentifierRejected(t *testing.T) {
 	if !reflect.DeepEqual(got, BackMatterResource{}) {
 		t.Errorf("NewResource gives %+v, want the zero value", got)
 	}
-	builderError(t, err)
+	_ = builderError(t, err)
 }
 
 // TestResourceInvalidUTF8Key tests BOP-006.05.
@@ -304,7 +304,7 @@ func TestResourceInvalidUTF8Key(t *testing.T) {
 	if !reflect.DeepEqual(got, BackMatterResource{}) {
 		t.Errorf("NewResource gives %+v, want the zero value", got)
 	}
-	builderError(t, err)
+	_ = builderError(t, err)
 }
 
 // TestResourceInvalidUTF8Title tests BOP-006.06.
@@ -313,7 +313,7 @@ func TestResourceInvalidUTF8Title(t *testing.T) {
 	if !reflect.DeepEqual(got, BackMatterResource{}) {
 		t.Errorf("NewResource gives %+v, want the zero value", got)
 	}
-	builderError(t, err)
+	_ = builderError(t, err)
 }
 
 // TestBuilderWorkLimit tests BOP-007.01.
