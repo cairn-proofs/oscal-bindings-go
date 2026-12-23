@@ -139,7 +139,7 @@ func readIndex(archive fs.FS) (identifiers, error) {
 		if err != nil {
 			return ids, fmt.Errorf("reqstatus: read %s of the archive: %w", name, err)
 		}
-		for _, line := range strings.Split(string(text), "\n") {
+		for line := range strings.SplitSeq(string(text), "\n") {
 			if m := scenarioHeading.FindStringSubmatch(line); m != nil {
 				if req, _, _ := strings.Cut(m[1], "."); ids.requirements[req] {
 					ids.scenarios[m[1]] = true

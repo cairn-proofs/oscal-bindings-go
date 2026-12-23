@@ -78,7 +78,7 @@ func CheckMajor(oscalVersion string) error {
 }
 
 func compareVersions(a, b version) int {
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		switch {
 		case len(a.parts[i]) < len(b.parts[i]):
 			return -1

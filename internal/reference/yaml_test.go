@@ -101,7 +101,7 @@ func TestCandidatesWithYAML(t *testing.T) {
 }
 
 func TestParseTargetWithYAML(t *testing.T) {
-	parse := func(data []byte) (jsontree.Value, error) { return jsontree.Parse(data) }
+	parse := jsontree.Parse
 	t.Run("REF-009.02 a YAML target is converted and parsed", func(t *testing.T) {
 		withYAML(t, fakeYAML)
 		tree, err := parseTarget([]byte("catalog:"), parse, "https://example.org/target")

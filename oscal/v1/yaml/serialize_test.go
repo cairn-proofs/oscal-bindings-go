@@ -129,7 +129,7 @@ func TestAliasNodeLimit(t *testing.T) {
 		b.WriteString("l0: &l0 [a]\n")
 		for level := 1; level <= 7; level++ {
 			b.WriteString("l" + strconv.Itoa(level) + ": &l" + strconv.Itoa(level) + " [")
-			for i := 0; i < 10; i++ {
+			for i := range 10 {
 				if i > 0 {
 					b.WriteString(", ")
 				}
@@ -181,7 +181,7 @@ func TestDepthLimit(t *testing.T) {
 
 func TestAliasByteLimit(t *testing.T) { // YOP-008.01
 	values := []string{`&v "` + strings.Repeat("x", 1<<20) + `"`}
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		values = append(values, "*v")
 	}
 	doc, err := yaml.Parse([]byte(propsYAML(values)))
@@ -213,8 +213,7 @@ func TestGrammarErrorHasALocation(t *testing.T) { // YML-010.01
 		t.Fatalf("Parse = %v, %v, want an error", doc, err)
 	}
 	var found bool
-	var oe *oscal.Error
-	if errors.As(err, &oe) {
+	if oe, ok := errors.AsType[*oscal.Error](err); ok {
 		for _, e := range oe.Entries {
 			if strings.HasSuffix(e.Location, "['port-ranges'][0]['start']") {
 				found = true

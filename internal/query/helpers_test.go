@@ -16,6 +16,7 @@
 package query
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -86,7 +87,7 @@ func compileError(t testing.TB, text string) *CompileError {
 	if err == nil {
 		t.Fatalf("Compile(%q) gives a query %v, want an error", text, q)
 	}
-	e, ok := err.(*CompileError)
+	e, ok := errors.AsType[*CompileError](err)
 	if !ok {
 		t.Fatalf("Compile(%q) error is %T, want *CompileError", text, err)
 	}

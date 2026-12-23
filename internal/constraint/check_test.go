@@ -26,7 +26,10 @@ import (
 )
 
 // realFailures returns the failures of the real manifest for a document.
-func realFailures(t testing.TB, doc string) []string { return failures(t, Entries(), doc) }
+func realFailures(t testing.TB, doc string) []string {
+	t.Helper()
+	return failures(t, Entries(), doc)
+}
 
 // TestCheckOrderOfTwoLocations tests [CEV-004.01]: a location with the index 2 comes before one with the index 10.
 func TestCheckOrderOfTwoLocations(t *testing.T) {
@@ -47,8 +50,8 @@ func TestCheckOrderOfTwoEntriesAtOneLocation(t *testing.T) {
 	loc := "$['catalog']['controls'][0]['parts'][0]['name']"
 	var ids []string
 	for _, f := range got {
-		if strings.HasSuffix(f, " "+loc) {
-			ids = append(ids, strings.TrimSuffix(f, " "+loc))
+		if before, ok := strings.CutSuffix(f, " "+loc); ok {
+			ids = append(ids, before)
 		}
 	}
 	if len(ids) != 2 || ids[0] != "oscal-control-part-name" || ids[1] != "oscal-control-statement-part-name" {
@@ -165,7 +168,7 @@ func TestCheckNestedControls(t *testing.T) {
 	var b strings.Builder
 	// Four controls nested to depth four. Each control holds a part with a name that two entries reject.
 	b.WriteString(`{"catalog":{"controls":[`)
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		b.WriteString(`{"id":"c` + strconv.Itoa(i) + `","parts":[{"name":"bogus` + strconv.Itoa(i) + `"}],"controls":[`)
 	}
 	b.WriteString(`{"id":"leaf"}`)

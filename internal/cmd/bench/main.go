@@ -238,7 +238,6 @@ func buildCases(read func(dir, name string) ([]byte, error), nist []byte) ([]ben
 
 	var cases []benchCase
 	for _, in := range valid {
-		in := in
 		parseOK := func() error {
 			_, err := oscal.Parse(in.data)
 			return err
@@ -279,14 +278,12 @@ func buildCases(read func(dir, name string) ([]byte, error), nist []byte) ([]ben
 		if err != nil {
 			return nil, err
 		}
-		n := n
 		cases = append(cases, benchCase{
 			id: "invalid/" + n, name: n, group: groupInvalid, bytes: len(data),
 			check: func() error {
 				_, err := oscal.Parse(data)
-				var e *oscal.Error
-				if !errors.As(err, &e) {
-					return fmt.Errorf("oscal.Parse gives %v, want an *oscal.Error", err)
+				if _, ok := errors.AsType[*oscal.Error](err); !ok {
+					return fmt.Errorf("oscal.Parse gives %w, want an *oscal.Error", err)
 				}
 				return nil
 			},
@@ -425,7 +422,7 @@ func cpuName() string {
 	if err != nil {
 		return "unknown"
 	}
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		if k, v, ok := strings.Cut(line, ":"); ok && strings.TrimSpace(k) == "model name" {
 			return strings.TrimSpace(v)
 		}

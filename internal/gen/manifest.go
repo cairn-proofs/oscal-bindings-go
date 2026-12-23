@@ -115,8 +115,9 @@ func jsonText(v *Value) string {
 		return fmt.Sprint(v.Bool)
 	case KindNull:
 		return "null"
+	default:
+		return "(structured value)"
 	}
-	return "(structured value)"
 }
 
 func checkAgainstSchema(in Inputs) error {

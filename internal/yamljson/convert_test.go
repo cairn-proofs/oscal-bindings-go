@@ -301,7 +301,7 @@ func TestAliasNodeLimit(t *testing.T) { // YOP-006
 		b.WriteString("l0: &l0 [a]\n")
 		for level := 1; level <= 7; level++ {
 			b.WriteString("l" + strconv.Itoa(level) + ": &l" + strconv.Itoa(level) + " [")
-			for i := 0; i < 10; i++ {
+			for i := range 10 {
 				if i > 0 {
 					b.WriteString(", ")
 				}
@@ -317,7 +317,7 @@ func TestAliasNodeLimit(t *testing.T) { // YOP-006
 	t.Run("many aliases under the limit", func(t *testing.T) { // YOP-006.02
 		var b strings.Builder
 		b.WriteString("a: &v text\n")
-		for i := 0; i < 500; i++ {
+		for i := range 500 {
 			b.WriteString("k" + strconv.Itoa(i) + ": *v\n")
 		}
 		convert(t, b.String())
@@ -329,7 +329,7 @@ func TestAliasByteLimit(t *testing.T) { // YOP-008
 	aliases := func(n int) []byte {
 		var b strings.Builder
 		b.WriteString("a: &v \"" + strings.Repeat("x", mib) + "\"\n")
-		for i := 0; i < n; i++ {
+		for i := range n {
 			b.WriteString("k" + strconv.Itoa(i) + ": *v\n")
 		}
 		return []byte(b.String())
@@ -351,7 +351,7 @@ func TestAliasByteLimit(t *testing.T) { // YOP-008
 	t.Run("keys count", func(t *testing.T) {
 		// A key of 1 MiB that an alias gives to a mapping that an alias expands counts as bytes.
 		in := "m: &m {\"" + strings.Repeat("k", mib) + "\": 1}\n"
-		for i := 0; i < 65; i++ {
+		for i := range 65 {
 			in += "n" + strconv.Itoa(i) + ": *m\n"
 		}
 		oe := convertFault(t, []byte(in))
@@ -363,7 +363,7 @@ func TestAliasByteLimit(t *testing.T) { // YOP-008
 
 func TestConvertIsSafeForConcurrentUse(t *testing.T) {
 	done := make(chan string, 4)
-	for i := 0; i < 4; i++ {
+	for range 4 {
 		go func() {
 			out, err := Convert([]byte("a: &x [1]\nb: *x\n"))
 			if err != nil {
@@ -373,7 +373,7 @@ func TestConvertIsSafeForConcurrentUse(t *testing.T) {
 			done <- string(out)
 		}()
 	}
-	for i := 0; i < 4; i++ {
+	for range 4 {
 		if got := <-done; got != `{"a":["1"],"b":["1"]}` {
 			t.Errorf("Convert = %s", got)
 		}
@@ -429,7 +429,7 @@ func TestLimitsDocument(t *testing.T) {
 func TestMixedBlockAndFlowDepthLimit(t *testing.T) {
 	mixed := func(block, flow int) []byte {
 		var b strings.Builder
-		for i := 0; i < block; i++ {
+		for i := range block {
 			b.WriteString(strings.Repeat(" ", i) + "k:\n")
 		}
 		b.WriteString(strings.Repeat(" ", block) + nestedFlow(flow) + "\n")

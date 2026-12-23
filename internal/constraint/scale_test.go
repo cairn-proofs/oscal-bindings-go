@@ -63,7 +63,7 @@ const uuid = "51beb3e9-30bb-535f-ba49-e68d4661aaa9"
 func partiesDoc(n int) string {
 	var b strings.Builder
 	b.WriteString(`{"catalog":{"uuid":"` + uuid + `","metadata":{"parties":[`)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if i > 0 {
 			b.WriteByte(',')
 		}
@@ -78,7 +78,7 @@ func partiesDoc(n int) string {
 func nestedControlsDoc(depth int, parts func(b *strings.Builder)) string {
 	var b strings.Builder
 	b.WriteString(`{"catalog":{"uuid":"` + uuid + `","controls":[`)
-	for i := 0; i < depth; i++ {
+	for i := range depth {
 		b.WriteString(`{"id":"c` + strconv.Itoa(i) + `"`)
 		if i < depth-1 {
 			b.WriteString(`,"controls":[`)
@@ -100,7 +100,7 @@ func nestedControlsDoc(depth int, parts func(b *strings.Builder)) string {
 // nameAndProse writes n parts with a name member and a prose member. The name is one that the manifest allows.
 func nameAndProse(n int) func(b *strings.Builder) {
 	return func(b *strings.Builder) {
-		for i := 0; i < n; i++ {
+		for i := range n {
 			if i > 0 {
 				b.WriteByte(',')
 			}
@@ -112,7 +112,7 @@ func nameAndProse(n int) func(b *strings.Builder) {
 // badNames writes n parts with a name that two entries reject.
 func badNames(n int) func(b *strings.Builder) {
 	return func(b *strings.Builder) {
-		for i := 0; i < n; i++ {
+		for i := range n {
 			if i > 0 {
 				b.WriteByte(',')
 			}
@@ -125,14 +125,14 @@ func badNames(n int) func(b *strings.Builder) {
 func nestedGroupsDoc(depth, props int) string {
 	var b strings.Builder
 	b.WriteString(`{"catalog":{"uuid":"` + uuid + `","groups":[`)
-	for i := 0; i < depth; i++ {
+	for i := range depth {
 		b.WriteString(`{"id":"g` + strconv.Itoa(i) + `"`)
 		if i < depth-1 {
 			b.WriteString(`,"groups":[`)
 		}
 	}
 	b.WriteString(`,"props":[`)
-	for i := 0; i < props; i++ {
+	for i := range props {
 		if i > 0 {
 			b.WriteByte(',')
 		}
@@ -283,7 +283,7 @@ func TestWorkCountsTheSortOfTheFailures(t *testing.T) {
 	entries := build(t, matchesEntry("m", "$", "$[0]['a'][*]", "ok"))
 	var b strings.Builder
 	b.WriteString(`{"a":[`)
-	for i := 0; i < 50_000; i++ {
+	for i := range 50_000 {
 		if i > 0 {
 			b.WriteByte(',')
 		}

@@ -195,8 +195,7 @@ func TestRecordCheckDecodeFailures(t *testing.T) {
 		if err == nil || !strings.HasPrefix(err.Error(), recordPath+": ") {
 			t.Fatalf("err = %v, want a decode failure that names %s", err, recordPath)
 		}
-		var syntaxErr *json.SyntaxError
-		if !errors.As(err, &syntaxErr) {
+		if _, ok := errors.AsType[*json.SyntaxError](err); !ok {
 			t.Fatalf("err = %v, want a wrapped *json.SyntaxError", err)
 		}
 	})

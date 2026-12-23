@@ -160,7 +160,7 @@ func ResolvePointer(doc *Value, pointer string) (*Value, bool) {
 	if !strings.HasPrefix(rest, "/") {
 		return nil, false
 	}
-	for _, token := range strings.Split(rest[1:], "/") {
+	for token := range strings.SplitSeq(rest[1:], "/") {
 		token = strings.ReplaceAll(strings.ReplaceAll(token, "~1", "/"), "~0", "~")
 		switch node.Kind {
 		case KindObject:

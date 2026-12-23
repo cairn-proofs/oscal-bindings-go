@@ -120,7 +120,7 @@ func TestKeysFromLocation(t *testing.T) {
 			if len(n.Path) == 0 {
 				continue // the array that holds the start node has no key
 			}
-			want = append(want, jsontree.Path(append(jsontree.Path{{Name: "x"}}, n.Path[1:]...)).String())
+			want = append(want, append(jsontree.Path{{Name: "x"}}, n.Path[1:]...).String())
 		}
 		got := keyPaths(table, q.SelectKeysFrom(table, startRef))
 		slices.Sort(got)
@@ -262,7 +262,7 @@ func TestKeysDifferential(t *testing.T) {
 					if len(n.Path) == 0 {
 						continue
 					}
-					want = append(want, jsontree.Path(append(slices.Clone(prefix), n.Path[1:]...)).String())
+					want = append(want, append(slices.Clone(prefix), n.Path[1:]...).String())
 				}
 				got := keyPaths(table, target.SelectKeysFrom(table, c))
 				slices.Sort(got)

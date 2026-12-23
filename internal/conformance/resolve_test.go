@@ -80,7 +80,7 @@ func TestEvaluateResolveBaseURI(t *testing.T) {
 	t.Run("the base URI differs", func(t *testing.T) {
 		corpus := smallCorpus(t)
 		cs := mustCase(t, baseCase+`,"expected-base-uri":"https://example.org/a"}`)
-		got := corpus.Evaluate(cs, adapter(ptr("https://example.org/b")))
+		got := corpus.Evaluate(cs, adapter(new("https://example.org/b")))
 		if got.Status != Failed || !strings.Contains(got.Reason, "base URI") {
 			t.Fatalf("result = %v (%s), want a failure that names the base URI", got.Status, got.Reason)
 		}

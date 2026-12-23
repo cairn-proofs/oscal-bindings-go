@@ -52,7 +52,7 @@ func readJobs(text string) map[string]*job {
 	jobs := map[string]*job{}
 	var current *job
 	inJobs := false
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		switch {
 		case line == "jobs:":
 			inJobs = true
@@ -90,7 +90,7 @@ func (j *job) needs() []string {
 	value, _ := j.key("needs")
 	value = strings.Trim(value, "[]")
 	var names []string
-	for _, name := range strings.Split(value, ",") {
+	for name := range strings.SplitSeq(value, ",") {
 		if name = strings.TrimSpace(name); name != "" {
 			names = append(names, name)
 		}
@@ -250,7 +250,7 @@ func checkProvenance(publish *job) []string {
 		}
 		for _, line := range s.lines {
 			if _, after, found := strings.Cut(line, `"${args[@]}"`); found {
-				for _, field := range strings.Fields(after) {
+				for field := range strings.FieldsSeq(after) {
 					assets = append(assets, assetName(field))
 				}
 			}

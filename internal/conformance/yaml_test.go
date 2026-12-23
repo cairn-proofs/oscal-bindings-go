@@ -59,6 +59,7 @@ func TestEvaluateYAMLRoundTrip(t *testing.T) {
 			check func(t *testing.T, first, second Input)
 		}{
 			{"no form", "", func(t *testing.T, first, second Input) {
+				t.Helper()
 				if first.Form != "" || first.Text != docText {
 					t.Errorf("first input = %+v", first)
 				}
@@ -67,6 +68,7 @@ func TestEvaluateYAMLRoundTrip(t *testing.T) {
 				}
 			}},
 			{"bytes", "bytes", func(t *testing.T, first, second Input) {
+				t.Helper()
 				if first.Form != "bytes" || string(first.Bytes) != docText {
 					t.Errorf("first input = %+v", first)
 				}
@@ -75,6 +77,7 @@ func TestEvaluateYAMLRoundTrip(t *testing.T) {
 				}
 			}},
 			{"path", "path", func(t *testing.T, first, second Input) {
+				t.Helper()
 				if first.Form != "path" || !strings.HasSuffix(first.Path, "doc.json") {
 					t.Errorf("first input = %+v", first)
 				}

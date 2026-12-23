@@ -150,7 +150,7 @@ func TestWithVersion(t *testing.T) { // PRS-027.06
 	}
 	for name, c := range unchanged {
 		t.Run(name, func(t *testing.T) {
-			if got := withVersion(c.err, c.tree); got != c.err {
+			if got := withVersion(c.err, c.tree); got != c.err { //nolint:errorlint // identity, not the error chain
 				t.Errorf("withVersion changed the error: %v", got)
 			}
 		})

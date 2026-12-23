@@ -427,8 +427,9 @@ func (e *evaluator) selects(sel *selector, child jsontree.Value, inArray bool, i
 		return inArray && int64(index) == sel.index
 	case selWildcard:
 		return true
+	default:
+		return sel.filter.eval(e, child)
 	}
-	return sel.filter.eval(e, child)
 }
 
 // The filter expressions.
@@ -517,10 +518,8 @@ func (e *evaluator) exists(v jsontree.Value, segs []segment) bool {
 	}
 	switch v := v.(type) {
 	case jsontree.Array:
-		for _, item := range v {
-			if test(item) {
-				return true
-			}
+		if slices.ContainsFunc(v, test) {
+			return true
 		}
 	case jsontree.Object:
 		for _, m := range v {

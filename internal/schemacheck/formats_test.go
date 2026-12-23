@@ -135,7 +135,7 @@ func TestDateTimeGrammar(t *testing.T) {
 
 // TestEmailControlCharacters checks each ASCII control character, the boundary values, and the characters near them.
 func TestEmailControlCharacters(t *testing.T) {
-	for c := rune(0); c < 0x20; c++ {
+	for c := range rune(0x20) {
 		if checkEmail("a@b" + string(c)) {
 			t.Errorf("checkEmail accepts U+%04X", c)
 		}

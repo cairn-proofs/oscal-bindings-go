@@ -280,8 +280,6 @@ func TestRenderReturnsNoOutputOnError(t *testing.T) {
 	}
 }
 
-func ptr[T any](v T) *T { return &v }
-
 // compact returns the compact form of the encoder for the value that write encodes.
 func compact(t *testing.T, write func(*encoder)) string {
 	t.Helper()
@@ -293,7 +291,7 @@ func compact(t *testing.T, write func(*encoder)) string {
 }
 
 func TestEncodeOSCALKey(t *testing.T) { // JCD-003.01
-	got := compact(t, func(e *encoder) { encodeLink(e, &Link{Href: "#a", MediaType: ptr("text/xml")}) })
+	got := compact(t, func(e *encoder) { encodeLink(e, &Link{Href: "#a", MediaType: new("text/xml")}) })
 	if want := `{"href":"#a","media-type":"text/xml"}`; got != want {
 		t.Errorf("got %s, want %s", got, want)
 	}

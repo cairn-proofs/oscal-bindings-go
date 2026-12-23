@@ -275,8 +275,9 @@ func (e *emitter) elemType(ref TypeRef) (string, error) {
 			return "", fmt.Errorf("no entry named %s", ref.Name)
 		}
 		return ref.Name, nil
+	default:
+		return "", errors.New("an array of arrays is not supported")
 	}
-	return "", errors.New("an array of arrays is not supported")
 }
 
 func (e *emitter) scalar(name string) string {

@@ -168,11 +168,11 @@ func nestedCatalog(depth int) string {
 	var b strings.Builder
 	b.WriteString(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
 		`"title": "T", "last-modified": "2024-01-02T03:04:05Z", "version": "1", "oscal-version": "1.2.3"}, "groups": [`)
-	for i := 0; i < depth; i++ {
+	for range depth {
 		b.WriteString(`{"title": "G", "groups": [`)
 	}
 	b.WriteString(`{"title": "G"}`)
-	for i := 0; i < depth; i++ {
+	for range depth {
 		b.WriteString(`]}`)
 	}
 	b.WriteString(`]}}`)

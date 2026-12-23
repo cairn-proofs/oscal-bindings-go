@@ -96,7 +96,7 @@ func TestQueryDoesNotDecideTheOrder(t *testing.T) {
 		t.Fatalf("the results hold %d nodes and %d locations, so no node is in both results", len(both), len(want))
 	}
 	rng := rand.New(rand.NewPCG(7, 7))
-	for round := 0; round < 50; round++ {
+	for round := range 50 {
 		shuffled := slices.Clone(both)
 		rng.Shuffle(len(shuffled), func(i, j int) { shuffled[i], shuffled[j] = shuffled[j], shuffled[i] })
 		got := slices.Compact(sortedPaths(shuffled))
@@ -190,7 +190,7 @@ func TestComparePathsSortsRandomLocations(t *testing.T) {
 
 	want := slices.Clone(locations)
 	slices.SortFunc(want, referenceCompare)
-	for round := 0; round < 20; round++ {
+	for round := range 20 {
 		got := slices.Clone(locations)
 		rng.Shuffle(len(got), func(i, j int) { got[i], got[j] = got[j], got[i] })
 		slices.SortFunc(got, ComparePaths)

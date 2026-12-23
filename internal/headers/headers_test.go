@@ -20,6 +20,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -296,12 +297,8 @@ func TestFixInsertsIntoOwnedFilesOnly(t *testing.T) {
 		"lib/z.cjs":    "module.exports = 1;\n",
 	}
 	files := map[string]string{}
-	for k, v := range untouched {
-		files[k] = v
-	}
-	for k, v := range owned {
-		files[k] = v
-	}
+	maps.Copy(files, untouched)
+	maps.Copy(files, owned)
 	root := newRepo(t, files)
 
 	res := run(fixture, root, true)

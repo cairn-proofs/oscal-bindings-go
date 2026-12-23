@@ -82,8 +82,8 @@ func Resolve(root jsontree.Value, baseURI, timestamp string, fetch reference.Fet
 }
 
 func withoutFragment(uri string) string {
-	if index := strings.IndexByte(uri, '#'); index >= 0 {
-		return uri[:index]
+	if before, _, ok := strings.Cut(uri, "#"); ok {
+		return before
 	}
 	return uri
 }
@@ -143,8 +143,7 @@ func (r *resolver) resolveImport(root jsontree.Value, importNode *object, index 
 	}
 	target, err := reference.Import(root, location, baseURI, fetch, r.parse)
 	if err != nil {
-		var tracked *trackedURIError
-		if errors.As(err, &tracked) {
+		if tracked, ok := errors.AsType[*trackedURIError](err); ok {
 			return nil, oscalerr.NewResolutionError(fmt.Sprintf(
 				"the import %q reads %q, which a profile on the import chain has", location, tracked.uri))
 		}

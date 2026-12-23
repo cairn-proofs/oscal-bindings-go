@@ -80,6 +80,7 @@ func sprint(args ...any) string {
 }
 
 func smallRunCorpus(t *testing.T) *Corpus {
+	t.Helper()
 	corpus := smallCorpus(t)
 	corpus.Cases = []Case{
 		mustCase(t, `{"id":"good","operation":"parse-typed","input":"documents/doc.json","document-type":"catalog","expected-category":"parse-error"}`),

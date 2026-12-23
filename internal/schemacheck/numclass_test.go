@@ -18,6 +18,7 @@ package schemacheck
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -209,10 +210,8 @@ func containsNumber(v any) bool {
 	case json.Number:
 		return true
 	case []any:
-		for _, item := range v {
-			if containsNumber(item) {
-				return true
-			}
+		if slices.ContainsFunc(v, containsNumber) {
+			return true
 		}
 	case map[string]any:
 		for _, item := range v {

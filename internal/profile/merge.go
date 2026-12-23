@@ -232,11 +232,8 @@ func (s *selection) computeGroup(group *object) bool {
 		}
 	}
 	if !included {
-		for _, child := range group.objects("groups") {
-			if s.computeGroup(child) {
-				included = true
-				break
-			}
+		if slices.ContainsFunc(group.objects("groups"), s.computeGroup) {
+			included = true
 		}
 	}
 	s.groupHas[group] = included

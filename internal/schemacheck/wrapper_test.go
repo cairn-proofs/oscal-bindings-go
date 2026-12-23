@@ -91,9 +91,7 @@ func TestConcurrentChecks(t *testing.T) {
 	invalid := mustTree(t, catalogWith(`,"links":[{"href":"#a","x":1}]`, ""))
 	var wg sync.WaitGroup
 	for range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for range 20 {
 				if err := Check(valid); err != nil {
 					t.Error(err)
@@ -102,7 +100,7 @@ func TestConcurrentChecks(t *testing.T) {
 					t.Error("an invalid document passed")
 				}
 			}
-		}()
+		})
 	}
 	wg.Wait()
 }

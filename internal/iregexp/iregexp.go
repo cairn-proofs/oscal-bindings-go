@@ -270,7 +270,7 @@ func (p *parser) escapeBody() (r rune, isCategory bool, err error) {
 var categories = map[string]bool{}
 
 func init() {
-	for _, name := range strings.Fields(`L Ll Lm Lo Lt Lu M Mc Me Mn N Nd Nl No P Pc Pd Pe Pf Pi Po Ps ` +
+	for name := range strings.FieldsSeq(`L Ll Lm Lo Lt Lu M Mc Me Mn N Nd Nl No P Pc Pd Pe Pf Pi Po Ps ` +
 		`Z Zl Zp Zs S Sc Sk Sm So C Cc Cf Cn Co`) {
 		categories[name] = true
 	}
