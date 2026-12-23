@@ -228,6 +228,7 @@ func (c *Corpus) expectErrorWithPath(cs Case, path string, err error) error {
 		return err
 	}
 	if !strings.Contains(err.Error(), path) {
+		//nolint:errorlint // %v keeps the adapter error out of the chain, so the failure never matches ErrNotImplemented.
 		return fmt.Errorf("the error does not name the path %s: %v", path, err)
 	}
 	return nil
@@ -293,6 +294,7 @@ func checkEntryCounts(cs Case, err error) error {
 	}
 	var oe *oscalerr.Error
 	if !errors.As(err, &oe) {
+		//nolint:errorlint // %v keeps the adapter error out of the chain, so the failure never matches ErrNotImplemented.
 		return fmt.Errorf("the error is not an *oscalerr.Error, so it has no entries: %v", err)
 	}
 	n := len(oe.Entries)

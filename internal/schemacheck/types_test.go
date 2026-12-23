@@ -109,13 +109,11 @@ func TestEqualSetsShareOneCursor(t *testing.T) {
 func TestTypeTableIsSafeForConcurrentUse(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			if got := walk(Root(), "catalog", "metadata", "version").Types(); got != String {
 				t.Errorf("Types = %03b, want String", got)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 }

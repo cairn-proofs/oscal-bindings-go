@@ -219,7 +219,7 @@ func (b *tableBuilder) lookup(p string) any {
 	if !strings.HasPrefix(p, "/") {
 		return nil
 	}
-	for _, tok := range strings.Split(p[1:], "/") {
+	for tok := range strings.SplitSeq(p[1:], "/") {
 		tok = strings.ReplaceAll(strings.ReplaceAll(tok, "~1", "/"), "~0", "~")
 		switch v := cur.(type) {
 		case map[string]any:

@@ -110,7 +110,7 @@ func (t testingT) Run(name string, f func(T)) bool {
 }
 
 // WrapT gives t as a T.
-func WrapT(t *testing.T) T { return testingT{t} }
+func WrapT(t *testing.T) T { return testingT{t} } //nolint:thelper // WrapT only wraps t and reports nothing
 
 // CorpusResult is the member corpus of the traceability record: the result of a run of the pinned corpus [CFR-003].
 type CorpusResult struct {

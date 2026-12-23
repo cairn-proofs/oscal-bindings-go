@@ -53,7 +53,7 @@ func genShebang(r *rand.Rand) string {
 // newlines is true.
 func genText(r *rand.Rand, n int, newlines bool) string {
 	var b strings.Builder
-	for i := 0; i < n; i++ {
+	for range n {
 		if newlines && r.Intn(8) == 0 {
 			b.WriteByte('\n')
 			continue
@@ -161,7 +161,7 @@ func (mutationCase) Generate(r *rand.Rand, size int) reflect.Value {
 // TestGeneratorsHoldTheirContracts checks the guarantees that the properties rely on.
 func TestGeneratorsHoldTheirContracts(t *testing.T) {
 	r := rand.New(rand.NewSource(1))
-	for i := 0; i < 500; i++ {
+	for range 500 {
 		c := fixCase{Style: genStyle(r), Shebang: genShebang(r), Body: genBody(r, 50)}
 		if c.Body != "" && !strings.HasSuffix(c.Body, "\n") {
 			t.Fatalf("body %q is neither empty nor ends in a line feed", c.Body)

@@ -65,7 +65,7 @@ func TestSerializeCompactOnRequest(t *testing.T) { // OPS-005.02
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.ContainsAny(string(compact), "\n\t") || strings.Contains(string(compact), ": ") || strings.Contains(string(compact), ", ") {
+	if bytes.ContainsAny(compact, "\n\t") || strings.Contains(string(compact), ": ") || strings.Contains(string(compact), ", ") {
 		t.Errorf("the compact output has white space outside strings: %s", compact)
 	}
 	cp, err := canonical.JSON(pretty)

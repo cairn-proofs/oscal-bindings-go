@@ -192,7 +192,7 @@ func resolveListBranches(raw any, m *model) error {
 			continue
 		}
 		found := -1
-		for i := 0; i < 2; i++ {
+		for i := range 2 {
 			branch, _ := lookup(raw, pointer+"/anyOf/"+strconv.Itoa(i)).(map[string]any)
 			if branch["type"] == "array" {
 				found = i
@@ -210,7 +210,7 @@ func resolveListBranches(raw any, m *model) error {
 // lookup resolves a pointer that starts with "#" in the raw schema. It returns nil when the pointer does not resolve.
 func lookup(raw any, pointer string) any {
 	cur := raw
-	for _, tok := range strings.Split(strings.TrimPrefix(strings.TrimPrefix(pointer, "#"), "/"), "/") {
+	for tok := range strings.SplitSeq(strings.TrimPrefix(strings.TrimPrefix(pointer, "#"), "/"), "/") {
 		if tok == "" {
 			continue
 		}

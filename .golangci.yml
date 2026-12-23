@@ -4,6 +4,36 @@ version: "2"
 linters:
   # The standard set: errcheck, govet, ineffassign, staticcheck and unused.
   default: standard
+  # The linters below were chosen after a trial run of each linter on the code (issue #73).
+  enable:
+    - copyloopvar
+    - errorlint
+    - exhaustive
+    - gocritic
+    - mirror
+    - modernize
+    - nolintlint
+    - thelper
+    - unconvert
+    - unparam
+  settings:
+    exhaustive:
+      # A switch with a default case handles each value.
+      default-signifies-exhaustive: true
+    thelper:
+      # Check that a helper calls Helper first and takes the testing value first. Do not check the parameter name.
+      test:
+        name: false
+      benchmark:
+        name: false
+      tb:
+        name: false
+      fuzz:
+        name: false
+    nolintlint:
+      # Each //nolint directive names its linter and gives the reason.
+      require-specific: true
+      require-explanation: true
   exclusions:
     # Generated files, such as oscal/v1/models_gen.go, are not linted. Their code is in the generator internal/gen,
     # which is linted.
@@ -11,6 +41,11 @@ linters:
     presets:
       # Do not report an unchecked error of a Close, a Flush, an os.Remove or a print call.
       - std-error-handling
+    rules:
+      # A test helper can keep a parameter that each test gives the same value, so that each call reads in full.
+      - path: _test\.go
+        linters:
+          - unparam
 formatters:
   enable:
     - gofmt

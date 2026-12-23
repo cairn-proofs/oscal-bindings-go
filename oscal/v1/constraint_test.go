@@ -241,14 +241,14 @@ func TestConstraintFewerFailuresThanTheLimit(t *testing.T) {
 func nestedControls(depth, parts int) string {
 	var b strings.Builder
 	b.WriteString(`[`)
-	for i := 0; i < depth; i++ {
+	for i := range depth {
 		b.WriteString(`{"id": "c` + strconv.Itoa(i) + `", "title": "C"`)
 		if i < depth-1 {
 			b.WriteString(`, "controls": [`)
 		}
 	}
 	b.WriteString(`, "parts": [`)
-	for i := 0; i < parts; i++ {
+	for i := range parts {
 		if i > 0 {
 			b.WriteByte(',')
 		}

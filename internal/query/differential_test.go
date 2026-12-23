@@ -397,8 +397,7 @@ func (g generator) expr(depth int) refExpr {
 		return refMatch{steps: g.plainSteps(), pattern: pattern, re: regexp.MustCompile(`\A(?:` + pattern + `)\z`)}
 	case n < 8:
 		inner := g.expr(depth - 1)
-		switch inner.(type) {
-		case refEquals:
+		if _, ok := inner.(refEquals); ok {
 			return refNot{refExists(g.segments(2, depth, false, false))}
 		}
 		return refNot{inner}

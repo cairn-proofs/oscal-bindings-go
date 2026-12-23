@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -129,9 +130,7 @@ func Scaled(fractions ...float64) ([][]byte, error) {
 			return nil, err
 		}
 		members := make(map[string]json.RawMessage, len(doc.Catalog))
-		for k, v := range doc.Catalog {
-			members[k] = v
-		}
+		maps.Copy(members, doc.Catalog)
 		members["groups"] = part
 		b, err := json.Marshal(map[string]any{"catalog": members})
 		if err != nil {

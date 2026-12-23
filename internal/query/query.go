@@ -16,6 +16,7 @@
 package query
 
 import (
+	"errors"
 	"sync"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
@@ -93,7 +94,9 @@ func Compile(texts ...string) (Query, error) {
 	for i, text := range texts {
 		segs, err := parseQuery(text)
 		if err != nil {
-			err.(*CompileError).Text = i
+			if e, ok := errors.AsType[*CompileError](err); ok {
+				e.Text = i
+			}
 			return nil, err
 		}
 		c.starts = append(c.starts, int32(len(c.states)))

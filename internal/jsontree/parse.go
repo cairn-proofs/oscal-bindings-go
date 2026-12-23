@@ -330,7 +330,7 @@ func (p *parser) hex4() (rune, error) {
 		return 0, p.fault("unterminated unicode escape")
 	}
 	var u rune
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		h := hexVal(p.data[p.pos+i])
 		if h < 0 {
 			p.pos += i

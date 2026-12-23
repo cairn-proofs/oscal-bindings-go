@@ -25,8 +25,6 @@ import (
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
 )
 
-func ptr[T any](v T) *T { return &v }
-
 // goodUUID matches the pattern of smallCorpus.
 const goodUUID = "0c6b8f1e-4a2d-4b7e-9c3f-5d6e7f8a9b0c"
 
@@ -185,12 +183,12 @@ func TestEvaluateAssessmentPeriod(t *testing.T) {
 	const withPeriod = `{"id":"a","operation":"assessment-period","input":"documents/doc.json","expected-period":{"start":"2026-03-02T01:00:00Z","end":null}}`
 	const access = `{"id":"a","operation":"assessment-period","input":"documents/doc.json","expected-category":"access-error"}`
 	runEvalTests(t, []evalTest{
-		{"datetime is normalized", withPeriod, period(ptr("2026-03-02T01:00:00.000+00:00"), nil, nil), Passed, ""},
-		{"wrong datetime", withPeriod, period(ptr("2026-03-02T02:00:00Z"), nil, nil), Failed, "start"},
-		{"offset is not converted", withPeriod, period(ptr("2026-03-01T20:00:00-05:00"), nil, nil), Failed, "start"},
+		{"datetime is normalized", withPeriod, period(new("2026-03-02T01:00:00.000+00:00"), nil, nil), Passed, ""},
+		{"wrong datetime", withPeriod, period(new("2026-03-02T02:00:00Z"), nil, nil), Failed, "start"},
+		{"offset is not converted", withPeriod, period(new("2026-03-01T20:00:00-05:00"), nil, nil), Failed, "start"},
 		{"empty start", withPeriod, period(nil, nil, nil), Failed, "start is empty"},
-		{"datetime for an empty end", withPeriod, period(ptr("2026-03-02T01:00:00Z"), ptr("2026-03-03T00:00:00Z"), nil), Failed, "end"},
-		{"string with no characters is not an empty bound", withPeriod, period(ptr("2026-03-02T01:00:00Z"), ptr(""), nil), Failed, "end"},
+		{"datetime for an empty end", withPeriod, period(new("2026-03-02T01:00:00Z"), new("2026-03-03T00:00:00Z"), nil), Failed, "end"},
+		{"string with no characters is not an empty bound", withPeriod, period(new("2026-03-02T01:00:00Z"), new(""), nil), Failed, "end"},
 		{"error", withPeriod, period(nil, nil, oscalerr.NewAccessError("x")), Failed, "unexpected error"},
 		{"access error", access, period(nil, nil, oscalerr.NewAccessError("x")), Passed, ""},
 		{"no error for an access error", access, period(nil, nil, nil), Failed, "got no error"},

@@ -40,8 +40,7 @@ func ExampleError() {
 	fmt.Println(errors.Is(err, oscal.ErrParse))
 	fmt.Println(errors.Is(err, oscal.ErrNotFound))
 
-	var oscalErr *oscal.Error
-	if errors.As(err, &oscalErr) {
+	if oscalErr, ok := errors.AsType[*oscal.Error](err); ok {
 		fmt.Printf("limit %q, incomplete %t\n", oscalErr.Limit, oscalErr.Incomplete)
 		for _, f := range oscalErr.Entries {
 			fmt.Printf("%s: %s (constraint %q)\n", f.Location, f.Message, f.ConstraintID)

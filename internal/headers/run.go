@@ -17,6 +17,7 @@ package headers
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -196,6 +197,7 @@ func (c Config) checkFile(root, p string, fix bool, stdout io.Writer) []problem 
 		fmt.Fprintf(stdout, "inserted %s\n", p)
 	case Altered:
 		return []problem{wrongHeader(p, content, class.Style)}
+	case Unchanged:
 	}
 	return nil
 }
@@ -267,7 +269,7 @@ func trackedFiles(root string) ([]string, error) {
 		return nil, fmt.Errorf("git ls-files: %w: %s", err, strings.TrimSpace(stderr.String()))
 	}
 	var paths []string
-	for _, p := range bytes.Split(out, []byte{0}) {
+	for p := range bytes.SplitSeq(out, []byte{0}) {
 		if len(p) > 0 {
 			paths = append(paths, string(p))
 		}
@@ -321,7 +323,7 @@ func readFirstLine(abs string) (line string, skip bool, err error) {
 	defer f.Close()
 	buf := make([]byte, firstLineWindow)
 	n, err := io.ReadFull(f, buf)
-	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return "", false, err
 	}
 	line = string(buf[:n])

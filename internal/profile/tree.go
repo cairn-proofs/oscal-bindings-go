@@ -139,7 +139,7 @@ func fromTree(value jsontree.Value) any {
 	case jsontree.Bool:
 		return bool(value)
 	case jsontree.Number:
-		return jsontree.Number(value)
+		return value
 	case jsontree.String:
 		return string(value)
 	case jsontree.Array:

@@ -130,9 +130,9 @@ func (r *resolution) importAt(location string) (Target, error) {
 // importIndex returns the index of an import href in its import array. Only a component-definition import has more
 // than one import, and its location holds the index as its last index step.
 func importIndex(path jsontree.Path) int {
-	for i := len(path) - 1; i >= 0; i-- {
-		if path[i].IsIndex {
-			return path[i].Index
+	for _, p := range slices.Backward(path) {
+		if p.IsIndex {
+			return p.Index
 		}
 	}
 	return 0
@@ -185,7 +185,7 @@ func (r *resolution) findResource(href string, row referenceRow, index int) (jso
 		return resource, r.baseURI, nil
 	}
 	if row.EarlierImports {
-		for i := 0; i < index; i++ {
+		for i := range index {
 			target, err := r.earlierImport(i)
 			if err != nil {
 				return nil, "", err

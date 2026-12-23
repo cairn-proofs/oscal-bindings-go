@@ -108,7 +108,7 @@ func digits(s string, n int) (int, bool) {
 		return 0, false
 	}
 	v := 0
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if !isDigit(s[i]) {
 			return 0, false
 		}

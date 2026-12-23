@@ -65,6 +65,7 @@ func checkCategory(categories []string, expected string, err error) error {
 			return fmt.Errorf("category %q of the corpus has no entry in the category map", name)
 		}
 		if got := errors.Is(err, category); got != inTree[name] {
+			//nolint:errorlint // %v keeps the adapter error out of the chain, so the failure never matches ErrNotImplemented.
 			return fmt.Errorf("expected category %s: errors.Is(err, %s) is %t, want %t; error: %v",
 				expected, name, got, inTree[name], err)
 		}

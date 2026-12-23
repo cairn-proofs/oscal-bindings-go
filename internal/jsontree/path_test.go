@@ -74,7 +74,7 @@ func TestNameEscapesAgainstRFC9535(t *testing.T) {
 		hexForm[c] = true
 	}
 	// The two escape sets must cover U+0000 to U+001F with no gap and no overlap.
-	for c := rune(0); c < 0x20; c++ {
+	for c := range rune(0x20) {
 		_, isShort := short[c]
 		if isShort == hexForm[c] {
 			t.Fatalf("the test table is wrong for U+%04X: short=%v hex=%v", c, isShort, hexForm[c])

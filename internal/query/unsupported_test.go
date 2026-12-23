@@ -15,7 +15,10 @@
 
 package query
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 // unsupportedGroups holds each construct of RFC 9535 that the engine does not compile and the manifest does not use.
 // FuzzCompile uses the texts as seeds.
@@ -60,7 +63,7 @@ func TestSyntaxThatTheEngineDoesNotCompile(t *testing.T) {
 				if q != nil {
 					t.Errorf("Compile(%q) gives a query and an error", text)
 				}
-				if e, ok := err.(*CompileError); !ok || e.Offset < 0 || e.Offset > len(text) {
+				if e, ok := errors.AsType[*CompileError](err); !ok || e.Offset < 0 || e.Offset > len(text) {
 					t.Errorf("Compile(%q) error is %#v, want a *CompileError with an offset in the text", text, err)
 				}
 			})
@@ -131,7 +134,7 @@ func TestOneBadTextOfAUnionGivesNoQuery(t *testing.T) {
 	if err == nil || q != nil {
 		t.Fatalf("Compile gives %v and %v, want an error and no query", q, err)
 	}
-	if e, ok := err.(*CompileError); !ok || e.Text != 2 || e.Offset != 2 {
+	if e, ok := errors.AsType[*CompileError](err); !ok || e.Text != 2 || e.Offset != 2 {
 		t.Errorf("the error is %#v, want the text 2 and the offset 2", err)
 	}
 }

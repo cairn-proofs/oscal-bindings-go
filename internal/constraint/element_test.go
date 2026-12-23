@@ -184,7 +184,7 @@ func TestListWithExactlyTheLimit(t *testing.T) {
 func TestListWorkLimitIsForEachItem(t *testing.T) {
 	items := tree(t, `[`+mappingProps(2)+`,`+mappingProps(2)+`]`).(jsontree.Array)
 	res, err := CheckList(workEvaluator{}, "mapping", items)
-	if err != ErrWorkLimit || len(res.Failures) != 0 {
+	if !errors.Is(err, ErrWorkLimit) || len(res.Failures) != 0 {
 		t.Errorf("CheckList = %+v and %v, want ErrWorkLimit and no failure", res, err)
 	}
 	// Each item has its own array: the limits that the evaluator gets are those of an array of one item.
@@ -255,7 +255,7 @@ func TestListOf2000ItemsIsInProportionToItsNodes(t *testing.T) {
 func controlWithProps(n int) string {
 	var b strings.Builder
 	b.WriteString(`{"id":"c","props":[`)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if i > 0 {
 			b.WriteByte(',')
 		}
@@ -295,7 +295,7 @@ func TestElementMoreFailuresThanTheLimit(t *testing.T) {
 func TestElementWorkOverTheLimit(t *testing.T) {
 	var b strings.Builder
 	const levels = 450 // two levels of depth for each control, and two for the parts: under the depth limit of 1,000
-	for i := 0; i < levels; i++ {
+	for i := range levels {
 		b.WriteString(`{"id":"c` + strconv.Itoa(i) + `"`)
 		if i < levels-1 {
 			b.WriteString(`,"controls":[`)
