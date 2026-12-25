@@ -863,8 +863,6 @@
       "element/parameter-without-id",
       "parse/base64-without-padding",
       "parse/base64-pad-bits",
-      "resolve-import/hash-algorithm-unsupported",
-      "resolve-import/hash-matches-and-unsupported",
       "assessment-period/open-result",
       "assessment-period/open-last-result",
       "element/system-implementation-duplicate-component-uuid",
@@ -888,5 +886,5 @@
       "yaml-parse-report-typed/wrong-document-type"
     ]
   },
-  "badge": "0.14.0+oscal.1.2.3 | 92% implemented | 100% pass (79 expected failures)"
+  "badge": "0.14.0+oscal.1.2.3 | 92% implemented | 100% pass (77 expected failures)"
 }

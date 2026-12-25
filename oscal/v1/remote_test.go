@@ -38,6 +38,23 @@ func TestCheckRemoteConstraints(t *testing.T) {
 		return doc
 	}
 	target := read(t, "ssp-leveraged-remote-key.json")
+	unsupportedHashDocument := func(t *testing.T) *SystemSecurityPlanDocument {
+		t.Helper()
+		doc := parse(t, "ssp-remote-satisfied.json").(*SystemSecurityPlanDocument)
+		doc.SystemSecurityPlan.SystemImplementation.LeveragedAuthorizations[0].Links[0].Href =
+			"#00000000-0000-4000-8000-0000000000aa"
+		doc.SystemSecurityPlan.BackMatter = &BackMatter{Resources: []BackMatterResource{{
+			Uuid: "00000000-0000-4000-8000-0000000000aa",
+			Rlinks: []BackMatterResourceRlink{{
+				Href: "https://example.org/l/ssp.json",
+				Hashes: []Hash{{
+					Algorithm: HashAlgorithm("SHA-999"),
+					Value:     strings.Repeat("0", 64),
+				}},
+			}},
+		}}}
+		return doc
+	}
 
 	t.Run("ROP-009.01 a nil resolver", func(t *testing.T) {
 		doc := parse(t, "ssp-remote-satisfied.json")
@@ -184,6 +201,47 @@ func TestCheckRemoteConstraints(t *testing.T) {
 		if !errors.Is(err, ErrRead) || !errors.Is(err, context.Canceled) || len(failures) != 0 {
 			t.Errorf("failures = %v, error = %v, want no failure and a read error that wraps context.Canceled",
 				failures, err)
+		}
+	})
+
+	t.Run("ROP-008.02 strict mode reports an unsupported hash algorithm", func(t *testing.T) {
+		doc := unsupportedHashDocument(t)
+		calls := 0
+		resolver := func(context.Context, string) ([]byte, string, error) {
+			calls++
+			return target, "https://example.org/l/ssp.json", nil
+		}
+		failures, err := CheckRemoteConstraints(context.Background(), doc, "", resolver, true)
+		if !errors.Is(err, ErrIntegrity) {
+			t.Fatalf("error = %v, want ErrIntegrity", err)
+		}
+		if !strings.Contains(err.Error(), "SHA-999") {
+			t.Errorf("error = %q, want the algorithm", err)
+		}
+		if failures != nil {
+			t.Errorf("failures = %v, want nil", failures)
+		}
+		if calls != 1 {
+			t.Errorf("resolver calls = %d, want 1", calls)
+		}
+	})
+
+	t.Run("ROP-008.02 non-strict mode leaves the index incomplete", func(t *testing.T) {
+		doc := unsupportedHashDocument(t)
+		calls := 0
+		resolver := func(context.Context, string) ([]byte, string, error) {
+			calls++
+			return target, "https://example.org/l/ssp.json", nil
+		}
+		failures, err := CheckRemoteConstraints(context.Background(), doc, "", resolver, false)
+		if err != nil {
+			t.Fatalf("CheckRemoteConstraints: %v", err)
+		}
+		if len(failures) != 0 {
+			t.Errorf("failures = %v, want none", failures)
+		}
+		if calls != 1 {
+			t.Errorf("resolver calls = %d, want 1", calls)
 		}
 	})
 }
