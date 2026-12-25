@@ -38,7 +38,7 @@
 
 ## 4. Final commands
 
-- [ ] 4.1 Run `go vet ./...`, `go test ./...`, `go run ./internal/cmd/gen -check` and
+- [x] 4.1 Run `go vet ./...`, `go test ./...`, `go run ./internal/cmd/gen -check` and
   `mise run lint`. Verify: each
   command exits 0.
 - [x] 4.2 Run `openspec validate --all --strict`. Verify: the command exits 0.
