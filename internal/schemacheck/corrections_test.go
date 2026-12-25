@@ -202,3 +202,54 @@ func TestSchemaCopyKeepsItsBytesAfterLoad(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// TestAddRequiredMembersIsIdempotent checks that a second application adds no member and makes no duplicate in a
+// required array [PRS-032].
+func TestAddRequiredMembersIsIdempotent(t *testing.T) {
+	raw, err := jsonschema.UnmarshalJSON(bytes.NewReader(schemaJSON))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := addRequiredMembers(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first) != 12 {
+		t.Fatalf("the first application added %d members, want 12", len(first))
+	}
+	second, err := addRequiredMembers(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(second) != 0 {
+		t.Errorf("the second application added %d members, want none", len(second))
+	}
+}
+
+// TestElementUsesCorrectedBase64Format checks the format of [PRS-033] through element validation, which compiles from
+// the corrected schema.
+func TestElementUsesCorrectedBase64Format(t *testing.T) {
+	valid := `{"value":"QQ=="}`
+	failures, err := CheckElement("back-matter-resource-base64", mustTree(t, valid))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(failures) != 0 {
+		t.Errorf("the valid base64 value has failures %+v", failures)
+	}
+	for _, value := range []string{"QQ", "QR==", "QQ==\r\n"} {
+		t.Run(value, func(t *testing.T) {
+			doc := `{"value":` + quote(t, value) + `}`
+			failures, err := CheckElement("back-matter-resource-base64", mustTree(t, doc))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(failures) != 1 {
+				t.Fatalf("the failures are %+v, want one", failures)
+			}
+			if failures[0].Location != "$[0]['value']" {
+				t.Errorf("the location is %q, want $[0]['value']", failures[0].Location)
+			}
+		})
+	}
+}

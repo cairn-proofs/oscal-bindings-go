@@ -22,6 +22,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
@@ -242,4 +243,24 @@ func TestStartDoesNotCompileElementQueries(t *testing.T) {
 		}
 	}()
 	buildElementEntries(built, "thing")
+}
+
+// TestListFailureCarriesTheDepartureOfItsEntry checks that CheckList keeps the departure of each failure that it
+// copies from the result of one item [PRS-029].
+func TestListFailureCarriesTheDepartureOfItsEntry(t *testing.T) {
+	item := tree(t, `{"uuid":"22222222-2222-4222-8222-222222222222","type":"software","title":"C",`+
+		`"description":"D","props":[{"name":"zz-invalid","value":"v"}]}`)
+	res, err := CheckList(Default, "defined-component", []jsontree.Value{item})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range res.Failures {
+		if f.ID == "oscal-component-prop-name" {
+			if f.Departure != "D-028" {
+				t.Errorf("the departure of %s is %q, want D-028", f.ID, f.Departure)
+			}
+			return
+		}
+	}
+	t.Fatalf("the failures %+v have no oscal-component-prop-name", res.Failures)
 }

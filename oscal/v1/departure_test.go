@@ -152,3 +152,43 @@ func TestElementFailureCarriesNoDeparture(t *testing.T) {
 		t.Errorf("the departure is %q, want the empty string", result.Failures[0].Departure)
 	}
 }
+
+// TestElementConstraintFailureCarriesNoDeparture tests EOP-006 for a constraint failure whose manifest entry has a
+// departure: the public result of an element is not a parse error, so its Departure is empty.
+func TestElementConstraintFailureCarriesNoDeparture(t *testing.T) {
+	doc := `{"uuid":"22222222-2222-4222-8222-222222222222","type":"software","title":"C",` +
+		`"description":"D","props":[{"name":"zz-invalid","value":"v"}]}`
+	result, err := ValidateElement("defined-component", []byte(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, failure := range result.Failures {
+		if failure.ConstraintID == "oscal-component-prop-name" {
+			if failure.Departure != "" {
+				t.Errorf("the departure is %q, want the empty string", failure.Departure)
+			}
+			return
+		}
+	}
+	t.Fatalf("the failures %+v have no oscal-component-prop-name", result.Failures)
+}
+
+// TestResultEntriesOfClearsDeparture checks that the entries of a result that is not a parse error have no departure
+// even when the internal failure carries one. CheckRemoteConstraints and validateElement both use this mapper
+// [EOP-006], [ROP-013].
+func TestResultEntriesOfClearsDeparture(t *testing.T) {
+	failures := []constraint.Failure{{ID: "oscal-component-prop-name", Departure: "D-028"}}
+	if got := entriesOf(failures)[0].Departure; got != "D-028" {
+		t.Fatalf("entriesOf lost the departure %q", got)
+	}
+	entries := resultEntriesOf(failures)
+	if len(entries) != 1 {
+		t.Fatalf("the entries are %+v, want one", entries)
+	}
+	if entries[0].ConstraintID != "oscal-component-prop-name" {
+		t.Errorf("the constraint id is %q", entries[0].ConstraintID)
+	}
+	if entries[0].Departure != "" {
+		t.Errorf("the departure is %q, want the empty string", entries[0].Departure)
+	}
+}

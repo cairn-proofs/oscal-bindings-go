@@ -690,3 +690,41 @@ func TestEvaluateNewExpectedFieldsAndForms(t *testing.T) {
 			fakeAdapter{}, NotRun, `"path"`},
 	})
 }
+
+// TestEvaluateConstraintDepartures checks both directions of the comparison of the departure of a constraint failure:
+// a case that expects the actual departure passes, and an actual departure that the case does not expect fails
+// [PRS-029].
+func TestEvaluateConstraintDepartures(t *testing.T) {
+	actual := []oscalerr.Failure{{Location: "$['x']", Message: "m", ConstraintID: "a", Departure: "D-001"}}
+	cases := []struct {
+		name    string
+		want    []ExpectedConstraint
+		wantErr bool
+	}{
+		{
+			name: "the expected departure matches",
+			want: []ExpectedConstraint{{ID: "a", Location: "$['x']", Departure: "D-001"}},
+		},
+		{
+			name:    "the case does not expect the departure",
+			want:    []ExpectedConstraint{{ID: "a", Location: "$['x']"}},
+			wantErr: true,
+		},
+		{
+			name:    "the expected departure differs",
+			want:    []ExpectedConstraint{{ID: "a", Location: "$['x']", Departure: "D-002"}},
+			wantErr: true,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := sameConstraints(c.want, actual)
+			if (err != nil) != c.wantErr {
+				t.Fatalf("sameConstraints error = %v, wantErr %v", err, c.wantErr)
+			}
+			if err != nil && !strings.Contains(err.Error(), "departure") {
+				t.Errorf("the error %q does not name the departure", err)
+			}
+		})
+	}
+}

@@ -162,8 +162,10 @@ func (b *builder) addFault(f fault, name string) {
 	} else {
 		if i, seen := b.seenValue[key]; seen {
 			// The first value fault stays. The row of a dropped fault at the same location replaces an empty row
-			// of the kept fault, so a fault that names no requirement can still take the departure of one.
-			if f.row != nil && b.faults[i].row == nil {
+			// of the kept fault, so a fault that names no requirement can still take the departure of one. The
+			// version row is the exception: the schema rejects a malformed version, so the NIST schema does not
+			// accept it and the kept schema fault gets no departure.
+			if f.row != nil && !f.row.version && b.faults[i].row == nil {
 				b.faults[i].row = f.row
 				b.faults[i].value = f.value
 			}

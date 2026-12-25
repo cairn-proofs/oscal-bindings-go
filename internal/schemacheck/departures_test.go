@@ -199,3 +199,35 @@ func TestCheckElementComputesNoDeparture(t *testing.T) {
 		}
 	}
 }
+
+// TestVersionFaultOnTheWalkPathCarriesItsDeparture checks the walk path of Check: a schema fault elsewhere does not
+// hide the departure of the major-version rule.
+func TestVersionFaultOnTheWalkPathCarriesItsDeparture(t *testing.T) {
+	doc := catalogOfVersion("2.0.0", `,"unknown":1`)
+	entries := parseError(t, check(mustTree(t, doc), requirementDepartures())).Entries
+	const location = "$['catalog']['metadata']['oscal-version']"
+	for _, entry := range entries {
+		if entry.Location == location {
+			if entry.Departure != "D-014" {
+				t.Errorf("the departure of the version entry is %q, want D-014", entry.Departure)
+			}
+			return
+		}
+	}
+	t.Fatalf("the entries %+v have no entry at %s", entries, location)
+}
+
+// TestSchemaRejectedVersionCarriesNoDeparture is the regression test of the review finding: a schema-rejected
+// oscal-version such as "2.0.0 " keeps the schema fault and gets no D-014 by transfer of the version row.
+func TestSchemaRejectedVersionCarriesNoDeparture(t *testing.T) {
+	entries := parseError(t, check(mustTree(t, catalogOfVersion("2.0.0 ", "")), requirementDepartures())).Entries
+	if len(entries) != 1 {
+		t.Fatalf("the entries are %+v, want one", entries)
+	}
+	if entries[0].Location != "$['catalog']['metadata']['oscal-version']" {
+		t.Errorf("the location is %q, want the oscal-version", entries[0].Location)
+	}
+	if entries[0].Departure != "" {
+		t.Errorf("the departure is %q, want the empty string", entries[0].Departure)
+	}
+}
