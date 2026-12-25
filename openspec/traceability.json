@@ -874,8 +874,6 @@
     "cases": 632,
     "failed": [],
     "expected": [
-      "assessment-period/open-result",
-      "assessment-period/open-last-result",
       "element/system-implementation-duplicate-component-uuid",
       "element/system-implementation-dangling-depends-on",
       "parse-report/constraint-failures",
@@ -897,5 +895,5 @@
       "yaml-parse-report-typed/wrong-document-type"
     ]
   },
-  "badge": "0.14.0+oscal.1.2.3 | 95% implemented | 100% pass (21 expected failures)"
+  "badge": "0.14.0+oscal.1.2.3 | 95% implemented | 100% pass (19 expected failures)"
 }

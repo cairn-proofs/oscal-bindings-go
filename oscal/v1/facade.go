@@ -183,12 +183,14 @@ func (f *Facade) parts() (DocumentBody, *Metadata, string) {
 //
 // A bound is nil when it is empty, and the two bounds are independent. A non-nil bound is a new pointer to the datetime
 // text of the document, with the offset as written, so a change through it does not change the document. The start is
-// the earliest start, and the end is the latest end, by instant with all fraction digits [FOP-005]. For a tie, the first
-// value in document order wins. The values are:
+// the earliest start, and the end is the latest end, by instant with all fraction digits [FOP-005]. For Assessment Results,
+// one or more results with no end make the end nil (item 2). For a tie, the first value in document order wins. The values
+// are:
 //
 //  1. For an Assessment Plan: the timing of each task, nested tasks included, in document order. An on-date is a start and
 //     an end. A within-date-range gives its start and its end. At-frequency timing and no timing give nothing.
-//  2. For Assessment Results: the start of each result, and its end when it has one.
+//  2. For Assessment Results: the start of each result, and its end when it has one. The end is nil when one or more
+//     results have no end, and is the latest end when each result has one.
 //
 // The method returns these errors, and nil bounds with each of them:
 //
@@ -210,6 +212,8 @@ func (f *Facade) AssessmentPeriod() (start, end *string, err error) {
 				if err = w.add(*r.End, false); err != nil {
 					break
 				}
+			} else {
+				w.open = true
 			}
 		}
 	default:
@@ -223,7 +227,7 @@ func (f *Facade) AssessmentPeriod() (start, end *string, err error) {
 		s := w.start.text
 		start = &s
 	}
-	if w.end != nil {
+	if w.end != nil && !w.open {
 		e := w.end.text
 		end = &e
 	}
@@ -252,6 +256,8 @@ func documentName(doc OscalDocument) string {
 // periodWalk holds the current bounds of a walk over the values of a document.
 type periodWalk struct {
 	start, end *datetime
+	// open reports whether a result of Assessment Results has no end. The end of the period is nil when open is true.
+	open bool
 }
 
 // tasks reads the timing of each task before the nested tasks of that task.

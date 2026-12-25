@@ -1,9 +1,6 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# #78 Return an empty end of the assessment period for an open result.
-assessment-period/open-result
-assessment-period/open-last-result
 # #79 Apply the index entries of the manifest in element validation.
 element/system-implementation-duplicate-component-uuid
 element/system-implementation-dangling-depends-on
