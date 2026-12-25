@@ -186,6 +186,24 @@ func TestNullHelpersFindEachNull(t *testing.T) {
 	}
 }
 
+// TestNullHelpersWalkNestedValues checks the recursive traversal through mappings and objects. It also checks that a
+// string whose text is "null" is not a null in either format.
+func TestNullHelpersWalkNestedValues(t *testing.T) {
+	t.Run("JSON", func(t *testing.T) {
+		in := []byte(`{"root":{"list":[1,null,"null"],"text":"null"},"other":{"leaf":null}}`)
+		if got, want := strings.Join(jsonNulls(t, in), ","), "/root/list/1,/other/leaf"; got != want {
+			t.Errorf("jsonNulls = %q, want %q", got, want)
+		}
+	})
+	t.Run("YAML", func(t *testing.T) {
+		in := []byte("root:\n  list:\n    - 1\n    - null\n    - \"null\"\n  text: \"null\"\n" +
+			"other:\n  leaf: ~\n")
+		if got, want := strings.Join(yamlNulls(t, in), ","), "/root/list/1,/other/leaf"; got != want {
+			t.Errorf("yamlNulls = %q, want %q", got, want)
+		}
+	})
+}
+
 func TestSerializeKeepsTheStringForm(t *testing.T) { // YOP-005.01
 	doc, err := oscal.Parse([]byte(catalogJSON))
 	if err != nil {
