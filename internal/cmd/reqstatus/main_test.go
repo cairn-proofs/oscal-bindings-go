@@ -41,7 +41,7 @@ func pinnedArchive(t *testing.T) fs.FS {
 	return archive
 }
 
-// copyRecord makes a module root with a copy of the committed record, in which PRS-005 is stale.
+// copyRecord makes a module root with a copy of the committed record, in which PRS-004 is stale.
 func copyRecord(t *testing.T) (root string, record string) {
 	t.Helper()
 	text, err := os.ReadFile("../../../openspec/traceability.json")
@@ -53,7 +53,7 @@ func copyRecord(t *testing.T) (root string, record string) {
 	if err := os.MkdirAll(filepath.Dir(record), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	stale := strings.Replace(string(text), `"PRS-005": "implemented"`, `"PRS-005": "not-implemented"`, 1)
+	stale := strings.Replace(string(text), `"PRS-004": "implemented"`, `"PRS-004": "not-implemented"`, 1)
 	if err := os.WriteFile(record, []byte(stale), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -72,11 +72,11 @@ func TestUpdateIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(first), `"PRS-005": "implemented"`) {
-		t.Errorf("PRS-005 is not implemented after the run")
+	if !strings.Contains(string(first), `"PRS-004": "implemented"`) {
+		t.Errorf("PRS-004 is not implemented after the run")
 	}
-	if !strings.Contains(out.String(), "PRR-053: not-implemented It has no passing corpus case") {
-		t.Errorf("stdout = %q, want a line with the reason of PRR-053", out.String())
+	if !strings.Contains(out.String(), "GEN-006: not-implemented It has no passing corpus case") {
+		t.Errorf("stdout = %q, want a line with the reason of GEN-006", out.String())
 	}
 	if err := update(archive, root, &out, &errOut); err != nil {
 		t.Fatal(err)

@@ -139,7 +139,7 @@ func TestLoadReadsConditional(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(in.Conditional) != 11 || !in.Conditional["REF-012"] || !in.Conditional["YML-010"] || in.Conditional["PRS-001"] {
-		t.Errorf("Conditional = %v, want the eleven requirements REF-012, SRF-020 and YML-002 to YML-010", in.Conditional)
+	if len(in.Conditional) != 22 || !in.Conditional["CLI-001"] || !in.Conditional["YML-012"] || in.Conditional["PRS-001"] {
+		t.Errorf("Conditional = %v, want the 22 requirements CLI-001 to CLI-008, REF-012, SRF-020, SRF-023, SRF-024 and YML-002 to YML-010 and YML-012", in.Conditional)
 	}
 }

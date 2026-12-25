@@ -27,6 +27,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/cairn-proofs/oscal-bindings-go/internal/followup"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/nistcatalog"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
@@ -328,18 +329,23 @@ func TestPositiveElements(t *testing.T) {
 			t.Fatalf("no valid documents: %v", err)
 		}
 		for _, name := range names {
-			root, _ := mustTree(t, string(mustRead(t, archive, name))).(jsontree.Object)
-			if len(root) != 1 && (len(root) != 2 || root[0].Key != "$schema") {
-				continue
-			}
-			for _, m := range root {
-				if _, _, ok := ElementInfo(m.Key + "-document"); !ok {
-					continue
+			t.Run(path.Base(name), func(t *testing.T) {
+				if issue, ok := followup.Documents[path.Join("documents/valid", path.Base(name))]; ok {
+					t.Skipf("issue #%d", issue)
 				}
-				pass(t, "oscal-document", jsontree.Object{m})
-				pass(t, m.Key+"-document", jsontree.Object{m})
-				pass(t, m.Key, m.Value)
-			}
+				root, _ := mustTree(t, string(mustRead(t, archive, name))).(jsontree.Object)
+				if len(root) != 1 && (len(root) != 2 || root[0].Key != "$schema") {
+					return
+				}
+				for _, m := range root {
+					if _, _, ok := ElementInfo(m.Key + "-document"); !ok {
+						continue
+					}
+					pass(t, "oscal-document", jsontree.Object{m})
+					pass(t, m.Key+"-document", jsontree.Object{m})
+					pass(t, m.Key, m.Value)
+				}
+			})
 		}
 	})
 	t.Run("elements of the NIST catalog", func(t *testing.T) {

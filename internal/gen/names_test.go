@@ -95,8 +95,6 @@ func TestEqualExportedNamesInThePackageStopTheGenerator(t *testing.T) { // MGN-0
 
 // The generator takes the name of each type from the manifest. A name that no naming rule gives for its schema place
 // still becomes the name of the generated type, and the name that the rules of the generator would give does not.
-//
-//spec:proves GEN-005.02
 func TestTypeNamesComeFromTheManifest(t *testing.T) {
 	const renamed = "ManifestChosenName"
 	in := editManifest(t, pinnedInputs(t), func(m map[string]any) {

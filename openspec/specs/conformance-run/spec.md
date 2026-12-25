@@ -122,4 +122,4 @@ The order of the ids SHALL not matter.
 - **WHEN** `go test` runs only some of the subtests of the corpus
 - **THEN** this check does not run, because the run does not have the result of each case
 
-[corpus README]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/corpus/1.2.3/README.md#operations
+[corpus README]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/corpus/1.2.3/README.md#operations

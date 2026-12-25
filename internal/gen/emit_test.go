@@ -84,8 +84,6 @@ func TestStructTagWithUnusualKeyIsValid(t *testing.T) { // MGN-008
 
 // The generator writes the body field of a document as a Go string literal that unquotes to the field, and writes a
 // value with a quote and a backslash as an escaped literal.
-//
-//spec:proves GEN-002.01
 func TestBodyFieldIsAnEscapedStringLiteral(t *testing.T) {
 	src, err := Emit(pinnedModel(t))
 	if err != nil {

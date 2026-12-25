@@ -73,7 +73,6 @@ A test SHALL fail when one of these conditions is false.
 - **WHEN** `pin.archive` is the file path `spec-archive/oscal-bindings-specs-0.12.0+oscal.1.2.3.tar.gz`
 - **THEN** the test fails, and the failure names the value of `pin.archive`
 
-[VER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-005-spec-artifacts-are-distributed-pinned-and-hash-verified
-[SRF-015]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/binding-surface/spec.md#requirement-srf-015-the-traceability-record-holds-the-pin-the-statuses-the-badge-and-a-corpus-result
-[SRF-021]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/binding-surface/spec.md#requirement-srf-021-the-pin-names-the-archive-by-the-url-of-its-release-asset
+[VER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-005-a-binding-pins-the-spec-artifact-by-its-content-hash
+[SRF-015]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/binding-surface/spec.md#requirement-srf-015-the-traceability-record-conforms-to-the-traceability-schema
 [PIN-001]: #requirement-pin-001-the-binding-pins-one-spec-artifact-version-by-its-content-hash

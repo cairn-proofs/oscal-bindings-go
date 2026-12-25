@@ -193,11 +193,18 @@ func checkStatuses(rec record) error {
 // against the exported identifiers of the package. The generated types and their accessors have no entry, and the
 // requirement identifiers of the entries resolve in the index.
 //
-//spec:proves SRF-001.03 SRF-004.01
+//spec:proves SRF-001.03
 func TestTraceabilityRecord(t *testing.T) {
 	data, err := os.ReadFile(recordPath)
 	if err != nil {
 		t.Fatal(err)
+	}
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(data, &top); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := top["report"]; ok {
+		t.Fatal("the record has a member report, but the schema check removes properties.report.pattern")
 	}
 	src, err := specartifact.Pinned()
 	if err != nil {
@@ -332,12 +339,18 @@ func recordSchema(t *testing.T) *jsonschema.Schema {
 	return compileRecordSchema(t, data)
 }
 
-// compileRecordSchema compiles the JSON Schema of the traceability record.
+// compileRecordSchema compiles the JSON Schema of the traceability record. It removes properties.report.pattern
+// because Go regexp has no lookahead. The record must have no member report, which TestTraceabilityRecord checks.
 func compileRecordSchema(t *testing.T, data []byte) *jsonschema.Schema {
 	t.Helper()
-	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(data))
-	if err != nil {
+	var doc map[string]any
+	if err := json.Unmarshal(data, &doc); err != nil {
 		t.Fatal(err)
+	}
+	if properties, ok := doc["properties"].(map[string]any); ok {
+		if report, ok := properties["report"].(map[string]any); ok {
+			delete(report, "pattern")
+		}
 	}
 	compiler := jsonschema.NewCompiler()
 	if err := compiler.AddResource("traceability.schema.json", doc); err != nil {
@@ -353,7 +366,7 @@ func compileRecordSchema(t *testing.T, data []byte) *jsonschema.Schema {
 // The JSON Schema of the pinned archive rejects a record with no pin, and a record whose pin.archive is a file path.
 // It accepts a record whose pin.archive is an https URL.
 //
-//spec:proves SRF-015.01 SRF-021.01 SRF-021.02
+//spec:proves SRF-015.01 SRF-015.03 SRF-015.04
 func TestRecordSchemaChecksThePin(t *testing.T) {
 	schema := recordSchema(t)
 	data, err := os.ReadFile(recordPath)

@@ -212,4 +212,4 @@ a requirement that the record does not give `not-offered`.
 [RST-003]: #requirement-rst-003-the-status-of-a-requirement-derives-from-its-evidence
 [RST-004]: #requirement-rst-004-go-test-fails-when-a-status-of-the-record-differs-from-its-derived-status
 [RST-005]: #requirement-rst-005-a-command-writes-the-derived-statuses-into-the-record
-[SRF-016]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/binding-surface/spec.md#requirement-srf-016-each-requirement-that-a-binding-implements-has-a-status-in-the-record
+[SRF-016]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/binding-surface/spec.md#requirement-srf-016-each-requirement-that-a-binding-implements-has-a-status-in-the-record

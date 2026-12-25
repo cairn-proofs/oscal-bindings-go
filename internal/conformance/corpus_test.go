@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
@@ -44,8 +45,8 @@ func loadPinnedCorpus(t testing.TB) *Corpus {
 
 func TestLoadCorpus(t *testing.T) {
 	corpus := loadPinnedCorpus(t)
-	if got := len(corpus.Cases); got != 572 {
-		t.Errorf("cases = %d, want 572", got)
+	if got := len(corpus.Cases); got != 632 {
+		t.Errorf("cases = %d, want 632", got)
 	}
 	if len(corpus.Categories) == 0 {
 		t.Error("the corpus has no categories")
@@ -57,8 +58,8 @@ func TestLoadCorpus(t *testing.T) {
 		if c.Input == "" {
 			continue
 		}
-		// The parse-file cases name a path that does not exist, and a directory.
-		if c.Operation == "parse-file" || c.Operation == "yaml-parse-file" || c.InputForm == "path" && c.ExpectedCategory != "" {
+		// The cases of a file operation name a path that does not exist, and a directory.
+		if strings.HasSuffix(c.Operation, "-file") || c.InputForm == "path" && c.ExpectedCategory != "" {
 			continue
 		}
 		if _, err := os.Stat(filepath.Join(corpus.Dir, filepath.FromSlash(c.Input))); err != nil {
@@ -93,6 +94,16 @@ func TestCaseExpectedFields(t *testing.T) {
 	}
 	if mustCase(t, `{"id":"x","operation":"parse"}`).ExpectedLocations != nil {
 		t.Error("an absent expected-locations reads as non-nil")
+	}
+	if mustCase(t, `{"id":"x","operation":"parse"}`).ExpectedDepartures != nil {
+		t.Error("an absent expected-departures reads as non-nil")
+	}
+	if mustCase(t, `{"id":"x","operation":"parse","expected-departures":[]}`).ExpectedDepartures == nil {
+		t.Error("an empty expected-departures list reads as nil")
+	}
+	withDepartures := mustCase(t, `{"id":"x","operation":"parse","expected-departures":[{"location":"$['b']","departure":"a departure"}]}`)
+	if want := (ExpectedDeparture{Location: "$['b']", Departure: "a departure"}); len(withDepartures.ExpectedDepartures) != 1 || withDepartures.ExpectedDepartures[0] != want {
+		t.Errorf("ExpectedDepartures = %v, want [%v]", withDepartures.ExpectedDepartures, want)
 	}
 }
 
@@ -203,8 +214,8 @@ func TestReadCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(cases); got != 572 {
-		t.Errorf("cases = %d, want 572", got)
+	if got := len(cases); got != 632 {
+		t.Errorf("cases = %d, want 632", got)
 	}
 	corpus := loadPinnedCorpus(t)
 	if len(corpus.Cases) != len(cases) || corpus.Cases[0].ID != cases[0].ID {

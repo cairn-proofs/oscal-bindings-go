@@ -126,6 +126,21 @@ func (adapter) ParseFile(path string) error {
 	return err
 }
 
+// ParseReport does not have an implementation yet. The report cases wait for #82.
+func (adapter) ParseReport(in conformance.Input) ([]byte, []oscalerr.Failure, error) {
+	return nil, nil, conformance.ErrNotImplemented
+}
+
+// ParseReportFile does not have an implementation yet. The report cases wait for #82.
+func (adapter) ParseReportFile(path string) ([]byte, []oscalerr.Failure, error) {
+	return nil, nil, conformance.ErrNotImplemented
+}
+
+// ParseReportTyped does not have an implementation yet. The report cases wait for #82.
+func (adapter) ParseReportTyped(text, documentType string) ([]byte, []oscalerr.Failure, error) {
+	return nil, nil, conformance.ErrNotImplemented
+}
+
 // parseYAMLInput runs the YAML parse operation that the input form selects: ParseFile for the form path, Parse for the
 // form bytes, and ParseString for no form.
 func parseYAMLInput(in conformance.Input) (oscal.OscalDocument, error) {
@@ -175,6 +190,21 @@ func (adapter) YAMLParseTyped(text, documentType string) error {
 	}
 	_, err := parseTyped([]byte(text))
 	return err
+}
+
+// YAMLParseReport does not have an implementation yet. The report cases wait for #82.
+func (adapter) YAMLParseReport(in conformance.Input) ([]byte, []oscalerr.Failure, error) {
+	return nil, nil, conformance.ErrNotImplemented
+}
+
+// YAMLParseReportFile does not have an implementation yet. The report cases wait for #82.
+func (adapter) YAMLParseReportFile(path string) ([]byte, []oscalerr.Failure, error) {
+	return nil, nil, conformance.ErrNotImplemented
+}
+
+// YAMLParseReportTyped does not have an implementation yet. The report cases wait for #82.
+func (adapter) YAMLParseReportTyped(text, documentType string) ([]byte, []oscalerr.Failure, error) {
+	return nil, nil, conformance.ErrNotImplemented
 }
 
 // AssessmentPeriod wraps the text in a facade with ParseFacadeString, and requests the assessment period.

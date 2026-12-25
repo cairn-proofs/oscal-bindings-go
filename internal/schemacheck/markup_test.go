@@ -41,7 +41,7 @@ func TestMarkupMembers(t *testing.T) {
 // in another definition, and so the name of a member decides whether its string is a markup value. A markup member
 // holds a markup value, and the value of a prop does not.
 //
-//spec:proves PRR-053.01
+//spec:proves PRR-038.05
 func TestMarkupMemberNamesDecideTheType(t *testing.T) {
 	c := classifyProperties(loaded().schema)
 	for name := range c.markup {

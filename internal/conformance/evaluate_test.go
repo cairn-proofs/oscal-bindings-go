@@ -118,6 +118,14 @@ func TestEvaluateParse(t *testing.T) {
 			parseErr(false, oscalerr.NewValidationError([]oscalerr.Failure{
 				{Location: "$['y']", Message: "m", ConstraintID: "a"}, {Location: "$['x']", Message: "m", ConstraintID: "a"}})),
 			Passed, ""},
+		{"constraints without departure", `{` + base + `,"expected-constraints":[{"id":"a","location":"$['x']"}]}`,
+			parseErr(false, oscalerr.NewValidationError(failures("a"))), Passed, ""},
+		{"a departure that the entries do not carry", `{` + base + `,"expected-constraints":[{"id":"a","location":"$['x']","departure":"a departure"}]}`,
+			parseErr(false, oscalerr.NewValidationError(failures("a"))), Failed, "constraint failures"},
+		{"empty expected departures", `{` + base + `,"expected-departures":[]}`,
+			parseErr(false, oscalerr.NewParseError("x")), Passed, ""},
+		{"a departure that the entries do not carry in expected departures", `{` + base + `,"expected-departures":[{"location":"$['x']","departure":"a departure"}]}`,
+			parseErr(false, oscalerr.NewParseError("x")), Failed, "carry no departure"},
 		{"locations in another order", `{` + base + `,"expected-locations":["$['y']","$['x']","$['x']"]}`,
 			parseErr(false, oscalerr.NewValidationError([]oscalerr.Failure{
 				{Location: "$['x']", Message: "m"}, {Location: "$['y']", Message: "m"}, {Location: "$['x']", Message: "m"}})),
@@ -137,6 +145,52 @@ func TestEvaluateParse(t *testing.T) {
 				}
 				return false, oscalerr.NewParseError("x")
 			}}, Passed, ""},
+	})
+}
+
+func TestEvaluateReport(t *testing.T) {
+	report := func(document string, failures []oscalerr.Failure, err error) fakeAdapter {
+		return fakeAdapter{parseReport: func(Input) ([]byte, []oscalerr.Failure, error) {
+			return []byte(document), failures, err
+		}}
+	}
+	runEvalTests(t, []evalTest{
+		{"passing report", `{"id":"r","operation":"parse-report","input":"documents/doc.json","expected":"expected/doc.json","expected-constraints":[]}`,
+			report(docExpected, nil, nil), Passed, ""},
+		{"category with a document", `{"id":"r","operation":"parse-report","input":"documents/doc.json","expected-category":"parse-error"}`,
+			report(docExpected, nil, oscalerr.NewParseError("x")), Failed, "returned a document"},
+		{"entry with no constraint id", `{"id":"r","operation":"parse-report","input":"documents/doc.json","expected":"expected/doc.json","expected-constraints":[]}`,
+			report(docExpected, []oscalerr.Failure{{Location: "$['x']", Message: "bad"}}, nil), Failed, "no constraint id"},
+		{"typed report of another root key", `{"id":"r","operation":"parse-report-typed","input":"documents/doc.json","document-type":"catalog","expected":"expected/typed.json"}`,
+			fakeAdapter{parseReportTyped: func(text, documentType string) ([]byte, []oscalerr.Failure, error) {
+				return []byte(`{"profile":{}}`), nil, nil
+			}}, Failed, "root key"},
+		{"typed report", `{"id":"r","operation":"parse-report-typed","input":"documents/doc.json","document-type":"catalog","expected":"expected/typed.json"}`,
+			fakeAdapter{parseReportTyped: func(text, documentType string) ([]byte, []oscalerr.Failure, error) {
+				return []byte(docExpected), nil, nil
+			}}, Passed, ""},
+		{"file error does not name the path", `{"id":"r","operation":"parse-report-file","input":"documents/does-not-exist.json","expected-category":"not-found"}`,
+			fakeAdapter{parseReportFile: func(string) ([]byte, []oscalerr.Failure, error) {
+				return nil, nil, oscalerr.NewNotFound("other.json", nil)
+			}}, Failed, "does not name the path"},
+		{"file report", `{"id":"r","operation":"parse-report-file","input":"documents/doc.json","expected":"expected/doc.json","expected-constraints":[]}`,
+			fakeAdapter{parseReportFile: func(string) ([]byte, []oscalerr.Failure, error) {
+				return []byte(docExpected), nil, nil
+			}}, Passed, ""},
+		{"YAML report", `{"id":"r","operation":"yaml-parse-report","input":"documents/doc.json","expected":"expected/doc.json","expected-constraints":[]}`,
+			fakeAdapter{yamlParseReport: func(Input) ([]byte, []oscalerr.Failure, error) {
+				return []byte(docExpected), nil, nil
+			}}, Passed, ""},
+		{"YAML file report", `{"id":"r","operation":"yaml-parse-report-file","input":"documents/doc.json","expected":"expected/doc.json","expected-constraints":[]}`,
+			fakeAdapter{yamlParseReportFile: func(string) ([]byte, []oscalerr.Failure, error) {
+				return []byte(docExpected), nil, nil
+			}}, Passed, ""},
+		{"YAML typed report", `{"id":"r","operation":"yaml-parse-report-typed","input":"documents/doc.json","document-type":"catalog","expected":"expected/typed.json"}`,
+			fakeAdapter{yamlParseReportTyped: func(text, documentType string) ([]byte, []oscalerr.Failure, error) {
+				return []byte(docExpected), nil, nil
+			}}, Passed, ""},
+		{"not implemented", `{"id":"r","operation":"parse-report","input":"documents/doc.json","expected":"expected/doc.json"}`,
+			fakeAdapter{}, NotRun, "does not implement"},
 	})
 }
 

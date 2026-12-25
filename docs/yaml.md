@@ -31,6 +31,6 @@ report a parse error for them. The parse path of `oscal/v1` still checks the val
 The other 18 cases give the result that the contract states. Sixteen hold a key that is not a scalar, or two keys with
 the same text ([YML-003]), `W4TN` holds two documents ([YML-002]), and `QLJ7` is not valid YAML 1.2 and is rejected.
 
-[YML-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/yaml-documents/spec.md#requirement-yml-002-a-yaml-input-is-one-yaml-12-document-in-utf-8
-[YML-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/yaml-documents/spec.md#requirement-yml-003-a-yaml-document-reads-as-a-json-value
+[YML-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/yaml-documents/spec.md#requirement-yml-002-a-yaml-input-is-one-yaml-12-document-in-utf-8
+[YML-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/yaml-documents/spec.md#requirement-yml-003-a-yaml-document-reads-as-a-json-value
 [#275]: https://github.com/cairn-proofs/oscal-bindings-specs/issues/275

@@ -6084,6 +6084,7 @@
         }
       },
       "definition": "assembly:defined-component",
+      "departure": "D-028",
       "id": "oscal-component-prop-name",
       "kind": "allowed-values",
       "level": "ERROR",
@@ -6117,7 +6118,10 @@
         "os-version",
         "software-name",
         "software-version",
-        "software-patch-level"
+        "software-patch-level",
+        "implementation-point",
+        "inherited-uuid",
+        "physical-location"
       ]
     },
     {
@@ -6401,9 +6405,6 @@
           "component-definition-document": [
             "$..['components'][*]"
           ],
-          "defined-component": [
-            "$[0]"
-          ],
           "oscal-document": [
             "$[0]['component-definition']..['components'][*]"
           ]
@@ -6480,11 +6481,12 @@
         }
       },
       "definition": "assembly:defined-component",
+      "departure": "D-012",
       "id": "oscal-component-release-date-value-datatype",
       "kind": "matches",
       "level": "ERROR",
       "module": "oscal-component-definition",
-      "pattern": "(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?",
+      "pattern": "(((2000|2400|2800|((19|2[0-9])(0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|[+-]((0[0-9]|1[0-3]):[0-5][0-9]|14:00))?",
       "reportable": true,
       "target": [
         "$[0]['props'][?(!@['ns'] || @['ns'] == 'http://csrc.nist.gov/ns/oscal') && (@['name'] == 'release-date')]['value']"
@@ -7696,6 +7698,7 @@
         }
       },
       "definition": "assembly:system-component",
+      "departure": "D-028",
       "id": "oscal-component-prop-name-values",
       "kind": "allowed-values",
       "level": "ERROR",
@@ -7732,7 +7735,8 @@
         "model",
         "release-date",
         "validation-type",
-        "validation-reference"
+        "validation-reference",
+        "physical-location"
       ]
     },
     {
@@ -8305,26 +8309,16 @@
           "$['system-security-plan']..['components'][*]"
         ],
         "elements": {
-          "assessment-assets": [
-            "$[0]['components'][*]"
-          ],
           "assessment-plan": [
             "$..['components'][*]"
           ],
           "assessment-plan-document": [
             "$..['components'][*]"
           ],
-          "assessment-plan-local-definitions": [
-            "$[0]['components'][*]"
-          ],
           "assessment-results": [
             "$..['components'][*]"
           ],
           "assessment-results-document": [
-            "$..['components'][*]"
-          ],
-          "local-definitions": [
-            "$[0]['components'][*]",
             "$..['components'][*]"
           ],
           "oscal-document": [
@@ -8338,19 +8332,6 @@
           ],
           "plan-of-action-and-milestones-document": [
             "$..['components'][*]"
-          ],
-          "result": [
-            "$..['components'][*]"
-          ],
-          "result-local-definitions": [
-            "$[0]['components'][*]",
-            "$..['components'][*]"
-          ],
-          "system-component": [
-            "$[0]"
-          ],
-          "system-implementation": [
-            "$[0]['components'][*]"
           ],
           "system-security-plan": [
             "$..['components'][*]"
@@ -8519,11 +8500,12 @@
         }
       },
       "definition": "assembly:system-component",
+      "departure": "D-012",
       "id": "oscal-component-release-date-value-datatype",
       "kind": "matches",
       "level": "ERROR",
       "module": "oscal-implementation-common",
-      "pattern": "(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?",
+      "pattern": "(((2000|2400|2800|((19|2[0-9])(0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))(Z|[+-]((0[0-9]|1[0-3]):[0-5][0-9]|14:00))?",
       "reportable": true,
       "target": [
         "$[0]['props'][?(!@['ns'] || @['ns'] == 'http://csrc.nist.gov/ns/oscal') && (@['name'] == 'release-date')]['value']"
@@ -9312,11 +9294,12 @@
         }
       },
       "definition": "assembly:system-component",
+      "departure": "D-012",
       "id": "oscal-component-prop-isa-date-value-datatype",
       "kind": "matches",
       "level": "ERROR",
       "module": "oscal-implementation-common",
-      "pattern": "(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))?",
+      "pattern": "(((2000|2400|2800|((19|2[0-9])(0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|[+-]((0[0-9]|1[0-3]):[0-5][0-9]|14:00))?",
       "reportable": true,
       "target": [
         "$[0]['props'][?(!@['ns'] || @['ns'] == 'http://csrc.nist.gov/ns/oscal') && (@['name'] == 'isa-date')]['value']"
@@ -10829,20 +10812,11 @@
           "assessment-plan-document": [
             "$..['inventory-items'][*]"
           ],
-          "assessment-plan-local-definitions": [
-            "$[0]['inventory-items'][*]"
-          ],
           "assessment-results": [
             "$..['inventory-items'][*]"
           ],
           "assessment-results-document": [
             "$..['inventory-items'][*]"
-          ],
-          "inventory-item": [
-            "$[0]"
-          ],
-          "local-definitions": [
-            "$[0]['inventory-items'][*]"
           ],
           "oscal-document": [
             "$..['inventory-items'][*]"
@@ -10852,15 +10826,6 @@
           ],
           "plan-of-action-and-milestones-document": [
             "$..['inventory-items'][*]"
-          ],
-          "result": [
-            "$..['inventory-items'][*]"
-          ],
-          "result-local-definitions": [
-            "$[0]['inventory-items'][*]"
-          ],
-          "system-implementation": [
-            "$[0]['inventory-items'][*]"
           ],
           "system-security-plan": [
             "$..['inventory-items'][*]"
@@ -10901,20 +10866,11 @@
           "assessment-plan-document": [
             "$..['inventory-items'][*]"
           ],
-          "assessment-plan-local-definitions": [
-            "$[0]['inventory-items'][*]"
-          ],
           "assessment-results": [
             "$..['inventory-items'][*]"
           ],
           "assessment-results-document": [
             "$..['inventory-items'][*]"
-          ],
-          "inventory-item": [
-            "$[0]"
-          ],
-          "local-definitions": [
-            "$[0]['inventory-items'][*]"
           ],
           "oscal-document": [
             "$..['inventory-items'][*]"
@@ -10924,15 +10880,6 @@
           ],
           "plan-of-action-and-milestones-document": [
             "$..['inventory-items'][*]"
-          ],
-          "result": [
-            "$..['inventory-items'][*]"
-          ],
-          "result-local-definitions": [
-            "$[0]['inventory-items'][*]"
-          ],
-          "system-implementation": [
-            "$[0]['inventory-items'][*]"
           ],
           "system-security-plan": [
             "$..['inventory-items'][*]"
@@ -12168,15 +12115,6 @@
           "metadata": [
             "$..['member-of-organizations'][*]"
           ],
-          "metadata-party": [
-            "$[0]['member-of-organizations'][*]"
-          ],
-          "metadata-party-with-addresses": [
-            "$[0]['member-of-organizations'][*]"
-          ],
-          "metadata-party-with-location-uuids": [
-            "$[0]['member-of-organizations'][*]"
-          ],
           "oscal-document": [
             "$..['member-of-organizations'][*]"
           ],
@@ -13407,15 +13345,6 @@
           "metadata": [
             "$..['location-uuids'][*]"
           ],
-          "metadata-party": [
-            "$[0]['location-uuids'][*]"
-          ],
-          "metadata-party-with-addresses": [
-            "$[0]['location-uuids'][*]"
-          ],
-          "metadata-party-with-location-uuids": [
-            "$[0]['location-uuids'][*]"
-          ],
           "oscal-document": [
             "$..['location-uuids'][*]"
           ],
@@ -13464,31 +13393,10 @@
           "$..['party-uuids'][*]"
         ],
         "elements": {
-          "action": [
-            "$..['party-uuids'][*]"
-          ],
-          "activity": [
-            "$..['party-uuids'][*]"
-          ],
-          "activity-step": [
-            "$..['party-uuids'][*]"
-          ],
-          "assessment-assets": [
-            "$..['party-uuids'][*]"
-          ],
           "assessment-plan": [
             "$..['party-uuids'][*]"
           ],
           "assessment-plan-document": [
-            "$..['party-uuids'][*]"
-          ],
-          "assessment-plan-local-definitions": [
-            "$..['party-uuids'][*]"
-          ],
-          "assessment-platform": [
-            "$..['party-uuids'][*]"
-          ],
-          "assessment-platform-uses-component": [
             "$..['party-uuids'][*]"
           ],
           "assessment-results": [
@@ -13497,67 +13405,16 @@
           "assessment-results-document": [
             "$..['party-uuids'][*]"
           ],
-          "assessment-results-local-definitions": [
-            "$..['party-uuids'][*]"
-          ],
-          "by-component": [
-            "$..['party-uuids'][*]"
-          ],
-          "by-component-export": [
-            "$..['party-uuids'][*]"
-          ],
-          "by-component-export-provided": [
-            "$..['party-uuids'][*]"
-          ],
-          "by-component-export-responsibility": [
-            "$..['party-uuids'][*]"
-          ],
-          "by-component-inherited": [
-            "$..['party-uuids'][*]"
-          ],
-          "by-component-satisfied": [
-            "$..['party-uuids'][*]"
-          ],
-          "capability": [
-            "$..['party-uuids'][*]"
-          ],
           "catalog": [
             "$..['party-uuids'][*]"
           ],
           "catalog-document": [
             "$..['party-uuids'][*]"
           ],
-          "characterization": [
-            "$..['party-uuids'][*]"
-          ],
           "component-definition": [
             "$..['party-uuids'][*]"
           ],
-          "component-definition-control-implementation": [
-            "$..['party-uuids'][*]"
-          ],
           "component-definition-document": [
-            "$..['party-uuids'][*]"
-          ],
-          "component-definition-implemented-requirement": [
-            "$..['party-uuids'][*]"
-          ],
-          "component-definition-statement": [
-            "$..['party-uuids'][*]"
-          ],
-          "defined-component": [
-            "$..['party-uuids'][*]"
-          ],
-          "finding": [
-            "$..['party-uuids'][*]"
-          ],
-          "inventory-item": [
-            "$..['party-uuids'][*]"
-          ],
-          "inventory-item-implemented-component": [
-            "$..['party-uuids'][*]"
-          ],
-          "local-definitions": [
             "$..['party-uuids'][*]"
           ],
           "mapping-collection": [
@@ -13566,16 +13423,7 @@
           "mapping-collection-document": [
             "$..['party-uuids'][*]"
           ],
-          "mapping-provenance": [
-            "$..['party-uuids'][*]"
-          ],
           "metadata": [
-            "$..['party-uuids'][*]"
-          ],
-          "observation": [
-            "$..['party-uuids'][*]"
-          ],
-          "origin": [
             "$..['party-uuids'][*]"
           ],
           "oscal-document": [
@@ -13593,73 +13441,10 @@
           "profile-document": [
             "$..['party-uuids'][*]"
           ],
-          "related-task": [
-            "$..['party-uuids'][*]"
-          ],
-          "response": [
-            "$..['party-uuids'][*]"
-          ],
-          "responsible-party": [
-            "$[0]['party-uuids'][*]"
-          ],
-          "responsible-role": [
-            "$[0]['party-uuids'][*]"
-          ],
-          "result": [
-            "$..['party-uuids'][*]"
-          ],
-          "result-assessment-log": [
-            "$..['party-uuids'][*]"
-          ],
-          "result-assessment-log-entry": [
-            "$..['party-uuids'][*]"
-          ],
-          "result-attestation": [
-            "$..['party-uuids'][*]"
-          ],
-          "result-local-definitions": [
-            "$..['party-uuids'][*]"
-          ],
-          "risk": [
-            "$..['party-uuids'][*]"
-          ],
-          "risk-log": [
-            "$..['party-uuids'][*]"
-          ],
-          "risk-log-entry": [
-            "$..['party-uuids'][*]"
-          ],
-          "risk-log-entry-related-response": [
-            "$..['party-uuids'][*]"
-          ],
-          "ssp-control-implementation": [
-            "$..['party-uuids'][*]"
-          ],
-          "ssp-implemented-requirement": [
-            "$..['party-uuids'][*]"
-          ],
-          "ssp-statement": [
-            "$..['party-uuids'][*]"
-          ],
-          "system-characteristics": [
-            "$..['party-uuids'][*]"
-          ],
-          "system-component": [
-            "$..['party-uuids'][*]"
-          ],
-          "system-implementation": [
-            "$..['party-uuids'][*]"
-          ],
           "system-security-plan": [
             "$..['party-uuids'][*]"
           ],
           "system-security-plan-document": [
-            "$..['party-uuids'][*]"
-          ],
-          "task": [
-            "$..['party-uuids'][*]"
-          ],
-          "task-associated-activity": [
             "$..['party-uuids'][*]"
           ]
         }
@@ -13695,9 +13480,6 @@
           "assessment-plan-document": [
             "$..['role-ids'][*]"
           ],
-          "assessment-plan-local-definitions": [
-            "$..['role-ids'][*]"
-          ],
           "assessment-results": [
             "$..['role-ids'][*]"
           ],
@@ -13707,23 +13489,11 @@
           "oscal-document": [
             "$..['role-ids'][*]"
           ],
-          "result": [
-            "$..['role-ids'][*]"
-          ],
-          "result-local-definitions": [
-            "$..['role-ids'][*]"
-          ],
-          "system-implementation": [
-            "$..['role-ids'][*]"
-          ],
           "system-security-plan": [
             "$..['role-ids'][*]"
           ],
           "system-security-plan-document": [
             "$..['role-ids'][*]"
-          ],
-          "system-user": [
-            "$[0]['role-ids'][*]"
           ]
         }
       },
@@ -13893,11 +13663,12 @@
         }
       },
       "definition": "assembly:resource",
+      "departure": "D-012",
       "id": "oscal-back-matter-resource-prop-published-datatype",
       "kind": "matches",
       "level": "ERROR",
       "module": "oscal-metadata",
-      "pattern": "(((2000|2400|2800|(19|2[0-9](0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|(-((0[0-9]|1[0-2]):00|0[39]:30)|\\+((0[0-9]|1[0-4]):00|(0[34569]|10):30|(0[58]|12):45)))",
+      "pattern": "(((2000|2400|2800|((19|2[0-9])(0[48]|[2468][048]|[13579][26])))-02-29)|(((19|2[0-9])[0-9]{2})-02-(0[1-9]|1[0-9]|2[0-8]))|(((19|2[0-9])[0-9]{2})-(0[13578]|10|12)-(0[1-9]|[12][0-9]|3[01]))|(((19|2[0-9])[0-9]{2})-(0[469]|11)-(0[1-9]|[12][0-9]|30)))T(2[0-3]|[01][0-9]):([0-5][0-9]):([0-5][0-9])(\\.[0-9]+)?(Z|[+-]((0[0-9]|1[0-3]):[0-5][0-9]|14:00))",
       "reportable": true,
       "target": [
         "$[0]['props'][?(!@['ns'] || @['ns'] == 'http://csrc.nist.gov/ns/oscal') && (@['name'] == 'published')]['value']"
@@ -16276,6 +16047,7 @@
         }
       },
       "definition": "assembly:link",
+      "departure": "D-008",
       "id": "oscal-metadata-link-reference-href-datatype-uri-reference",
       "kind": "matches",
       "level": "ERROR",
@@ -16292,47 +16064,10 @@
           "$..['links'][*]"
         ],
         "elements": {
-          "action": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "activity": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "activity-step": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "assessment-assets": [
-            "$..['links'][*]"
-          ],
-          "assessment-method": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "assessment-part": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
           "assessment-plan": [
             "$..['links'][*]"
           ],
           "assessment-plan-document": [
-            "$..['links'][*]"
-          ],
-          "assessment-plan-local-definitions": [
-            "$..['links'][*]"
-          ],
-          "assessment-plan-terms-and-conditions": [
-            "$..['links'][*]"
-          ],
-          "assessment-platform": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "assessment-platform-uses-component": [
-            "$[0]['links'][*]",
             "$..['links'][*]"
           ],
           "assessment-results": [
@@ -16341,63 +16076,7 @@
           "assessment-results-document": [
             "$..['links'][*]"
           ],
-          "assessment-results-local-definitions": [
-            "$..['links'][*]"
-          ],
-          "assessment-subject": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "assessment-subject-placeholder": [
-            "$[0]['links'][*]"
-          ],
-          "assessment-subject-with-include-all": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "assessment-subject-with-include-subjects": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "authorization-boundary": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
           "back-matter": [
-            "$..['links'][*]"
-          ],
-          "back-matter-resource": [
-            "$..['links'][*]"
-          ],
-          "back-matter-resource-citation": [
-            "$[0]['links'][*]"
-          ],
-          "by-component": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "by-component-export": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "by-component-export-provided": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "by-component-export-responsibility": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "by-component-inherited": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "by-component-satisfied": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "capability": [
-            "$[0]['links'][*]",
             "$..['links'][*]"
           ],
           "catalog": [
@@ -16406,115 +16085,11 @@
           "catalog-document": [
             "$..['links'][*]"
           ],
-          "catalog-group": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "catalog-group-with-controls": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "catalog-group-with-groups": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "characterization": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "characterization-facet": [
-            "$[0]['links'][*]"
-          ],
           "component-definition": [
-            "$..['links'][*]"
-          ],
-          "component-definition-control-implementation": [
-            "$[0]['links'][*]",
             "$..['links'][*]"
           ],
           "component-definition-document": [
             "$..['links'][*]"
-          ],
-          "component-definition-implemented-requirement": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "component-definition-statement": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "control": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "control-objective-selection": [
-            "$[0]['links'][*]"
-          ],
-          "control-objective-selection-with-include-all": [
-            "$[0]['links'][*]"
-          ],
-          "control-objective-selection-with-include-objectives": [
-            "$[0]['links'][*]"
-          ],
-          "control-selection": [
-            "$[0]['links'][*]"
-          ],
-          "control-selection-with-include-all": [
-            "$[0]['links'][*]"
-          ],
-          "control-selection-with-include-controls": [
-            "$[0]['links'][*]"
-          ],
-          "data-flow": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "defined-component": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "diagram": [
-            "$[0]['links'][*]"
-          ],
-          "finding": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "finding-target": [
-            "$[0]['links'][*]"
-          ],
-          "impact": [
-            "$[0]['links'][*]"
-          ],
-          "information-type": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "inventory-item": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "inventory-item-implemented-component": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "link": [
-            "$[0]"
-          ],
-          "local-definitions": [
-            "$..['links'][*]"
-          ],
-          "local-objective": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "map": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "mapping": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
           ],
           "mapping-collection": [
             "$..['links'][*]"
@@ -16522,120 +16097,13 @@
           "mapping-collection-document": [
             "$..['links'][*]"
           ],
-          "mapping-collection-mappings": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "mapping-item": [
-            "$[0]['links'][*]"
-          ],
-          "mapping-provenance": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "mapping-resource-reference": [
-            "$[0]['links'][*]"
-          ],
-          "merge": [
-            "$..['links'][*]"
-          ],
-          "merge-custom": [
-            "$..['links'][*]"
-          ],
-          "merge-with-as-is": [
-            "$..['links'][*]"
-          ],
-          "merge-with-custom": [
-            "$..['links'][*]"
-          ],
-          "merge-with-flat": [
-            "$..['links'][*]"
-          ],
-          "metadata": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "metadata-location": [
-            "$[0]['links'][*]"
-          ],
-          "metadata-party": [
-            "$[0]['links'][*]"
-          ],
-          "metadata-party-with-addresses": [
-            "$[0]['links'][*]"
-          ],
-          "metadata-party-with-location-uuids": [
-            "$[0]['links'][*]"
-          ],
-          "metadata-revision": [
-            "$[0]['links'][*]"
-          ],
-          "metadata-role": [
-            "$[0]['links'][*]"
-          ],
-          "modify": [
-            "$..['links'][*]"
-          ],
-          "modify-alter": [
-            "$..['links'][*]"
-          ],
-          "modify-alter-add": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "modify-set-parameter": [
-            "$[0]['links'][*]"
-          ],
-          "modify-set-parameter-with-select": [
-            "$[0]['links'][*]"
-          ],
-          "modify-set-parameter-with-values": [
-            "$[0]['links'][*]"
-          ],
-          "network-architecture": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "observation": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "observation-relevant-evidence": [
-            "$[0]['links'][*]"
-          ],
-          "origin": [
-            "$..['links'][*]"
-          ],
-          "origin-actor": [
-            "$[0]['links'][*]"
-          ],
           "oscal-document": [
             "$..['links'][*]"
-          ],
-          "parameter": [
-            "$[0]['links'][*]"
-          ],
-          "parameter-with-select": [
-            "$[0]['links'][*]"
-          ],
-          "parameter-with-values": [
-            "$[0]['links'][*]"
-          ],
-          "part": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
           ],
           "plan-of-action-and-milestones": [
             "$..['links'][*]"
           ],
           "plan-of-action-and-milestones-document": [
-            "$..['links'][*]"
-          ],
-          "poam-item": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "poam-item-origin": [
             "$..['links'][*]"
           ],
           "profile": [
@@ -16644,130 +16112,10 @@
           "profile-document": [
             "$..['links'][*]"
           ],
-          "profile-group": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "profile-group-with-groups": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "profile-group-with-insert-controls": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "related-task": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "related-task-identified-subject": [
-            "$..['links'][*]"
-          ],
-          "response": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "response-required-asset": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "responsible-party": [
-            "$[0]['links'][*]"
-          ],
-          "responsible-role": [
-            "$[0]['links'][*]"
-          ],
-          "result": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "result-assessment-log": [
-            "$..['links'][*]"
-          ],
-          "result-assessment-log-entry": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "result-attestation": [
-            "$..['links'][*]"
-          ],
-          "result-local-definitions": [
-            "$..['links'][*]"
-          ],
-          "reviewed-controls": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "risk": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "risk-log": [
-            "$..['links'][*]"
-          ],
-          "risk-log-entry": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "risk-log-entry-related-response": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "risk-mitigating-factor": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "select-subject-by-id": [
-            "$[0]['links'][*]"
-          ],
-          "ssp-control-implementation": [
-            "$..['links'][*]"
-          ],
-          "ssp-implemented-requirement": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "ssp-statement": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "subject-reference": [
-            "$[0]['links'][*]"
-          ],
-          "system-characteristics": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "system-component": [
-            "$[0]['links'][*]",
-            "$..['links'][*]"
-          ],
-          "system-implementation": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "system-implementation-leveraged-authorization": [
-            "$[0]['links'][*]"
-          ],
-          "system-information": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
           "system-security-plan": [
             "$..['links'][*]"
           ],
           "system-security-plan-document": [
-            "$..['links'][*]"
-          ],
-          "system-user": [
-            "$[0]['links'][*]"
-          ],
-          "task": [
-            "$..['links'][*]",
-            "$[0]['links'][*]"
-          ],
-          "task-associated-activity": [
-            "$[0]['links'][*]",
             "$..['links'][*]"
           ]
         }
@@ -17792,26 +17140,11 @@
           "$..['responsible-parties'][*]"
         ],
         "elements": {
-          "action": [
-            "$[0]['responsible-parties'][*]"
-          ],
-          "assessment-assets": [
-            "$..['responsible-parties'][*]"
-          ],
           "assessment-plan": [
             "$..['responsible-parties'][*]"
           ],
           "assessment-plan-document": [
             "$..['responsible-parties'][*]"
-          ],
-          "assessment-plan-local-definitions": [
-            "$..['responsible-parties'][*]"
-          ],
-          "assessment-platform": [
-            "$..['responsible-parties'][*]"
-          ],
-          "assessment-platform-uses-component": [
-            "$[0]['responsible-parties'][*]"
           ],
           "assessment-results": [
             "$..['responsible-parties'][*]"
@@ -17825,26 +17158,10 @@
           "catalog-document": [
             "$..['responsible-parties'][*]"
           ],
-          "characterization": [
-            "$..['responsible-parties'][*]"
-          ],
           "component-definition": [
             "$..['responsible-parties'][*]"
           ],
           "component-definition-document": [
-            "$..['responsible-parties'][*]"
-          ],
-          "finding": [
-            "$..['responsible-parties'][*]"
-          ],
-          "inventory-item": [
-            "$..['responsible-parties'][*]",
-            "$[0]['responsible-parties'][*]"
-          ],
-          "inventory-item-implemented-component": [
-            "$[0]['responsible-parties'][*]"
-          ],
-          "local-definitions": [
             "$..['responsible-parties'][*]"
           ],
           "mapping-collection": [
@@ -17853,17 +17170,8 @@
           "mapping-collection-document": [
             "$..['responsible-parties'][*]"
           ],
-          "mapping-provenance": [
-            "$[0]['responsible-parties'][*]"
-          ],
           "metadata": [
             "$[0]['responsible-parties'][*]",
-            "$..['responsible-parties'][*]"
-          ],
-          "observation": [
-            "$..['responsible-parties'][*]"
-          ],
-          "origin": [
             "$..['responsible-parties'][*]"
           ],
           "oscal-document": [
@@ -17879,48 +17187,6 @@
             "$..['responsible-parties'][*]"
           ],
           "profile-document": [
-            "$..['responsible-parties'][*]"
-          ],
-          "related-task": [
-            "$[0]['responsible-parties'][*]"
-          ],
-          "response": [
-            "$..['responsible-parties'][*]"
-          ],
-          "responsible-party": [
-            "$[0]"
-          ],
-          "result": [
-            "$..['responsible-parties'][*]"
-          ],
-          "result-assessment-log": [
-            "$..['responsible-parties'][*]"
-          ],
-          "result-assessment-log-entry": [
-            "$..['responsible-parties'][*]"
-          ],
-          "result-attestation": [
-            "$[0]['responsible-parties'][*]"
-          ],
-          "result-local-definitions": [
-            "$..['responsible-parties'][*]"
-          ],
-          "risk": [
-            "$..['responsible-parties'][*]"
-          ],
-          "risk-log": [
-            "$..['responsible-parties'][*]"
-          ],
-          "risk-log-entry": [
-            "$..['responsible-parties'][*]"
-          ],
-          "risk-log-entry-related-response": [
-            "$..['responsible-parties'][*]"
-          ],
-          "system-characteristics": [
-            "$[0]['responsible-parties'][*]"
-          ],
-          "system-implementation": [
             "$..['responsible-parties'][*]"
           ],
           "system-security-plan": [
@@ -17956,9 +17222,6 @@
           "$..['actions'][*]"
         ],
         "elements": {
-          "action": [
-            "$[0]"
-          ],
           "assessment-plan": [
             "$..['actions'][*]"
           ],
@@ -18040,9 +17303,6 @@
           "$..['actions'][*]"
         ],
         "elements": {
-          "action": [
-            "$[0]"
-          ],
           "assessment-plan": [
             "$..['actions'][*]"
           ],
@@ -19237,17 +18497,7 @@
         "document": [
           "$['system-security-plan']"
         ],
-        "elements": {
-          "oscal-document": [
-            "$[0]['system-security-plan']"
-          ],
-          "system-security-plan": [
-            "$[0]"
-          ],
-          "system-security-plan-document": [
-            "$[0]['system-security-plan']"
-          ]
-        }
+        "elements": {}
       },
       "definition": "assembly:system-security-plan",
       "id": "oscal-ssp-by-component-uuid-index",
@@ -19716,6 +18966,7 @@
         }
       },
       "definition": "assembly:system-information",
+      "departure": "D-008",
       "id": "oscal-system-information-pia-datatype-uri-reference",
       "kind": "matches",
       "level": "ERROR",
@@ -19734,12 +18985,6 @@
         "elements": {
           "oscal-document": [
             "$..['system-information']"
-          ],
-          "system-characteristics": [
-            "$[0]['system-information']"
-          ],
-          "system-information": [
-            "$[0]"
           ],
           "system-security-plan": [
             "$..['system-information']"
@@ -20007,6 +19252,7 @@
         }
       },
       "definition": "assembly:diagram",
+      "departure": "D-008",
       "id": "oscal-diagram-datatype-uri-reference",
       "kind": "matches",
       "level": "ERROR",
@@ -20023,22 +19269,7 @@
           "$..['diagrams'][*]"
         ],
         "elements": {
-          "authorization-boundary": [
-            "$[0]['diagrams'][*]"
-          ],
-          "data-flow": [
-            "$[0]['diagrams'][*]"
-          ],
-          "diagram": [
-            "$[0]"
-          ],
-          "network-architecture": [
-            "$[0]['diagrams'][*]"
-          ],
           "oscal-document": [
-            "$..['diagrams'][*]"
-          ],
-          "system-characteristics": [
             "$..['diagrams'][*]"
           ],
           "system-security-plan": [
@@ -20253,6 +19484,7 @@
         }
       },
       "definition": "assembly:leveraged-authorization",
+      "departure": "D-008",
       "id": "oscal-leveraged-authorization-link-rel-ssp-datatype-uri-reference",
       "kind": "matches",
       "level": "ERROR",
@@ -20271,12 +19503,6 @@
         "elements": {
           "oscal-document": [
             "$..['leveraged-authorizations'][*]"
-          ],
-          "system-implementation": [
-            "$[0]['leveraged-authorizations'][*]"
-          ],
-          "system-implementation-leveraged-authorization": [
-            "$[0]"
           ],
           "system-security-plan": [
             "$..['leveraged-authorizations'][*]"
@@ -20478,6 +19704,7 @@
         }
       },
       "definition": "assembly:system-implementation",
+      "departure": "D-007",
       "id": "oscal-system-implementation-component-depends-on-link-index",
       "index-name": "index-system-implementation-component-uuid",
       "key-fields": [
@@ -20557,6 +19784,7 @@
         }
       },
       "definition": "assembly:system-implementation",
+      "departure": "D-007",
       "id": "oscal-system-implementation-validation-index",
       "index-name": "index-system-implementation-component-uuid-validation",
       "key-fields": [
@@ -20636,6 +19864,7 @@
         }
       },
       "definition": "assembly:system-implementation",
+      "departure": "D-007",
       "id": "oscal-index-system-implementation-component-uuid-service",
       "index-name": "index-system-implementation-component-uuid-service",
       "key-fields": [
@@ -20938,12 +20167,6 @@
           "oscal-document": [
             "$[0]['system-security-plan']..['implemented-requirements'][*]"
           ],
-          "ssp-control-implementation": [
-            "$[0]['implemented-requirements'][*]"
-          ],
-          "ssp-implemented-requirement": [
-            "$[0]"
-          ],
           "system-security-plan": [
             "$..['implemented-requirements'][*]"
           ],
@@ -20981,12 +20204,6 @@
         "elements": {
           "oscal-document": [
             "$[0]['system-security-plan']..['implemented-requirements'][*]"
-          ],
-          "ssp-control-implementation": [
-            "$[0]['implemented-requirements'][*]"
-          ],
-          "ssp-implemented-requirement": [
-            "$[0]"
           ],
           "system-security-plan": [
             "$..['implemented-requirements'][*]"
@@ -21497,22 +20714,10 @@
           "$..['export']"
         ],
         "elements": {
-          "by-component": [
-            "$[0]['export']"
-          ],
-          "by-component-export": [
-            "$[0]"
-          ],
           "oscal-document": [
             "$..['export']"
           ],
           "ssp-control-implementation": [
-            "$..['export']"
-          ],
-          "ssp-implemented-requirement": [
-            "$..['export']"
-          ],
-          "ssp-statement": [
             "$..['export']"
           ],
           "system-security-plan": [
@@ -21789,30 +20994,7 @@
         "document": [
           "$..['by-components'][*]"
         ],
-        "elements": {
-          "by-component": [
-            "$[0]"
-          ],
-          "oscal-document": [
-            "$..['by-components'][*]"
-          ],
-          "ssp-control-implementation": [
-            "$..['by-components'][*]"
-          ],
-          "ssp-implemented-requirement": [
-            "$..['by-components'][*]",
-            "$[0]['by-components'][*]"
-          ],
-          "ssp-statement": [
-            "$[0]['by-components'][*]"
-          ],
-          "system-security-plan": [
-            "$..['by-components'][*]"
-          ],
-          "system-security-plan-document": [
-            "$..['by-components'][*]"
-          ]
-        }
+        "elements": {}
       },
       "definition": "assembly:by-component",
       "id": "oscal-by-component-uuid-index",
