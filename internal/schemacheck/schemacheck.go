@@ -178,7 +178,7 @@ func check(root jsontree.Value, index requirementIndex) error {
 		ck:        ck,
 		root:      root,
 		index:     index,
-		seenValue: map[string]bool{},
+		seenValue: map[string]int{},
 		seenName:  map[string]bool{},
 	}
 	b.walk(ve)
@@ -218,7 +218,7 @@ func (ck *checker) documentKeys(root jsontree.Value) []string {
 // entries builds the failure entries of a failed validation. The locations of the library are in the value that it
 // validated. The steps of prefix lead from root to that value.
 func (ck *checker) entries(root jsontree.Value, prefix []string, ve *jsonschema.ValidationError) []oscalerr.Failure {
-	b := &builder{ck: ck, root: root, prefix: prefix, seenValue: map[string]bool{}, seenName: map[string]bool{}}
+	b := &builder{ck: ck, root: root, prefix: prefix, seenValue: map[string]int{}, seenName: map[string]bool{}}
 	b.walk(ve)
 	return b.failures()
 }

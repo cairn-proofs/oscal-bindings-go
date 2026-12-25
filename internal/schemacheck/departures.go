@@ -225,8 +225,7 @@ func unionFirst(index requirementIndex, requirements []string) string {
 	if len(all) == 0 {
 		return ""
 	}
-	slices.Sort(all)
-	return all[0]
+	return slices.Min(all)
 }
 
 // withVersionDeparture sets the row and the departure of the fault of the major number rule. The walk path and the

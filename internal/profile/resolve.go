@@ -67,8 +67,7 @@ func Resolve(root jsontree.Value, baseURI, timestamp string, fetch reference.Fet
 	profileUUID, _ := body.str("uuid")
 	// The major number of the profile decides the error before the first import, so an import that fails to parse
 	// cannot hide the resolution error [PRR-041].
-	metadata, _ := body.object("metadata")
-	if metadata != nil {
+	if metadata, ok := body.object("metadata"); ok {
 		if version, ok := metadata.str("oscal-version"); ok {
 			if err := CheckMajor(version); err != nil {
 				return nil, err

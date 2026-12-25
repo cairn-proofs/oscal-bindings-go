@@ -59,7 +59,7 @@ type builder struct {
 	index     requirementIndex // nil when the result is not a parse error, so no fault gets a departure
 	prefix    []string         // the steps from root to the value that the library validated
 	faults    []fault
-	seenValue map[string]bool // the locations that already have a value fault
+	seenValue map[string]int  // the index in faults of the first value fault at each location
 	seenName  map[string]bool // the missing and unknown names that already have a fault
 }
 
@@ -68,8 +68,9 @@ type builder struct {
 func (b *builder) failures() []oscalerr.Failure {
 	if b.index != nil {
 		for i := range b.faults {
-			if b.faults[i].row != nil {
-				b.faults[i].departure = b.departureOf(b.faults[i].row, b.faults[i].value)
+			f := &b.faults[i]
+			if f.row != nil {
+				f.departure = b.departureOf(f.row, f.value)
 			}
 		}
 	}
@@ -159,23 +160,16 @@ func (b *builder) addFault(f fault, name string) {
 		}
 		b.seenName[key] = true
 	} else {
-		if b.seenValue[key] {
+		if i, seen := b.seenValue[key]; seen {
 			// The first value fault stays. The row of a dropped fault at the same location replaces an empty row
 			// of the kept fault, so a fault that names no requirement can still take the departure of one.
-			if f.rank == rankValue && f.row != nil {
-				for i := range b.faults {
-					if b.faults[i].rank == rankValue && b.faults[i].path.String() == key {
-						if b.faults[i].row == nil {
-							b.faults[i].row = f.row
-							b.faults[i].value = f.value
-						}
-						break
-					}
-				}
+			if f.row != nil && b.faults[i].row == nil {
+				b.faults[i].row = f.row
+				b.faults[i].value = f.value
 			}
 			return
 		}
-		b.seenValue[key] = true
+		b.seenValue[key] = len(b.faults)
 	}
 	b.faults = append(b.faults, f)
 }
