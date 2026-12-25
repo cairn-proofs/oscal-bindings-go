@@ -65,7 +65,7 @@ A document that `Serialize` cannot write SHALL give the error of `Serialize`.
 The `last-modified` of the result SHALL be `timestamp`, with no change. A `timestamp` that does not
 conform to the definition `DateTimeWithTimezoneDatatype` of the vendored schema gives a catalog
 that does not conform. After the checks of [PRR-001], the operation SHALL then report the
-resolution-error category of [ERR-016], as [PRR-002] states, and SHALL NOT call the resolver.
+resolution-error category of [ERR-009], as [PRR-002] states, and SHALL NOT call the resolver.
 
 #### Scenario: PRO-003.01 A timestamp with no timezone
 

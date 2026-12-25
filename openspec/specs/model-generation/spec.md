@@ -133,9 +133,12 @@ SHALL hold the text of the number. Thus each value that the schema accepts is in
 ### Requirement: MGN-007 The generator stops on an invalid naming manifest and writes nothing
 
 The generator SHALL check the naming manifest before it writes a file. It SHALL report all failures of a check
-together. It SHALL stop and write nothing when the manifest fails a check of [GEN-003] or [GEN-004]. It SHALL also stop
-when the manifest does not match the release of the consumer, as [GEN-001] states. The release
-of the consumer is the release of [PIN-001].
+together, and stop and write nothing when a check fails. The checks run in this order:
+
+1. The generator supports the `format` of `names.json`.
+2. `names.json` conforms to `manifest/names.schema.json`.
+3. The names are unique, each type reference names an entry, and `oscal-release` is the release of [PIN-001].
+4. The recorded sha256 is the hash of the complete schema.
 
 #### Scenario: MGN-007.01 Unsupported format version
 
@@ -173,10 +176,9 @@ of a check together. It SHALL stop and write nothing when one of these condition
 
 ### Requirement: MGN-008 A manifest string goes into the code only as a name or an escaped literal
 
-The generator SHALL write a string from the manifest or the schema into Go code in one of these two forms only
-([GEN-002]):
+The generator SHALL write a string from the manifest or the schema into Go code in one of these two forms only:
 
-1. An identifier that [GEN-004] accepts.
+1. An identifier that matches the pattern of `name` in `manifest/names.schema.json` of the pinned archive.
 2. A Go string literal that the generator escapes.
 
 #### Scenario: MGN-008.01 Enum value with a quote

@@ -43,7 +43,7 @@ functions SHALL give equal results.
 `ParseFile(path string) (OscalDocument, error)` SHALL read the file at `path` as bytes, and then run
 the parse path of [JCD-001] on them ([PRS-002]). A path that the platform reports as missing SHALL
 give an error of the category `ErrNotFound`. Each other read failure SHALL give an error of the
-category `ErrRead`. The message of each of these errors names the path ([ERR-006], [ERR-012]).
+category `ErrRead`. The message of each of these errors names the path ([PRS-002], [ERR-012]).
 
 #### Scenario: OPS-002.01 A file with characters outside ASCII
 
@@ -73,7 +73,7 @@ For each document type, the package SHALL export `Parse<T>(data []byte) (*<T>Doc
 `<T>` is the name of the wrapper type without `Document`, for example `ParseCatalog` ([PRS-003]).
 The parser SHALL run the parse path of [JCD-001]. For a valid document of another type, it SHALL
 give an error of the category `ErrDocumentTypeMismatch`, and its message SHALL name the root key of
-the expected type ([ERR-005]).
+the expected type ([PRS-003]).
 
 #### Scenario: OPS-003.01 A document of the expected type
 
@@ -124,7 +124,7 @@ report an error. A limit that applies to `Parse` applies to `Valid`.
 
 `Serialize(doc OscalDocument, opts ...SerializeOption) ([]byte, error)` SHALL write `doc` as OSCAL
 JSON with the encoder of [JCD-003]. The output SHALL have the pretty form of [JCD-004], and the
-compact form when `opts` holds the option that `Compact()` returns ([SER-003]). For a value that
+compact form when `opts` holds the option that `Compact()` returns. For a value that
 the encoder cannot write, it SHALL return the error of [JCD-005] and no output.
 
 #### Scenario: OPS-005.01 The default is the pretty form

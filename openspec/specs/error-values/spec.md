@@ -27,7 +27,7 @@ succeed. The error type SHALL give these values:
 
 1. The limit property of [ERR-010], as the name of the limit. The empty string is no limit.
 2. The structured entries of [PRS-006].
-3. Whether the list of entries is incomplete ([PRS-011], [PRS-012]).
+3. Whether the list of entries is incomplete ([PRS-012]).
 4. The version property of [PRS-027], as the declared version and the active release. No value
    is no version property.
 

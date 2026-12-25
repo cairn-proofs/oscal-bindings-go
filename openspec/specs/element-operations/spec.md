@@ -82,7 +82,7 @@ returns an error only as the requirements below state.
 `ValidateElement` SHALL return an error, and no result, in these two situations:
 
 1. The type is not in the list of [EOP-001]. The error has the category `ErrUnknownElementType`
-   ([ERR-008]). The function checks the type before it reads the bytes.
+   ([ELV-003]). The function checks the type before it reads the bytes.
 2. The bytes are not valid UTF-8, or they are not one valid JSON value. The error has the category
    `ErrParse` and carries no entry.
 

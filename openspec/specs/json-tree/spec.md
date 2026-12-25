@@ -184,7 +184,7 @@ values.
 The depth of an array or an object is 1 plus the number of arrays and objects that hold it. The
 reader SHALL reject an input that has an array or an object with a depth over 1000. It SHALL find
 that depth at the `[` or `{` that starts the array or object. The error SHALL be a parse error that
-carries the limit property ([PRS-010], [ERR-010], [ERR-004]).
+carries the limit property ([PRS-010], [ERR-010]).
 
 #### Scenario: JTR-009.01 Depth 1000
 

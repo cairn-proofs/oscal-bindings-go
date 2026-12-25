@@ -19,8 +19,8 @@ that fails:
 3. Check the tree against the constraint manifest ([CEV-005]).
 4. Decode the tree into a typed document. The decoder does this step.
 
-The error of a failed step SHALL be the parse error of [ERR-004]. Step 4 SHALL NOT fail for a tree
-that passed step 3.
+The error of a failed step SHALL be a parse error ([PRS-001], [PRS-004], [PRS-015]). Step 4 SHALL
+NOT fail for a tree that passed step 3.
 
 #### Scenario: JCD-001.01 Valid catalog
 
@@ -100,7 +100,7 @@ The encoder SHALL write a typed value as OSCAL JSON with these rules:
 
 1. Each property has its OSCAL key ([SER-001]).
 2. An optional field with no value is absent. An optional list with no item is absent. The encoder
-   writes no `null` ([SER-002]).
+   writes no `null` ([SER-001]).
 3. A single-or-many value has the form that its boolean records.
 4. A datetime and a number have their text, so the offset and each fraction digit stay ([SER-005]).
 
@@ -136,7 +136,7 @@ The encoder SHALL write a typed value as OSCAL JSON with these rules:
 
 ### Requirement: JCD-004 The encoder has a pretty form and a compact form
 
-The encoder SHALL have a pretty form and a compact form ([SER-003]). In the pretty form, each member
+The encoder SHALL have a pretty form and a compact form. In the pretty form, each member
 of an object and each item of an array is on its own line. Each level has two more spaces of indent,
 and a colon has one space after it. An empty object and an empty array have no line break. The
 compact form has no white space outside strings. Both forms hold the same document.
@@ -194,7 +194,7 @@ The error carries no category of the error model.
 
 The `UnmarshalJSON` method of each of the eight document wrapper types SHALL run the parse path
 ([JCD-001]) on its input and store the decoded document in the receiver. For a document of another
-type, it SHALL report the document-type mismatch error of [ERR-005]. The message names the expected
+type, it SHALL report the document-type mismatch error of [PRS-003]. The message names the expected
 document type.
 
 #### Scenario: JCD-006.01 Valid catalog

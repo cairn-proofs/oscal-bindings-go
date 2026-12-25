@@ -47,7 +47,7 @@ The pre-commit hook reads the pin from the traceability record ([SRF-015]). The 
 these conditions:
 
 1. The member `pin.sha256` is the `sha256` of [PIN-001].
-2. The member `pin.archive` is an `https://` URL ([SRF-021]).
+2. The member `pin.archive` is an `https://` URL ([SRF-015]).
 3. The member `pin.archive` is the download URL of the release archive that the Go source names.
 
 A test SHALL fail when one of these conditions is false.

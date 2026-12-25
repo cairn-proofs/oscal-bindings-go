@@ -175,7 +175,7 @@ limit.
 
 When the evaluator finds more than 1,000 failures, the parse error SHALL carry the first 1,000
 entries in the order of [CEV-004]. It SHALL name the limit `constraint-failures`, and it SHALL
-state that its list of entries is incomplete ([PRS-011]). The binding SHALL document the limit.
+state that its list of entries is incomplete ([PRS-012]). The binding SHALL document the limit.
 
 #### Scenario: CEV-008.01 More failures than the limit
 

@@ -30,7 +30,7 @@ The method `Wrapper() OscalDocument` of a facade SHALL return `doc`.
 
 The package SHALL export the sealed interface `DocumentBody`, which only the eight body types, such
 as `*Catalog`, implement. A facade that `NewFacade` returns SHALL have these methods, which read the
-wrapper at each call and never fail ([FAC-002]):
+wrapper at each call and never fail ([FAC-001]):
 
 1. `Body() DocumentBody`: a pointer to the body in the wrapper.
 2. `Metadata() *Metadata`: a pointer to the metadata of the body.
@@ -82,7 +82,7 @@ A `Facade` SHALL have `AssessmentPeriod() (start, end *string, err error)` for t
 [FAC-004], [FAC-005] and [FAC-006]. A bound is nil when it is empty. Each other bound is a new
 pointer to the datetime text of the document, with no change. For a wrapper that is not
 `*AssessmentPlanDocument` or `*AssessmentResultsDocument`, the method SHALL return nil bounds and an
-`*Error` in the category `ErrAccess` ([ERR-007]).
+`*Error` in the category `ErrAccess` ([FAC-004]).
 
 #### Scenario: FOP-004.01 A catalog
 
