@@ -1017,14 +1017,14 @@
     "SER-004": "implemented",
     "SER-005": "implemented",
     "SRF-001": "implemented",
-    "SRF-002": "not-implemented",
+    "SRF-002": "implemented",
     "SRF-003": "implemented",
-    "SRF-005": "not-implemented",
-    "SRF-010": "not-implemented",
+    "SRF-005": "implemented",
+    "SRF-010": "implemented",
     "SRF-015": "implemented",
     "SRF-016": "implemented",
-    "SRF-017": "not-implemented",
-    "SRF-018": "not-implemented",
+    "SRF-017": "implemented",
+    "SRF-018": "implemented",
     "SRF-019": "implemented",
     "SRF-020": "not-offered",
     "SRF-022": "implemented",
@@ -1052,5 +1052,5 @@
     "failed": [],
     "expected": []
   },
-  "badge": "0.14.0+oscal.1.2.3 | 96% implemented | 100% pass"
+  "badge": "0.14.0+oscal.1.2.3 | 99% implemented | 100% pass"
 }
