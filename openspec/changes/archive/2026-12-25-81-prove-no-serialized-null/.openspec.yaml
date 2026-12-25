@@ -1,0 +1,4 @@
+preset: cairn-spec-driven
+created: 2026-12-25
+x-github-issue: "cairn-proofs/oscal-bindings-go#81"
+skip_specs: true
