@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/schemacheck"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
@@ -188,21 +189,37 @@ func TestBuildEntriesPanics(t *testing.T) {
 }
 
 // TestElementEntries counts the entries of three types. The type hash has five entries, the type property has none, and
-// the type catalog has the 76 entries that name it, less the 20 of the kind index or index-has-key [CEV-010].
+// the type catalog has the 76 entries that name it, 20 of the kind index or index-has-key [CEV-010]. The 244 element
+// types hold 365 pairs of an entry of the kind index or index-has-key and a type.
 func TestElementEntries(t *testing.T) {
-	for typeName, want := range map[string]int{"hash": 5, "property": 0, "catalog": 56, "no-such-element": 0} {
+	for typeName, want := range map[string]int{"hash": 5, "property": 0, "catalog": 76, "no-such-element": 0} {
 		entries := ElementEntries(typeName)
 		if len(entries) != want {
 			t.Errorf("ElementEntries(%q) has %d entries, want %d", typeName, len(entries), want)
 		}
 		for _, e := range entries {
-			if e.Kind == Index || e.Kind == IndexHasKey {
-				t.Errorf("ElementEntries(%q) has the entry %q of the kind %s", typeName, e.ID, e.Kind)
-			}
 			if e.Context == nil || len(e.ContextTexts) == 0 || &e.ContextTexts[0] != &e.ElementTexts[typeName][0] {
 				t.Errorf("the entry %q has no element context queries of the type %q", e.ID, typeName)
 			}
 		}
+	}
+	catalogIndexes, allIndexes := 0, 0
+	for _, typeName := range schemacheck.ElementTypes() {
+		for _, e := range ElementEntries(typeName) {
+			if e.Kind != Index && e.Kind != IndexHasKey {
+				continue
+			}
+			allIndexes++
+			if typeName == "catalog" {
+				catalogIndexes++
+			}
+		}
+	}
+	if catalogIndexes != 20 {
+		t.Errorf("ElementEntries(%q) has %d entries of the kind index or index-has-key, want 20", "catalog", catalogIndexes)
+	}
+	if allIndexes != 365 {
+		t.Errorf("the element types have %d entries of the kind index or index-has-key, want 365", allIndexes)
 	}
 	a, b := ElementEntries("hash"), ElementEntries("hash")
 	if &a[0] != &b[0] {

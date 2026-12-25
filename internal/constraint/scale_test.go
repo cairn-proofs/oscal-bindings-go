@@ -246,6 +246,64 @@ func TestWorkLimitCatalog(t *testing.T) {
 	}
 }
 
+// TestWorkLimitCatalogElement tests [CEV-007.01] for an element: the NIST SP 800-53 rev5 catalog as a catalog element
+// is within the limit, and it meets the manifest.
+func TestWorkLimitCatalogElement(t *testing.T) {
+	data, err := nistcatalog.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := tree(t, string(data))
+	members, ok := root.(jsontree.Object)
+	if !ok || len(members) != 1 || members[0].Key != "catalog" {
+		t.Fatal("the catalog document does not hold one member catalog")
+	}
+	start := time.Now()
+	res, err := CheckElement(Default, "catalog", members[0].Value)
+	if elapsed := time.Since(start); elapsed > timeLimit {
+		t.Errorf("CheckElement took %v, want less than %v", elapsed, timeLimit)
+	}
+	if err != nil {
+		t.Fatalf("CheckElement gives the error %v, want none", err)
+	}
+	if len(res.Failures) != 0 {
+		t.Errorf("the catalog element gives %d failures, first %v, want none", len(res.Failures), res.Failures[0])
+	}
+}
+
+// TestWorkLimitCatalogElementOverTheLimit checks the work-limit error for a catalog element, whose index entries now
+// apply [CEV-007, CEV-012].
+func TestWorkLimitCatalogElementOverTheLimit(t *testing.T) {
+	indexEntries := 0
+	for _, e := range ElementEntries("catalog") {
+		if e.Kind == Index || e.Kind == IndexHasKey {
+			indexEntries++
+		}
+	}
+	if indexEntries == 0 {
+		t.Fatal("the catalog element has no index entry, so this test does not exercise the new path")
+	}
+	depth := deepestControls(t, nameAndProse(2000))
+	root := tree(t, nestedControlsDoc(depth, nameAndProse(2000)))
+	members, ok := root.(jsontree.Object)
+	if !ok || len(members) != 1 || members[0].Key != "catalog" {
+		t.Fatal("the catalog document does not hold one member catalog")
+	}
+	var res Result
+	var err error
+	start := time.Now()
+	peak := peakHeap(func() { res, err = CheckElement(Default, "catalog", members[0].Value) })
+	if elapsed := time.Since(start); elapsed > timeLimit {
+		t.Errorf("CheckElement took %v, want less than %v", elapsed, timeLimit)
+	}
+	if !errors.Is(err, ErrWorkLimit) || len(res.Failures) != 0 {
+		t.Errorf("CheckElement = %+v and %v, want ErrWorkLimit and no failure (depth %d)", res, err, depth)
+	}
+	if peak > heapLimit {
+		t.Errorf("the peak heap is %d MB, want less than 200 MB", peak>>20)
+	}
+}
+
 // TestWorkLimitNestedControls tests [CEV-007.02] at the level of Run: controls nested as deep as the reader accepts give
 // the work limit.
 func TestWorkLimitNestedControls(t *testing.T) {

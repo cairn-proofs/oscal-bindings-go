@@ -233,11 +233,11 @@ the tree for its own context.
 
 ### Requirement: CEV-010 The evaluator evaluates the element context queries of a type
 
-The evaluator SHALL give the failures of an element of a named type. For each entry, it SHALL run
-the element context queries of that type on the array that holds only the element ([CNS-007]), and
-it SHALL then follow the rules of [CEV-003] and [CEV-004]. An entry that has no element context
-query for the type, an `index` entry and an `index-has-key` entry SHALL give no failure for the
-element ([CNS-018]). The location of a failure is its Normalized Path in that array ([CNS-024]).
+The evaluator SHALL give the failures of an element of a named type. For each entry of each kind,
+it SHALL run the element context queries of that type on the array that holds only the element
+([CNS-007]), and then follow [CEV-003] and [CEV-004]. An entry with no element context query for
+the type SHALL give no failure ([CNS-018]). An index holds the keys of the target nodes in the
+element. The location of a failure is its Normalized Path in that array ([CNS-024]).
 
 #### Scenario: CEV-010.01 A hash with the wrong length
 
@@ -261,9 +261,18 @@ element ([CNS-018]). The location of a failure is its Normalized Path in that ar
 
 #### Scenario: CEV-010.04 An index entry
 
-- **WHEN** the evaluator checks a `catalog` element that holds a reference that no index entry
-  of the manifest resolves
-- **THEN** it gives no failure for an `index` entry or for an `index-has-key` entry
+- **WHEN** the evaluator checks a `catalog` element whose metadata holds a link with the `rel`
+  `reference` and the `href` `#missing`, and the element holds no back-matter resource
+- **THEN** it gives one failure with the `id`
+  `oscal-metadata-link-reference-index-back-matter-resource` and the location
+  `$[0]['metadata']['links'][0]`
+
+#### Scenario: CEV-010.05 Two components with one identifier
+
+- **WHEN** the evaluator checks a `system-implementation` element that holds two components with
+  the same `uuid`
+- **THEN** it gives one failure with the `id` `oscal-system-implementation-component-uuid-index`
+  and the location `$[0]['components'][1]`
 
 ### Requirement: CEV-011 An element of a single-or-many type is evaluated item by item
 

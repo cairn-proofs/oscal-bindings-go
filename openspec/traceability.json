@@ -1050,10 +1050,7 @@
   "corpus": {
     "cases": 632,
     "failed": [],
-    "expected": [
-      "element/system-implementation-duplicate-component-uuid",
-      "element/system-implementation-dangling-depends-on"
-    ]
+    "expected": []
   },
-  "badge": "0.14.0+oscal.1.2.3 | 96% implemented | 100% pass (2 expected failures)"
+  "badge": "0.14.0+oscal.1.2.3 | 96% implemented | 100% pass"
 }

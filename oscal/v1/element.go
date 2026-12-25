@@ -56,8 +56,10 @@ func ElementTypes() []string { return slices.Clone(schemacheck.ElementTypes()) }
 // the element is one item or a list of items.
 //
 // The element must conform to the schema of its type, with the rules that [Parse] applies to a document. If it does,
-// the element is checked against the constraints of the manifest that the element can decide [ELV-005]. A constraint that
-// needs a node outside the element, such as a reference to a party that the element does not hold, is not checked.
+// the element is checked against the constraints of the manifest that the element can decide [ELV-005]. An index holds
+// the keys of the nodes in the element, so a duplicate key or a reference to a key that the element does not hold fails
+// when the manifest gives that entry element context queries for the type. An entry with no element context queries for
+// the type, such as the reference of a responsible-party element to a party, is not checked.
 //
 // An element that is not valid is a result, not an error. The function returns an error in these cases:
 //

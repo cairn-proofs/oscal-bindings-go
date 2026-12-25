@@ -76,7 +76,8 @@ sequenceDiagram
 
 An element that is not valid is a result. The schema check runs first, and a result for an element that fails it lists no
 constraint failure. The constraint check runs the element context queries of the type on the array that holds only
-the element, and it leaves out `index` and `index-has-key` entries. For a single-or-many type, `ValidateElement` uses
+the element, of each kind. An index holds the keys of the nodes in the element, so an `index` or `index-has-key` entry
+fails on a duplicate key or a reference to a key that the element does not hold. For a single-or-many type, `ValidateElement` uses
 the item type, and a list goes to `CheckList`, which evaluates each item on its own array. The conformance adapter calls
 `ValidateElement` and `ElementTypes`.
 
