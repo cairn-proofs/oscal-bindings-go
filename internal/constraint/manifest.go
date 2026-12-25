@@ -268,9 +268,9 @@ func compile(i int, member string, texts []string) query.Query {
 var elementEntries sync.Map // maps an element-type name to its []Entry
 
 // ElementEntries returns the entries that apply to an element of the type typeName [CEV-010]. An entry of each kind
-// applies when it has element context queries for the type [CNS-018]. An index holds the keys of the target nodes in the
-// element, so an index entry and an index-has-key entry of the type apply as each other entry. In the result, the
-// context queries of an entry are those of the type. The entries are in the order of the manifest. The function builds
+// applies when it has element context queries for the type [CNS-018]. An index holds the keys of the target nodes in
+// the element, so an index entry and an index-has-key entry of the type apply as the other entries do. In the result,
+// the context queries of an entry are those of the type. The entries are in the order of the manifest. The function builds
 // the list of a type on its first use and keeps it, so the queries of a type that no caller uses never compile. The
 // caller must not change the entries. It panics when an element query does not compile.
 func ElementEntries(typeName string) []Entry {

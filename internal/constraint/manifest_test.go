@@ -203,25 +203,23 @@ func TestElementEntries(t *testing.T) {
 			}
 		}
 	}
-	indexes := 0
-	for _, e := range ElementEntries("catalog") {
-		if e.Kind == Index || e.Kind == IndexHasKey {
-			indexes++
-		}
-	}
-	if indexes != 20 {
-		t.Errorf("ElementEntries(%q) has %d entries of the kind index or index-has-key, want 20", "catalog", indexes)
-	}
-	all := 0
+	catalogIndexes, allIndexes := 0, 0
 	for _, typeName := range schemacheck.ElementTypes() {
 		for _, e := range ElementEntries(typeName) {
-			if e.Kind == Index || e.Kind == IndexHasKey {
-				all++
+			if e.Kind != Index && e.Kind != IndexHasKey {
+				continue
+			}
+			allIndexes++
+			if typeName == "catalog" {
+				catalogIndexes++
 			}
 		}
 	}
-	if all != 365 {
-		t.Errorf("the element types have %d entries of the kind index or index-has-key, want 365", all)
+	if catalogIndexes != 20 {
+		t.Errorf("ElementEntries(%q) has %d entries of the kind index or index-has-key, want 20", "catalog", catalogIndexes)
+	}
+	if allIndexes != 365 {
+		t.Errorf("the element types have %d entries of the kind index or index-has-key, want 365", allIndexes)
 	}
 	a, b := ElementEntries("hash"), ElementEntries("hash")
 	if &a[0] != &b[0] {
