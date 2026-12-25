@@ -54,7 +54,7 @@ doc := oscal.CatalogDocument{
 
 A Go name is the OSCAL property key in PascalCase, so `last-modified` is `LastModified`. A datetime is a `string`, and a number is a `json.Number`, so each value keeps its text.
 
-**Parse a document and write it again.** `Parse` reads bytes, `ParseString` reads text, and `ParseFile` reads a file. Each returns an `oscal.OscalDocument`. `ParseCatalog` and the seven other typed parsers return the wrapper of one document type. `Valid` returns a boolean and never reports an error. `Serialize` writes the pretty form, and `Serialize(doc, oscal.Compact())` writes the compact form.
+**Parse a document and write it again.** `Parse` reads bytes, `ParseString` reads text, and `ParseFile` reads a file. The report forms `ParseReport`, `ParseReportString`, `ParseReportFile`, and the typed report forms such as `ParseCatalogReport`, return the document and the constraint failures of a document that fails only the constraint manifest. Each returns an `oscal.OscalDocument`. `ParseCatalog` and the seven other typed parsers return the wrapper of one document type. `Valid` returns a boolean and never reports an error. `Serialize` writes the pretty form, and `Serialize(doc, oscal.Compact())` writes the compact form.
 
 ```go
 doc, err := oscal.ParseFile("catalog.json")
@@ -201,7 +201,7 @@ YAML is optional in the contract, and this module offers it in a separate packag
 import "github.com/cairn-proofs/oscal-bindings-go/oscal/v1/yaml"
 ```
 
-The package `yaml` has `Parse`, `ParseString`, `ParseFile`, the eight typed parsers such as `ParseCatalog`, and `Serialize`. Each returns the types and the errors of `oscal/v1`, with the same categories. The JSON text of a YAML input goes through the parse path of `oscal/v1`, so a YAML document and the JSON document with the same value give equal results. The schema decides the type of each scalar: the plain scalar `1.0` at a string location is the string `"1.0"`. `Serialize` writes block style with double-quoted strings, so the output reads back to an equal document.
+The package `yaml` has `Parse`, `ParseString`, `ParseFile`, `ParseReport`, `ParseReportString`, `ParseReportFile`, the eight typed parsers such as `ParseCatalog`, the eight typed report forms such as `ParseCatalogReport`, and `Serialize`. Each returns the types and the errors of `oscal/v1`, with the same categories. The JSON text of a YAML input goes through the parse path of `oscal/v1`, so a YAML document and the JSON document with the same value give equal results. The schema decides the type of each scalar: the plain scalar `1.0` at a string location is the string `"1.0"`. `Serialize` writes block style with double-quoted strings, so the output reads back to an equal document.
 
 ```go
 doc, err := yaml.ParseFile("catalog.yaml")

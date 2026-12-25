@@ -49,27 +49,31 @@
 //     document of one known type from bytes. Each returns the wrapper of its type. A valid document of another type
 //     gives an error in the category [ErrDocumentTypeMismatch]. The example of [ParseCatalog] stands for the eight
 //     functions, which have the same form.
-//  3. [Valid] reports whether bytes are a valid document. It returns a boolean and never reports an error.
-//  4. [Serialize] writes a document. The default output is the pretty form. The option [Compact] selects the compact
+//  3. [ParseReport] reads a document from bytes, [ParseReportString] reads it from text, and [ParseReportFile]
+//     reads it from a file path. The typed report forms, such as [ParseCatalogReport], do the same for one known type.
+//     Each returns the document and the constraint failures of a document that fails only the constraint manifest.
+//     Any other failure gives the error of the parse operation.
+//  4. [Valid] reports whether bytes are a valid document. It returns a boolean and never reports an error.
+//  5. [Serialize] writes a document. The default output is the pretty form. The option [Compact] selects the compact
 //     form.
-//  5. [ValidateElement] checks the JSON bytes of one element against an element type, and returns an [ElementResult].
+//  6. [ValidateElement] checks the JSON bytes of one element against an element type, and returns an [ElementResult].
 //     [ElementTypes] lists the 244 element-type names. A location in the result starts with $[0], because the
 //     element is the one item of an array.
-//  6. [Facade] gives one set of accessors over the eight document types. [NewFacade] wraps a document, and
+//  7. [Facade] gives one set of accessors over the eight document types. [NewFacade] wraps a document, and
 //     [ParseFacade], [ParseFacadeString] and [ParseFacadeFile] read a document and wrap it. A facade gives the wrapper,
 //     the [DocumentBody], the [Metadata], the OSCAL version and the uuid. Its method AssessmentPeriod gives the start
 //     and the end of the assessment period of an Assessment Plan or of Assessment Results, and a nil value for an
 //     empty bound.
-//  7. [NewHash], [NewRlink] and [NewResource] build and check a hash, an rlink and a resource. Each takes options,
+//  8. [NewHash], [NewRlink] and [NewResource] build and check a hash, an rlink and a resource. Each takes options,
 //     such as [WithAlgorithm], [WithMediaType], [WithHashes] and [WithKey]. Invalid input gives [ErrBuilder].
-//  8. [ResolveImport] resolves an import reference, [ResolveDocumentLink] resolves a document link, and [ResolveLink]
+//  9. [ResolveImport] resolves an import reference, [ResolveDocumentLink] resolves a document link, and [ResolveLink]
 //     returns a copy of the back-matter resource that a link names. The caller gives a [Resolver] for the targets. The
 //     package offers no resolver, so the caller decides which URI schemes to read. A location is an RFC 9535
 //     Normalized Path in the JSON that [Serialize] writes. The parse limits apply to each target.
-//  9. [ResolveProfile] resolves a profile and its imports to a catalog. The caller gives a [Resolver] for the targets
+//  10. [ResolveProfile] resolves a profile and its imports to a catalog. The caller gives a [Resolver] for the targets
 //     and the timestamp text for `last-modified`. The result has a schema check. A circular import or a resolved
 //     catalog that does not conform gives [ErrResolution].
-//  10. [CheckRemoteConstraints] checks the constraints that read another document [CNS-028]. It resolves the document
+//  11. [CheckRemoteConstraints] checks the constraints that read another document [CNS-028]. It resolves the document
 //     links that the manifest selects through the caller's [Resolver], adds the keys of the target nodes to the index,
 //     and returns the failures of the index-has-key entries. With strict false, an unresolved link leaves its index
 //     incomplete and gives no failure. With strict true, the first unresolved link gives its error. The operation

@@ -40,7 +40,7 @@ prefixes:
     next: 13
   OPS:
     capability: document-operations
-    next: 6
+    next: 8
   PIN:
     capability: spec-pin
     next: 4
@@ -64,7 +64,7 @@ prefixes:
     next: 10
   YOP:
     capability: yaml-operations
-    next: 9
+    next: 11
 
 # One entry for each retired identifier: id, reason and, for a relocation, replaced_by.
 retired:

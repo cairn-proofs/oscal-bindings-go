@@ -18,7 +18,8 @@ Public package. Spec: the store contract, plus `openspec/specs/error-values` and
    decodes the tree.
 6. `parse.go`: `Parse`, `ParseString`, `ParseFile` and `Valid` [OPS-001], [OPS-002], [OPS-004]. `typed.go`: the
    generic `parseTyped` and the eight typed parsers [OPS-003]. `serialize.go`: `Serialize`, `SerializeOption` and
-   `Compact` [OPS-005].
+   `Compact` [OPS-005]. `report.go`: `ParseReport`, `ParseReportString`, `ParseReportFile` and the eight typed report
+   forms [PRS-031].
 7. `element.go`: `ElementResult`, `ElementTypes` and `ValidateElement` [EOP-001] to [EOP-005]. The unexported
    `validateElement` checks the type, reads the bytes, runs `schemacheck.CheckElement`, and runs the constraint check
    of the element with `constraintEvaluator` of `codec.go`. `ValidateElement` calls it and drops the tree. The
@@ -67,11 +68,13 @@ Public package of the YAML operations. It imports `oscal/v1`, and `oscal/v1` nev
 1. `doc.go`: the package godoc, with the limits and the YAML 1.2 inputs that the library rejects (`docs/yaml.md`).
 2. `parse.go`: `Parse`, `ParseString`, `ParseFile` and the eight typed parsers. Each calls `yamljson.Convert`, and then
    the function of `oscal/v1` with the same name, so a YAML result is the JSON result of the converted text.
-3. `serialize.go`: `Serialize` writes the output of `oscal.Serialize(doc, oscal.Compact())` as a `Node` tree with
+3. `report.go`: `ParseReport`, `ParseReportString`, `ParseReportFile` and the eight typed report forms. Each converts
+   the YAML text, and then calls the report form of `oscal/v1` with the same name [YML-012].
+4. `serialize.go`: `Serialize` writes the output of `oscal.Serialize(doc, oscal.Compact())` as a `Node` tree with
    double-quoted strings and block style.
-4. `register.go`: the `init` function calls `reference.SetYAML(yamljson.Convert)`, so the resolve operations of
+5. `register.go`: the `init` function calls `reference.SetYAML(yamljson.Convert)`, so the resolve operations of
    `oscal/v1` read YAML targets in a program that imports this package.
-5. The tests cover the scenarios of `YOP-001` to `YOP-008` and `ROP-012`, and a test that `oscal/v1` links no YAML
+6. The tests cover the scenarios of `YOP-001` to `YOP-010` and `ROP-012`, and a test that `oscal/v1` links no YAML
    library (`go list -deps`).
 
 ## internal/yamljson

@@ -144,13 +144,15 @@ This section applies when this binding has `openspec/spec-ids.yaml`.
 The detailed knowledge base is `.agents/summary/index.md`. Read it before you look for code.
 
 1. `oscal/v1` (package `oscal`) is the public package of the JSON operations, and `oscal/v1/yaml` (package `yaml`) holds
-   the YAML operations: `Parse`, `ParseString`, `ParseFile`, the eight typed parsers and `Serialize`. The package
+   the YAML operations: `Parse`, `ParseString`, `ParseFile`, `ParseReport`, `ParseReportString`, `ParseReportFile`, the
+   eight typed parsers, the eight typed report forms and `Serialize`. The package
    `yaml` imports `oscal/v1`, and `oscal/v1` never imports it, so a program that imports only `oscal/v1` links no YAML
    library. The `init` function of `oscal/v1/yaml` calls `reference.SetYAML`, which makes the resolve operations read a
    YAML target. Today `oscal/v1` exports the generated model types,
    `OSCALRelease`, `SpecArtifactVersion`, the error model and the document operations. The document operations are `Parse`,
-   `ParseString`, `ParseFile`, the eight typed parsers such as `ParseCatalog`, `Valid`, `Serialize`,
-   `SerializeOption` and `Compact`. The element operations are `ElementTypes`, `ValidateElement` and
+   `ParseString`, `ParseFile`, `ParseReport`, `ParseReportString`, `ParseReportFile`, the eight typed parsers such as
+   `ParseCatalog`, the eight typed report forms such as `ParseCatalogReport` in `oscal/v1/report.go`, `Valid`,
+   `Serialize`, `SerializeOption` and `Compact`. The element operations are `ElementTypes`, `ValidateElement` and
    `ElementResult`, in `oscal/v1/element.go`. Each generated struct type has `MarshalJSON`. Each of the eight
    document wrappers has `UnmarshalJSON`. The file `oscal/v1/codec.go` holds the runtime of the JSON codec:
    the writer, the node readers and the parse path. The generated file holds the encoders and the decoders.
@@ -183,8 +185,8 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    adapter is in `oscal/v1/conformance_test.go`. The six YAML parse methods are `YAMLParse`, `YAMLParseFile`,
    `YAMLParseTyped`, `YAMLParseReport`, `YAMLParseReportFile` and `YAMLParseReportTyped`. `YAMLRoundTrip` runs the
    `yaml-round-trip` operation. The six report methods are `ParseReport`, `ParseReportFile`, `ParseReportTyped`,
-   `YAMLParseReport`, `YAMLParseReportFile` and `YAMLParseReportTyped`, and they return `ErrNotImplemented` until the
-   report forms have an implementation. The runner skips only a case with `"yaml": false`. `yaml.go` holds the
+   `YAMLParseReport`, `YAMLParseReportFile` and `YAMLParseReportTyped`, and they call the report forms of
+   `oscal/v1` and `oscal/v1/yaml`. The runner skips only a case with `"yaml": false`. `yaml.go` holds the
    `yaml-round-trip` step. The canonical JSON helper moved to `internal/canonical`.
 7. `internal/specartifact` and `internal/specpin` hold the pin and give hash-checked access to the archive.
 8. `internal/cmd/specfetch` fills the archive cache and prints its path. Use that path for the binding checker.

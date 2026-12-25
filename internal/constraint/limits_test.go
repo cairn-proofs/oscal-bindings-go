@@ -55,6 +55,8 @@ func TestLimitsDocument(t *testing.T) {
 		"A node that a query selects counts " + strconv.Itoa(selectionWeight) + " more.",
 		"A step that a comparison of two locations reads counts one.",
 		"Operations: `Parse`",
+		"`ParseReport`",
+		"the typed report forms",
 	} {
 		if !strings.Contains(work, want) {
 			t.Errorf("the entry %s does not state %q", WorkLimitName, want)
@@ -66,6 +68,8 @@ func TestLimitsDocument(t *testing.T) {
 		"Value: " + strconv.Itoa(FailureLimit) + ".",
 		"The number of entries of a parse error that name a constraint.",
 		"Operations: `Parse`",
+		"`ParseReport`",
+		"the typed report forms",
 	} {
 		if !strings.Contains(failures, want) {
 			t.Errorf("the entry %s does not state %q", FailureLimitName, want)

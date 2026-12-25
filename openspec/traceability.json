@@ -177,6 +177,31 @@
       ]
     },
     {
+      "name": "ParseReport",
+      "requirements": [
+        "PRS-031",
+        "PRS-001",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "ParseReportString",
+      "requirements": [
+        "PRS-031",
+        "PRS-001",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "ParseReportFile",
+      "requirements": [
+        "PRS-031",
+        "PRS-002",
+        "PRS-010",
+        "ERR-012"
+      ]
+    },
+    {
       "name": "Valid",
       "requirements": [
         "ERR-002"
@@ -276,6 +301,70 @@
         "PRS-030",
         "PRS-032",
         "PRS-033"
+      ]
+    },
+    {
+      "name": "ParseAssessmentPlanReport",
+      "requirements": [
+        "PRS-031",
+        "PRS-003",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "ParseAssessmentResultsReport",
+      "requirements": [
+        "PRS-031",
+        "PRS-003",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "ParseCatalogReport",
+      "requirements": [
+        "PRS-031",
+        "PRS-003",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "ParseComponentDefinitionReport",
+      "requirements": [
+        "PRS-031",
+        "PRS-003",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "ParseMappingCollectionReport",
+      "requirements": [
+        "PRS-031",
+        "PRS-003",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "ParsePlanOfActionAndMilestonesReport",
+      "requirements": [
+        "PRS-031",
+        "PRS-003",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "ParseProfileReport",
+      "requirements": [
+        "PRS-031",
+        "PRS-003",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "ParseSystemSecurityPlanReport",
+      "requirements": [
+        "PRS-031",
+        "PRS-003",
+        "PRS-010"
       ]
     },
     {
@@ -627,6 +716,30 @@
       ]
     },
     {
+      "name": "yaml.ParseReport",
+      "requirements": [
+        "YML-012",
+        "YML-005",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseReportString",
+      "requirements": [
+        "YML-012",
+        "YML-005",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseReportFile",
+      "requirements": [
+        "YML-012",
+        "YML-006",
+        "PRS-010"
+      ]
+    },
+    {
       "name": "yaml.ParseAssessmentPlan",
       "requirements": [
         "YML-007",
@@ -678,6 +791,70 @@
     {
       "name": "yaml.ParseSystemSecurityPlan",
       "requirements": [
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseAssessmentPlanReport",
+      "requirements": [
+        "YML-012",
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseAssessmentResultsReport",
+      "requirements": [
+        "YML-012",
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseCatalogReport",
+      "requirements": [
+        "YML-012",
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseComponentDefinitionReport",
+      "requirements": [
+        "YML-012",
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseMappingCollectionReport",
+      "requirements": [
+        "YML-012",
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParsePlanOfActionAndMilestonesReport",
+      "requirements": [
+        "YML-012",
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseProfileReport",
+      "requirements": [
+        "YML-012",
+        "YML-007",
+        "PRS-010"
+      ]
+    },
+    {
+      "name": "yaml.ParseSystemSecurityPlanReport",
+      "requirements": [
+        "YML-012",
         "YML-007",
         "PRS-010"
       ]
@@ -817,7 +994,7 @@
     "PRS-028": "implemented",
     "PRS-029": "implemented",
     "PRS-030": "implemented",
-    "PRS-031": "not-implemented",
+    "PRS-031": "implemented",
     "PRS-032": "implemented",
     "PRS-033": "implemented",
     "REF-001": "implemented",
@@ -868,32 +1045,15 @@
     "YML-008": "implemented",
     "YML-009": "implemented",
     "YML-010": "implemented",
-    "YML-012": "not-implemented"
+    "YML-012": "implemented"
   },
   "corpus": {
     "cases": 632,
     "failed": [],
     "expected": [
       "element/system-implementation-duplicate-component-uuid",
-      "element/system-implementation-dangling-depends-on",
-      "parse-report/constraint-failures",
-      "parse-report/constraint-failures-bytes",
-      "parse-report/conformant",
-      "parse-report/unknown-field-top",
-      "parse-report/not-json",
-      "parse-report/oscal-version-major-2",
-      "parse-report-file/constraint-failures",
-      "parse-report-file/missing-file",
-      "parse-report-typed/constraint-failures",
-      "parse-report-typed/wrong-document-type",
-      "yaml-parse-report/constraint-failures",
-      "yaml-parse-report/constraint-failures-bytes",
-      "yaml-parse-report/unknown-field",
-      "yaml-parse-report-file/constraint-failures",
-      "yaml-parse-report-file/missing-file",
-      "yaml-parse-report-typed/constraint-failures",
-      "yaml-parse-report-typed/wrong-document-type"
+      "element/system-implementation-dangling-depends-on"
     ]
   },
-  "badge": "0.14.0+oscal.1.2.3 | 95% implemented | 100% pass (19 expected failures)"
+  "badge": "0.14.0+oscal.1.2.3 | 96% implemented | 100% pass (2 expected failures)"
 }
