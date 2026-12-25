@@ -80,6 +80,10 @@ func TestCheckRemoteConstraints(t *testing.T) {
 		if failure.ConstraintID != "oscal-by-component-uuid-index" || failure.Location != location {
 			t.Errorf("failure = %+v, want the constraint at %s", failure, location)
 		}
+		// ROP-013.01: no failure of CheckRemoteConstraints carries a departure.
+		if failure.Departure != "" {
+			t.Errorf("the departure is %q, want the empty string", failure.Departure)
+		}
 		if !strings.Contains(failure.Message, failure.ConstraintID) {
 			t.Errorf("the message %q does not name %q", failure.Message, failure.ConstraintID)
 		}

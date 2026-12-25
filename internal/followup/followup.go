@@ -18,22 +18,4 @@ package followup
 
 // Documents maps the path of a corpus document, relative to the corpus directory of the pinned archive, to the issue
 // that makes the binding give the expected result. A document leaves the map when its issue merges.
-var Documents = map[string]int{
-	"documents/valid/leap-day-date.json":                     76,
-	"documents/valid/leap-day-date-1904.json":                76,
-	"documents/valid/leap-day-date-time.json":                76,
-	"documents/valid/leap-day-offset.json":                   76,
-	"documents/valid/offset-minus-0230.json":                 76,
-	"documents/valid/offset-minus-1400.json":                 76,
-	"documents/valid/offset-plus-1345-date.json":             76,
-	"documents/valid/xsd-white-space.json":                   76,
-	"documents/invalid/date-two-digit-year.json":             76,
-	"documents/invalid/party-without-uuid.json":              76,
-	"documents/invalid/party-without-type.json":              76,
-	"documents/invalid/parameter-without-id.json":            76,
-	"documents/invalid/import-without-href.json":             76,
-	"documents/invalid/set-parameter-without-param-id.json":  76,
-	"documents/invalid/assessment-subject-without-type.json": 76,
-	"documents/invalid/base64-without-padding.json":          76,
-	"documents/invalid/base64-pad-bits.json":                 76,
-}
+var Documents = map[string]int{}

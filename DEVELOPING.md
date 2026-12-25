@@ -55,10 +55,11 @@ To change the pin, do these steps in order:
    resolver of its own, no evaluator of the archive and no command-line validator. It offers YAML in the package
    `oscal/v1/yaml`, so no YAML requirement gets `not-offered`. The section "The requirement statuses" states when
    `go test ./...` accepts the status.
-7. Copy three files of the new archive into the binding without a change. Do not edit them.
+7. Copy four files of the new archive into the binding without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
    2. `manifest/<release>/names.json` to `internal/schemacheck/names.json`.
    3. `manifest/<release>/constraints.json` to `internal/constraint/constraints.json`.
+   4. `openspec/requirements.json` to `internal/schemacheck/requirements.json`.
 8. Run `go test ./internal/schemacheck ./internal/constraint`. The test `TestCopiesHaveTheBytesOfTheArchive` fails
    and names each copy that has other bytes than its file in the archive. The test
    `TestCopiesAreTheCheckedInputsOfTheGenerator` fails when the manifest does not pass the checks of

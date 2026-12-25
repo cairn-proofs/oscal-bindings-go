@@ -65,6 +65,15 @@ func Resolve(root jsontree.Value, baseURI, timestamp string, fetch reference.Fet
 		return nil, oscalerr.NewAccessError("the input is not a profile")
 	}
 	profileUUID, _ := body.str("uuid")
+	// The major number of the profile decides the error before the first import, so an import that fails to parse
+	// cannot hide the resolution error [PRR-041].
+	if metadata, ok := body.object("metadata"); ok {
+		if version, ok := metadata.str("oscal-version"); ok {
+			if err := CheckMajor(version); err != nil {
+				return nil, err
+			}
+		}
+	}
 	chain := []chainEntry{{uuid: profileUUID, uris: map[string]bool{}}}
 	if baseURI != "" {
 		chain[0].uris[baseURI] = true

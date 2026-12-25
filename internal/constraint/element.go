@@ -64,7 +64,7 @@ func CheckList(ev Evaluator, itemType string, items jsontree.Array) (Result, err
 			if len(f.Location) > 1 {
 				path = append(path, f.Location[1:]...)
 			}
-			out.Failures = append(out.Failures, Failure{ID: f.ID, Location: path})
+			out.Failures = append(out.Failures, Failure{ID: f.ID, Location: path, Departure: f.Departure})
 		}
 		if res.Incomplete {
 			out.Incomplete = true

@@ -34,6 +34,8 @@ import (
 //  3. Incomplete is true when a documented limit stopped the list.
 //  4. Limit is the name of that limit, or the empty string.
 //
+// No failure carries a departure: the Departure of each failure is the empty string [EOP-006].
+//
 // The Location of each failure is an RFC 9535 Normalized Path in the array that holds only the element, so it starts with
 // $[0] [ELV-006]. For the element type mapping-collection-mappings, the location of a failure in the item i of a list
 // starts with $[0][i].
@@ -113,7 +115,7 @@ func validateElement(elementType string, data []byte) (jsontree.Value, ElementRe
 	if err != nil {
 		return nil, ElementResult{}, err
 	}
-	out := ElementResult{Failures: entriesOf(res.Failures), Incomplete: res.Incomplete}
+	out := ElementResult{Failures: resultEntriesOf(res.Failures), Incomplete: res.Incomplete}
 	if res.Incomplete {
 		out.Limit = constraint.FailureLimitName
 	}

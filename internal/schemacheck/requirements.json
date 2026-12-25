@@ -1,0 +1,1017 @@
+{
+  "format": 1,
+  "requirements": [
+    {
+      "id": "BMB-001",
+      "capability": "backmatter-builders",
+      "title": "Build a back-matter hash value"
+    },
+    {
+      "id": "BMB-002",
+      "capability": "backmatter-builders",
+      "title": "Build a back-matter rlink value"
+    },
+    {
+      "id": "BMB-003",
+      "capability": "backmatter-builders",
+      "title": "Build a back-matter resource value"
+    },
+    {
+      "id": "BMB-004",
+      "capability": "backmatter-builders",
+      "title": "A key gives the resource identifier"
+    },
+    {
+      "id": "CLI-001",
+      "capability": "command-line-validator",
+      "title": "A command-line validator validates each file with a parse operation",
+      "conditional": true
+    },
+    {
+      "id": "CLI-002",
+      "capability": "command-line-validator",
+      "title": "The command-line validator is not a public operation",
+      "conditional": true
+    },
+    {
+      "id": "CLI-003",
+      "capability": "command-line-validator",
+      "title": "The exit status of the command-line validator",
+      "conditional": true
+    },
+    {
+      "id": "CLI-004",
+      "capability": "command-line-validator",
+      "title": "The option `--json` prints a report of the files that are not valid",
+      "conditional": true
+    },
+    {
+      "id": "CLI-005",
+      "capability": "command-line-validator",
+      "title": "Each failure of the report holds one structured entry",
+      "conditional": true
+    },
+    {
+      "id": "CLI-006",
+      "capability": "command-line-validator",
+      "title": "A binding can add options to the command-line validator",
+      "conditional": true
+    },
+    {
+      "id": "CLI-007",
+      "capability": "command-line-validator",
+      "title": "Each file object of the report states a limit and an incomplete list",
+      "conditional": true
+    },
+    {
+      "id": "CLI-008",
+      "capability": "command-line-validator",
+      "title": "Each failure object of the report holds the departure of its entry",
+      "conditional": true
+    },
+    {
+      "id": "CNS-006",
+      "capability": "constraint-validation",
+      "title": "A query of the manifest selects the nodes that RFC 9535 defines"
+    },
+    {
+      "id": "CNS-007",
+      "capability": "constraint-validation",
+      "title": "Each query of an entry selects nodes from its own input"
+    },
+    {
+      "id": "CNS-008",
+      "capability": "constraint-validation",
+      "title": "An allowed-values entry checks the value against its applicable set"
+    },
+    {
+      "id": "CNS-010",
+      "capability": "constraint-validation",
+      "title": "A matches entry checks the full value against its pattern",
+      "departures": [
+        "D-032"
+      ]
+    },
+    {
+      "id": "CNS-011",
+      "capability": "constraint-validation",
+      "title": "A has-cardinality entry counts the target nodes of each context node"
+    },
+    {
+      "id": "CNS-012",
+      "capability": "constraint-validation",
+      "title": "A key is the list of the values of the key fields"
+    },
+    {
+      "id": "CNS-013",
+      "capability": "constraint-validation",
+      "title": "An is-unique entry fails for target nodes with the same key"
+    },
+    {
+      "id": "CNS-014",
+      "capability": "constraint-validation",
+      "title": "An index holds the keys of each index entry with the same name"
+    },
+    {
+      "id": "CNS-015",
+      "capability": "constraint-validation",
+      "title": "An index-has-key entry fails for a key that is not in the index",
+      "departures": [
+        "D-033"
+      ]
+    },
+    {
+      "id": "CNS-016",
+      "capability": "constraint-validation",
+      "title": "An expect entry fails for a target node that its test does not select"
+    },
+    {
+      "id": "CNS-017",
+      "capability": "constraint-validation",
+      "title": "A document meets the manifest when no entry fails for it",
+      "departures": [
+        "D-001",
+        "D-002",
+        "D-003",
+        "D-004",
+        "D-005",
+        "D-006",
+        "D-007",
+        "D-028"
+      ]
+    },
+    {
+      "id": "CNS-018",
+      "capability": "constraint-validation",
+      "title": "An element meets the manifest when no entry that it can decide fails",
+      "departures": [
+        "D-001",
+        "D-002",
+        "D-003",
+        "D-004",
+        "D-005",
+        "D-006",
+        "D-007",
+        "D-028"
+      ]
+    },
+    {
+      "id": "CNS-023",
+      "capability": "constraint-validation",
+      "title": "The context nodes of a list of items are those of each item"
+    },
+    {
+      "id": "CNS-024",
+      "capability": "constraint-validation",
+      "title": "The location of a node says when two selections are the same node"
+    },
+    {
+      "id": "CNS-025",
+      "capability": "constraint-validation",
+      "title": "An allowed-values entry compares values character for character"
+    },
+    {
+      "id": "CNS-026",
+      "capability": "constraint-validation",
+      "title": "Locations are in a fixed order"
+    },
+    {
+      "id": "CNS-027",
+      "capability": "constraint-validation",
+      "title": "The remote queries of a partial index select its document links and remote nodes"
+    },
+    {
+      "id": "CNS-028",
+      "capability": "constraint-validation",
+      "title": "Check the entries that read another document"
+    },
+    {
+      "id": "CNS-029",
+      "capability": "constraint-validation",
+      "title": "A remote node adds a key and gives no other result"
+    },
+    {
+      "id": "CNS-030",
+      "capability": "constraint-validation",
+      "title": "An unresolved document link gives no failure, or an error in strict mode"
+    },
+    {
+      "id": "ELV-001",
+      "capability": "element-validation",
+      "title": "Validate a standalone element against a named type"
+    },
+    {
+      "id": "ELV-002",
+      "capability": "element-validation",
+      "title": "Element-type names are kebab-case and derived from the type names"
+    },
+    {
+      "id": "ELV-003",
+      "capability": "element-validation",
+      "title": "An unknown element type is reported, not silently accepted"
+    },
+    {
+      "id": "ELV-004",
+      "capability": "element-validation",
+      "title": "A binding can limit the resources that element validation uses"
+    },
+    {
+      "id": "ELV-005",
+      "capability": "element-validation",
+      "title": "Element validation applies the constraints that the element can decide"
+    },
+    {
+      "id": "ELV-006",
+      "capability": "element-validation",
+      "title": "The location of a schema failure of an element is the location of the failing node"
+    },
+    {
+      "id": "ERR-001",
+      "capability": "error-model",
+      "title": "Error situations map to a fixed taxonomy"
+    },
+    {
+      "id": "ERR-002",
+      "capability": "error-model",
+      "title": "A non-raising validity check is available"
+    },
+    {
+      "id": "ERR-009",
+      "capability": "error-model",
+      "title": "Error categories form a tree"
+    },
+    {
+      "id": "ERR-010",
+      "capability": "error-model",
+      "title": "An error can carry portable properties"
+    },
+    {
+      "id": "ERR-011",
+      "capability": "error-model",
+      "title": "An element over a documented limit is a limit-exceeded error"
+    },
+    {
+      "id": "ERR-012",
+      "capability": "error-model",
+      "title": "A path that cannot be read is a read error"
+    },
+    {
+      "id": "ERR-013",
+      "capability": "error-model",
+      "title": "Invalid input to a back-matter builder is a builder error"
+    },
+    {
+      "id": "ERR-017",
+      "capability": "error-model",
+      "title": "A structured entry of a parse error can carry a departure"
+    },
+    {
+      "id": "FAC-001",
+      "capability": "document-facade",
+      "title": "A uniform facade wraps any document type"
+    },
+    {
+      "id": "FAC-003",
+      "capability": "document-facade",
+      "title": "The facade can be built from text, bytes, or a file"
+    },
+    {
+      "id": "FAC-004",
+      "capability": "document-facade",
+      "title": "The assessment-period accessor is restricted to Assessment Plan and Assessment Results"
+    },
+    {
+      "id": "FAC-005",
+      "capability": "document-facade",
+      "title": "The assessment period of an Assessment Plan aggregates task timing"
+    },
+    {
+      "id": "FAC-006",
+      "capability": "document-facade",
+      "title": "The assessment period of Assessment Results aggregates result dates",
+      "departures": [
+        "D-016"
+      ]
+    },
+    {
+      "id": "FAC-007",
+      "capability": "document-facade",
+      "title": "The bounds of the assessment period are datetime values ordered by instant"
+    },
+    {
+      "id": "GEN-005",
+      "capability": "generated-models",
+      "title": "A binding gives each type the canonical name that the manifest records"
+    },
+    {
+      "id": "GEN-006",
+      "capability": "generated-models",
+      "title": "Scalar root wrappers collapse to plain aliased types"
+    },
+    {
+      "id": "PRR-001",
+      "capability": "profile-resolution",
+      "title": "Resolve a profile to a catalog"
+    },
+    {
+      "id": "PRR-002",
+      "capability": "profile-resolution",
+      "title": "The resolved catalog is schema-valid"
+    },
+    {
+      "id": "PRR-003",
+      "capability": "profile-resolution",
+      "title": "Each import resolves as REF-010 states"
+    },
+    {
+      "id": "PRR-005",
+      "capability": "profile-resolution",
+      "title": "include-all includes each control and group",
+      "departures": [
+        "D-021"
+      ]
+    },
+    {
+      "id": "PRR-006",
+      "capability": "profile-resolution",
+      "title": "with-ids includes the named controls"
+    },
+    {
+      "id": "PRR-007",
+      "capability": "profile-resolution",
+      "title": "matching selects controls by glob"
+    },
+    {
+      "id": "PRR-008",
+      "capability": "profile-resolution",
+      "title": "with-child-controls"
+    },
+    {
+      "id": "PRR-009",
+      "capability": "profile-resolution",
+      "title": "exclude-controls"
+    },
+    {
+      "id": "PRR-010",
+      "capability": "profile-resolution",
+      "title": "The selections of one import are cumulative"
+    },
+    {
+      "id": "PRR-011",
+      "capability": "profile-resolution",
+      "title": "A loose param"
+    },
+    {
+      "id": "PRR-012",
+      "capability": "profile-resolution",
+      "title": "keep is the combination rule",
+      "departures": [
+        "D-009"
+      ]
+    },
+    {
+      "id": "PRR-013",
+      "capability": "profile-resolution",
+      "title": "flat structuring",
+      "departures": [
+        "D-010"
+      ]
+    },
+    {
+      "id": "PRR-014",
+      "capability": "profile-resolution",
+      "title": "as-is structuring"
+    },
+    {
+      "id": "PRR-015",
+      "capability": "profile-resolution",
+      "title": "custom groups"
+    },
+    {
+      "id": "PRR-016",
+      "capability": "profile-resolution",
+      "title": "insert-controls"
+    },
+    {
+      "id": "PRR-017",
+      "capability": "profile-resolution",
+      "title": "No merge directive gives keep and flat"
+    },
+    {
+      "id": "PRR-018",
+      "capability": "profile-resolution",
+      "title": "set-parameter finds its target"
+    },
+    {
+      "id": "PRR-019",
+      "capability": "profile-resolution",
+      "title": "set-parameter changes the target"
+    },
+    {
+      "id": "PRR-020",
+      "capability": "profile-resolution",
+      "title": "An alter targets an included control"
+    },
+    {
+      "id": "PRR-021",
+      "capability": "profile-resolution",
+      "title": "An add without by-id applies to the control",
+      "departures": [
+        "D-022",
+        "D-023"
+      ]
+    },
+    {
+      "id": "PRR-023",
+      "capability": "profile-resolution",
+      "title": "An add with by-id applies to one object"
+    },
+    {
+      "id": "PRR-025",
+      "capability": "profile-resolution",
+      "title": "remove"
+    },
+    {
+      "id": "PRR-026",
+      "capability": "profile-resolution",
+      "title": "The uuid of the result"
+    },
+    {
+      "id": "PRR-027",
+      "capability": "profile-resolution",
+      "title": "The oscal-version of the result"
+    },
+    {
+      "id": "PRR-028",
+      "capability": "profile-resolution",
+      "title": "The metadata of the result",
+      "departures": [
+        "D-024"
+      ]
+    },
+    {
+      "id": "PRR-029",
+      "capability": "profile-resolution",
+      "title": "Back-matter"
+    },
+    {
+      "id": "PRR-030",
+      "capability": "profile-resolution",
+      "title": "Pruning"
+    },
+    {
+      "id": "PRR-032",
+      "capability": "profile-resolution",
+      "title": "A custom group with an included group"
+    },
+    {
+      "id": "PRR-033",
+      "capability": "profile-resolution",
+      "title": "The order of insert-controls",
+      "departures": [
+        "D-025"
+      ]
+    },
+    {
+      "id": "PRR-034",
+      "capability": "profile-resolution",
+      "title": "The arrays of an explicit add"
+    },
+    {
+      "id": "PRR-035",
+      "capability": "profile-resolution",
+      "title": "The source-profile link and prop",
+      "departures": [
+        "D-027"
+      ]
+    },
+    {
+      "id": "PRR-036",
+      "capability": "profile-resolution",
+      "title": "Roles and parties with keep always"
+    },
+    {
+      "id": "PRR-037",
+      "capability": "profile-resolution",
+      "title": "An emptied array"
+    },
+    {
+      "id": "PRR-038",
+      "capability": "profile-resolution",
+      "title": "A reference"
+    },
+    {
+      "id": "PRR-039",
+      "capability": "profile-resolution",
+      "title": "The order of alters"
+    },
+    {
+      "id": "PRR-040",
+      "capability": "profile-resolution",
+      "title": "A profile that the chain already holds"
+    },
+    {
+      "id": "PRR-041",
+      "capability": "profile-resolution",
+      "title": "A major version that differs",
+      "departures": [
+        "D-011"
+      ]
+    },
+    {
+      "id": "PRR-042",
+      "capability": "profile-resolution",
+      "title": "A tracked URI of the chain"
+    },
+    {
+      "id": "PRR-044",
+      "capability": "profile-resolution",
+      "title": "Two groups with one id"
+    },
+    {
+      "id": "PRR-045",
+      "capability": "profile-resolution",
+      "title": "Document order"
+    },
+    {
+      "id": "PRR-046",
+      "capability": "profile-resolution",
+      "title": "A reference that counts"
+    },
+    {
+      "id": "PRR-047",
+      "capability": "profile-resolution",
+      "title": "A selected control in custom"
+    },
+    {
+      "id": "PRR-048",
+      "capability": "profile-resolution",
+      "title": "An explicit add before or after the target"
+    },
+    {
+      "id": "PRR-049",
+      "capability": "profile-resolution",
+      "title": "The criteria of a remove",
+      "departures": [
+        "D-026"
+      ]
+    },
+    {
+      "id": "PRR-051",
+      "capability": "profile-resolution",
+      "title": "set-parameters apply before alters"
+    },
+    {
+      "id": "PRR-052",
+      "capability": "profile-resolution",
+      "title": "The title of an explicit add"
+    },
+    {
+      "id": "PRS-001",
+      "capability": "document-parsing",
+      "title": "Parse an OSCAL document from text or bytes"
+    },
+    {
+      "id": "PRS-002",
+      "capability": "document-parsing",
+      "title": "Parse an OSCAL document from a file path"
+    },
+    {
+      "id": "PRS-003",
+      "capability": "document-parsing",
+      "title": "Typed parsers return the matching document type or report a type mismatch"
+    },
+    {
+      "id": "PRS-004",
+      "capability": "document-parsing",
+      "title": "Input that does not conform to the schema is a parse error"
+    },
+    {
+      "id": "PRS-006",
+      "capability": "document-parsing",
+      "title": "Schema validation failures carry structured error detail"
+    },
+    {
+      "id": "PRS-007",
+      "capability": "document-parsing",
+      "title": "A pattern gives the same result in each regex engine",
+      "departures": [
+        "D-020"
+      ]
+    },
+    {
+      "id": "PRS-008",
+      "capability": "document-parsing",
+      "title": "Parsing keeps the instant, the offset and the fraction digits of a datetime"
+    },
+    {
+      "id": "PRS-009",
+      "capability": "document-parsing",
+      "title": "Parsing keeps a value of an open enum that is not in the enum"
+    },
+    {
+      "id": "PRS-010",
+      "capability": "document-parsing",
+      "title": "A binding can limit the resources that a parse uses"
+    },
+    {
+      "id": "PRS-012",
+      "capability": "document-parsing",
+      "title": "A parse error carries each entry or 100 entries or more"
+    },
+    {
+      "id": "PRS-013",
+      "capability": "document-parsing",
+      "title": "The root key selects the document type of the parse failures"
+    },
+    {
+      "id": "PRS-014",
+      "capability": "document-parsing",
+      "title": "A distinguishing property selects the nested-union branch of parse failures"
+    },
+    {
+      "id": "PRS-015",
+      "capability": "document-parsing",
+      "title": "A constraint failure is a parse failure that names its constraint"
+    },
+    {
+      "id": "PRS-016",
+      "capability": "document-parsing",
+      "title": "The patterns of the schema decide a value, not its format keyword",
+      "departures": [
+        "D-017"
+      ]
+    },
+    {
+      "id": "PRS-017",
+      "capability": "document-parsing",
+      "title": "A URI value matches the grammar of RFC 3986",
+      "departures": [
+        "D-008"
+      ]
+    },
+    {
+      "id": "PRS-018",
+      "capability": "document-parsing",
+      "title": "An email address holds no control character",
+      "departures": [
+        "D-013",
+        "D-017"
+      ]
+    },
+    {
+      "id": "PRS-019",
+      "capability": "document-parsing",
+      "title": "A date-time value matches the grammar of RFC 3339",
+      "departures": [
+        "D-012"
+      ]
+    },
+    {
+      "id": "PRS-020",
+      "capability": "document-parsing",
+      "title": "A JSON object has no two members with the same key",
+      "departures": [
+        "D-018"
+      ]
+    },
+    {
+      "id": "PRS-021",
+      "capability": "document-parsing",
+      "title": "A fault of the schema has the location of its failing node"
+    },
+    {
+      "id": "PRS-022",
+      "capability": "document-parsing",
+      "title": "Each fault of the selected failures gives one structured entry"
+    },
+    {
+      "id": "PRS-023",
+      "capability": "document-parsing",
+      "title": "A JSON string has no lone surrogate escape",
+      "departures": [
+        "D-019"
+      ]
+    },
+    {
+      "id": "PRS-025",
+      "capability": "document-parsing",
+      "title": "The declared version and its major number"
+    },
+    {
+      "id": "PRS-026",
+      "capability": "document-parsing",
+      "title": "A document of another OSCAL major version is a parse error",
+      "departures": [
+        "D-014"
+      ]
+    },
+    {
+      "id": "PRS-027",
+      "capability": "document-parsing",
+      "title": "A parse error carries the version property of another release"
+    },
+    {
+      "id": "PRS-028",
+      "capability": "document-parsing",
+      "title": "A date pattern accepts a leap day from 1904 to 1996 and each offset up to 14 hours",
+      "departures": [
+        "D-012",
+        "D-029"
+      ]
+    },
+    {
+      "id": "PRS-029",
+      "capability": "document-parsing",
+      "title": "A constraint failure carries the departure of its manifest entry"
+    },
+    {
+      "id": "PRS-030",
+      "capability": "document-parsing",
+      "title": "A schema fault of a rule that departs from OSCAL carries its departure"
+    },
+    {
+      "id": "PRS-031",
+      "capability": "document-parsing",
+      "title": "A report form of a parse operation returns the document and its constraint failures"
+    },
+    {
+      "id": "PRS-032",
+      "capability": "document-parsing",
+      "title": "An object holds each flag that the metaschema requires",
+      "departures": [
+        "D-030"
+      ]
+    },
+    {
+      "id": "PRS-033",
+      "capability": "document-parsing",
+      "title": "A base64 value is a valid encoding of RFC 4648",
+      "departures": [
+        "D-031"
+      ]
+    },
+    {
+      "id": "REF-001",
+      "capability": "reference-resolution",
+      "title": "A resolver from the caller reads each target"
+    },
+    {
+      "id": "REF-002",
+      "capability": "reference-resolution",
+      "title": "The caller gives the base URI of a document"
+    },
+    {
+      "id": "REF-003",
+      "capability": "reference-resolution",
+      "title": "An href resolves against the base URI"
+    },
+    {
+      "id": "REF-004",
+      "capability": "reference-resolution",
+      "title": "Each import reference allows document types"
+    },
+    {
+      "id": "REF-005",
+      "capability": "reference-resolution",
+      "title": "A fragment reference names a back-matter resource"
+    },
+    {
+      "id": "REF-006",
+      "capability": "reference-resolution",
+      "title": "The binding reads the first candidate of a resource"
+    },
+    {
+      "id": "REF-007",
+      "capability": "reference-resolution",
+      "title": "The bytes of a candidate are its content"
+    },
+    {
+      "id": "REF-008",
+      "capability": "reference-resolution",
+      "title": "The binding checks each hash of an rlink",
+      "departures": [
+        "D-015"
+      ]
+    },
+    {
+      "id": "REF-009",
+      "capability": "reference-resolution",
+      "title": "The first byte selects JSON or YAML"
+    },
+    {
+      "id": "REF-010",
+      "capability": "reference-resolution",
+      "title": "Resolve an import reference"
+    },
+    {
+      "id": "REF-011",
+      "capability": "reference-resolution",
+      "title": "Resolve a link to a back-matter resource"
+    },
+    {
+      "id": "REF-012",
+      "capability": "reference-resolution",
+      "title": "A resolver that a binding offers reports a refused URI as a read error",
+      "conditional": true
+    },
+    {
+      "id": "REF-013",
+      "capability": "reference-resolution",
+      "title": "An earlier component definition import resolves when the search reaches it"
+    },
+    {
+      "id": "REF-014",
+      "capability": "reference-resolution",
+      "title": "A media type names JSON or YAML"
+    },
+    {
+      "id": "REF-015",
+      "capability": "reference-resolution",
+      "title": "A document link allows the document type that its doc() call names"
+    },
+    {
+      "id": "REF-016",
+      "capability": "reference-resolution",
+      "title": "Resolve a document link"
+    },
+    {
+      "id": "SER-001",
+      "capability": "serialization",
+      "title": "Serialization output conforms to the schema"
+    },
+    {
+      "id": "SER-004",
+      "capability": "serialization",
+      "title": "Round-trip equivalence uses the shared canonical form"
+    },
+    {
+      "id": "SER-005",
+      "capability": "serialization",
+      "title": "A datetime keeps its instant and offset"
+    },
+    {
+      "id": "SRF-001",
+      "capability": "binding-surface",
+      "title": "A binding exposes only operations that a requirement defines"
+    },
+    {
+      "id": "SRF-002",
+      "capability": "binding-surface",
+      "title": "A binding-local operation adds no contract behavior"
+    },
+    {
+      "id": "SRF-003",
+      "capability": "binding-surface",
+      "title": "A binding records the requirement that covers each public operation"
+    },
+    {
+      "id": "SRF-005",
+      "capability": "binding-surface",
+      "title": "A binding-local operation that the contract defines conforms or is deprecated"
+    },
+    {
+      "id": "SRF-010",
+      "capability": "binding-surface",
+      "title": "A binding-local requirement does not use a contract store prefix"
+    },
+    {
+      "id": "SRF-015",
+      "capability": "binding-surface",
+      "title": "The traceability record conforms to the traceability schema"
+    },
+    {
+      "id": "SRF-016",
+      "capability": "binding-surface",
+      "title": "Each requirement that a binding implements has a status in the record"
+    },
+    {
+      "id": "SRF-017",
+      "capability": "binding-surface",
+      "title": "The badge text states the version, the implemented share and the pass share"
+    },
+    {
+      "id": "SRF-018",
+      "capability": "binding-surface",
+      "title": "A binding shows the sticker only when it meets the sticker conditions"
+    },
+    {
+      "id": "SRF-019",
+      "capability": "binding-surface",
+      "title": "The corpus result names only cases of the pinned corpus"
+    },
+    {
+      "id": "SRF-020",
+      "capability": "binding-surface",
+      "title": "A binding that runs the shipped evaluator keeps its files unchanged and records them",
+      "conditional": true
+    },
+    {
+      "id": "SRF-022",
+      "capability": "binding-surface",
+      "title": "A binding publishes only artifacts that its own release pipeline built and checked"
+    },
+    {
+      "id": "SRF-023",
+      "capability": "binding-surface",
+      "title": "A Go binding requires the evaluator module at the pinned version",
+      "conditional": true
+    },
+    {
+      "id": "SRF-024",
+      "capability": "binding-surface",
+      "title": "A Go binding keeps no other source of the evaluator module",
+      "conditional": true
+    },
+    {
+      "id": "VER-001",
+      "capability": "schema-versioning",
+      "title": "Bindings are namespaced by OSCAL major version"
+    },
+    {
+      "id": "VER-002",
+      "capability": "schema-versioning",
+      "title": "A binding has exactly one active OSCAL release"
+    },
+    {
+      "id": "VER-005",
+      "capability": "schema-versioning",
+      "title": "A binding pins the spec artifact by its content hash"
+    },
+    {
+      "id": "VER-007",
+      "capability": "schema-versioning",
+      "title": "Each binding keeps its own expected conformance failures"
+    },
+    {
+      "id": "VER-009",
+      "capability": "schema-versioning",
+      "title": "A binding exposes the spec artifact version that it pins"
+    },
+    {
+      "id": "YML-001",
+      "capability": "yaml-documents",
+      "title": "YAML support is optional, and a binding that offers it conforms in full"
+    },
+    {
+      "id": "YML-002",
+      "capability": "yaml-documents",
+      "title": "A YAML input is one YAML 1.2 document in UTF-8",
+      "conditional": true
+    },
+    {
+      "id": "YML-003",
+      "capability": "yaml-documents",
+      "title": "A YAML document reads as a JSON value",
+      "conditional": true
+    },
+    {
+      "id": "YML-004",
+      "capability": "yaml-documents",
+      "title": "The schema decides the type of each scalar",
+      "conditional": true
+    },
+    {
+      "id": "YML-005",
+      "capability": "yaml-documents",
+      "title": "Parse an OSCAL document from YAML text or bytes",
+      "conditional": true
+    },
+    {
+      "id": "YML-006",
+      "capability": "yaml-documents",
+      "title": "Parse an OSCAL document from a YAML file path",
+      "conditional": true
+    },
+    {
+      "id": "YML-007",
+      "capability": "yaml-documents",
+      "title": "A typed YAML parser behaves as a typed JSON parser",
+      "conditional": true
+    },
+    {
+      "id": "YML-008",
+      "capability": "yaml-documents",
+      "title": "Serialize an OSCAL document to YAML",
+      "conditional": true
+    },
+    {
+      "id": "YML-009",
+      "capability": "yaml-documents",
+      "title": "Aliases, tags, and merge keys add no meaning",
+      "conditional": true
+    },
+    {
+      "id": "YML-010",
+      "capability": "yaml-documents",
+      "title": "A grammar error of a scalar carries the location of the scalar",
+      "conditional": true
+    },
+    {
+      "id": "YML-012",
+      "capability": "yaml-documents",
+      "title": "Each YAML parse operation has a report form",
+      "conditional": true
+    }
+  ]
+}

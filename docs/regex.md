@@ -6,42 +6,37 @@ expression engine of Go ([PRS-007]). The engine of Go is RE2. The code is in
 
 ## Reference
 
-1. The `pattern` of a schema of draft-07 is a regular expression of ECMA-262. The binding uses
-   ECMA-262 as the reference for the meaning of each pattern.
-2. OSCAL writes some patterns for an XSD engine, for example `\p{L}`. The binding reads `\p{L}` and
-   `\p{N}` as the Unicode property classes that the patterns mean. RE2 matches a property class
-   with no flag, so these two tokens need no mapping.
-3. The XSD classes `\S` and the dot do not treat the characters U+00A0, U+FEFF, U+2028 and U+2029
-   as ECMA-262 does. The corpus of the contract has no case that separates the two engines. The
-   binding follows ECMA-262.
+1. OSCAL defines the datatypes of its metaschema in XML Schema. The file `metaschema-datatypes.xsd`
+   of the release holds the patterns. The binding uses XML Schema as the reference for the meaning
+   of each pattern of the schema.
+2. In XML Schema, the class `\s` holds TAB, LF, CR and SPACE, the class `\S` is its complement, and
+   the dot matches each character but LF and CR. The anchors `^` and `$` match only at the start and
+   at the end of the text.
+3. RE2 reads `\s`, the dot, `^` and `$` differently. The binding maps the two tokens that differ.
+   The anchors need no mapping: RE2 without the flag `m` matches them only at the ends of the text.
 
 ## The two rewrites
 
 The binding rewrites two tokens outside a character class. It does not change a pattern that has
 neither token.
 
-1. `\S` becomes the complement of the white space of ECMA-262. This set is the characters TAB, VT,
-   FF, SP, LF, CR, U+00A0, U+FEFF, U+2028, U+2029 and each character of the category Zs. The `\s`
-   of RE2 lacks VT, U+00A0, U+FEFF, U+2028, U+2029 and the characters of Zs other than SP. The `\S`
-   of RE2 therefore matches these characters, and the rewrite does not.
-2. The dot becomes the complement of the line terminators of ECMA-262: LF, CR, U+2028 and U+2029.
-   The dot of RE2 excludes only LF. The dot of RE2 therefore matches CR, U+2028 and U+2029, and the
-   rewrite does not.
+1. `\S` becomes `[^\t\n\r ]`, and `\s` becomes `[\t\n\r ]`. The `\s` of RE2 also holds FF, so it
+   matches FF where XML Schema does not.
+2. The dot becomes `[^\n\r]`. The dot of RE2 matches CR, and the dot of XML Schema does not.
 
-The characters that the rewrites affect are VT, CR, U+00A0, U+FEFF, U+2028 and U+2029, and the
-characters of Zs other than SP. VT and U+00A0 and U+FEFF are white space for `\S` and not line
-terminators for the dot. CR, U+2028 and U+2029 are line terminators for both tokens.
+The characters that the rewrites affect are FF and CR. FF is white space for RE2 and not for XML
+Schema. CR is not a line terminator for the dot of RE2.
 
 ## Other constructs
 
 1. The binding reports an error when a pattern has an escape of a letter that it does not know. It
-   knows `\d`, `\D`, `\w`, `\W`, `\b`, `\B`, `\n`, `\r`, `\t`, `\f`, `\v`, `\p`, `\P` and `\S`
-   outside a class. The binding reports an error for `\S` inside a class.
+   knows `\n`, `\r`, `\t`, `\p`, `\P`, `\s` and `\S` outside a class. The binding reports an error
+   for `\s` and `\S` inside a class.
 2. The binding reports an error for an empty class, `[]` or `[^]`.
 3. The anchors `^` and `$` match at the start and at the end of the text only. This is the same
-   in both engines.
-4. RE2 matches a code point. ECMA-262 without the flag `u` matches a UTF-16 code unit. No pattern of
-   the schema counts characters, so the two engines accept the same values.
+   in XML Schema and in RE2.
+4. RE2 matches a code point, and XML Schema matches a character. No pattern of the schema counts
+   characters, so the two engines accept the same values.
 5. A test compiles each pattern of the schema with the mapping. A new release of the schema with a
    construct that the mapping does not know fails that test.
 

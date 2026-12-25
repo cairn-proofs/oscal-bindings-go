@@ -58,7 +58,9 @@ func schemaPath() string { return "schemas/" + specpin.Release() + "/oscal_compl
 
 func namesPath() string { return "manifest/" + specpin.Release() + "/names.json" }
 
-// TestCopiesHaveTheBytesOfTheArchive tests [SCC-001.01].
+func requirementsPath() string { return "openspec/requirements.json" }
+
+// TestCopiesHaveTheBytesOfTheArchive tests [SCC-001.01] and [SCC-008.01].
 func TestCopiesHaveTheBytesOfTheArchive(t *testing.T) {
 	archive := pinnedArchive(t)
 	if err := compareCopy(archive, "oscal_complete_schema.json", schemaPath(), schemaJSON); err != nil {
@@ -67,9 +69,12 @@ func TestCopiesHaveTheBytesOfTheArchive(t *testing.T) {
 	if err := compareCopy(archive, "names.json", namesPath(), namesJSON); err != nil {
 		t.Error(err)
 	}
+	if err := compareCopy(archive, "requirements.json", requirementsPath(), requirementsJSON); err != nil {
+		t.Error(err)
+	}
 }
 
-// TestCopyThatDiffersNamesTheCopy tests [SCC-001.02]: one changed byte fails the comparison and names the copy.
+// TestCopyThatDiffersNamesTheCopy tests [SCC-001.02] and [SCC-008.02]: one changed byte fails the comparison and names the copy.
 func TestCopyThatDiffersNamesTheCopy(t *testing.T) {
 	archive := pinnedArchive(t)
 	cases := []struct {
@@ -78,6 +83,7 @@ func TestCopyThatDiffersNamesTheCopy(t *testing.T) {
 	}{
 		{"oscal_complete_schema.json", schemaPath(), schemaJSON},
 		{"names.json", namesPath(), namesJSON},
+		{"requirements.json", requirementsPath(), requirementsJSON},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

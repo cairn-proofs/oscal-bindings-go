@@ -1,63 +1,6 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# #76 Add departures to parse errors and apply the parse corrections of 0.14.0.
-round-trip/leap-day-date-time
-round-trip/xsd-white-space
-round-trip/leap-day-date
-round-trip/leap-day-date-1904
-parse/oscal-version-major-2
-parse/oscal-version-major-0
-parse/oscal-version-major-10
-parse/oscal-version-major-2-rc
-parse/uri-reference-space
-parse/uri-reference-invalid-escape
-parse/uri-reference-open-bracket
-parse/uri-reference-trailing-space
-parse/uri-reference-control-character
-parse/uri-space
-parse/uri-reference-non-ascii
-parse/uri-reference-backslash
-parse/uri-reference-trailing-line-feed
-parse/email-control-character
-parse/email-delete-character
-parse/uri-interior-line-separator
-parse/datetime-two-digit-year
-parse/departures-three-faults
-parse/date-two-digit-year
-parse/uri-reference-and-constraint-failure
-parse/constraint/oscal-component-prop-name
-parse/constraint/oscal-component-release-date-value-datatype-defined-component
-parse/constraint/oscal-software-component-prop-name
-parse/constraint/oscal-component-prop-name-values
-parse/constraint/oscal-component-release-date-value-datatype-system-component
-parse/constraint/oscal-component-hardware-service-software-prop-name-values
-parse/constraint/oscal-component-software-prop-name-values
-parse/constraint/oscal-component-interconnection-prop-name-values
-parse/constraint/oscal-component-interconnection-service-software-system-prop-name-values
-parse/constraint/oscal-component-prop-ipaddress-class-values
-parse/constraint/oscal-component-prop-isa-date-value-datatype
-parse/constraint/oscal-component-prop-ipv4address-value-datatype
-parse/constraint/oscal-component-prop-ipv6address-value-datatype
-parse/constraint/oscal-component-prop-uri-value-datatype
-parse/constraint/oscal-component-prop-direction-values
-parse/constraint/oscal-back-matter-resource-prop-published-datatype
-parse/constraint/oscal-system-implementation-component-depends-on-link-index
-parse/constraint/oscal-system-implementation-validation-index
-parse/constraint/oscal-index-system-implementation-component-uuid-service-system-implementation-index-has-key
-round-trip/offset-minus-0230
-round-trip/offset-plus-1345-date
-round-trip/offset-minus-1400
-round-trip/leap-day-offset
-parse/party-without-uuid
-parse/party-without-type
-parse/parameter-without-id
-parse/import-without-href
-parse/set-parameter-without-param-id
-parse/assessment-subject-without-type
-element/parameter-without-id
-parse/base64-without-padding
-parse/base64-pad-bits
 # #78 Return an empty end of the assessment period for an open result.
 assessment-period/open-result
 assessment-period/open-last-result

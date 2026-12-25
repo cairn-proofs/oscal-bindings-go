@@ -342,3 +342,50 @@ func TestResolveProfileSchemaErrorOfAnotherReleaseHasTheVersionProperty(t *testi
 		t.Errorf("ResolveProfile Version = %+v, want %+v", got, want)
 	}
 }
+
+// TestProfileOfAnotherMajorVersionCallsNoResolver tests PRO-005.01: a profile with oscal-version 2.0.0 gives the
+// resolution error before the first call of the resolver, also when the resolver would give a target that is not
+// JSON.
+func TestProfileOfAnotherMajorVersionCallsNoResolver(t *testing.T) {
+	doc := resolveProfile(t, profileTestURI)
+	doc.Profile.Metadata.OscalVersion = "2.0.0"
+	calls := 0
+	resolver := func(context.Context, string) ([]byte, string, error) {
+		calls++
+		return []byte("not json"), "", nil
+	}
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		resolver, profileTestTimestamp)
+	if catalog != nil || !errors.Is(err, ErrResolution) || errors.Is(err, ErrParse) || calls != 0 {
+		t.Fatalf("catalog = %v, error = %v, resolver calls = %d, want ErrResolution, not ErrParse, and no call",
+			catalog, err, calls)
+	}
+}
+
+// TestProfileAndImportOfAnotherMajorVersion tests that the resolution error covers the profile and its import, both
+// with oscal-version 2.0.0.
+//
+//spec:proves PRR-041.01
+func TestProfileAndImportOfAnotherMajorVersion(t *testing.T) {
+	doc := resolveProfile(t, profileTestURI)
+	doc.Profile.Metadata.OscalVersion = "2.0.0"
+	target := strings.Replace(profileTestCatalog, `"oscal-version":"1.2.3"`, `"oscal-version":"2.0.0"`, 1)
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		profileTestResolver(profileTestURI, []byte(target)), profileTestTimestamp)
+	if catalog != nil || !errors.Is(err, ErrResolution) || errors.Is(err, ErrParse) {
+		t.Fatalf("catalog = %v, error = %v, want ErrResolution and not ErrParse", catalog, err)
+	}
+}
+
+// TestProfileOfAnotherMajorPreRelease tests that the major number of 2.0.0-rc1 gives the resolution error.
+//
+//spec:proves PRR-041.03
+func TestProfileOfAnotherMajorPreRelease(t *testing.T) {
+	doc := resolveProfile(t, profileTestURI)
+	doc.Profile.Metadata.OscalVersion = "2.0.0-rc1"
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		profileTestResolver(profileTestURI, []byte(profileTestCatalog)), profileTestTimestamp)
+	if catalog != nil || !errors.Is(err, ErrResolution) || errors.Is(err, ErrParse) {
+		t.Fatalf("catalog = %v, error = %v, want ErrResolution and not ErrParse", catalog, err)
+	}
+}

@@ -34,3 +34,27 @@ func TestIsDateTimeWithTimezone(t *testing.T) {
 		}
 	}
 }
+
+// TestIsDateTimeWithTimezoneUsesTheCorrections checks the leap-day and offset rules of [PRS-028] through the compiled
+// DateTimeWithTimezoneDatatype, not only through correctedDate.
+func TestIsDateTimeWithTimezoneUsesTheCorrections(t *testing.T) {
+	cases := []struct {
+		value string
+		want  bool
+	}{
+		{"1996-02-29T00:00:00Z", true},
+		{"1904-02-29T00:00:00Z", true},
+		{"1997-02-29T00:00:00Z", false},
+		{"1900-02-29T00:00:00Z", false},
+		{"2026-07-01T12:00:00+13:59", true},
+		{"2026-07-01T12:00:00+14:00", true},
+		{"2026-07-01T12:00:00-14:00", true},
+		{"2026-07-01T12:00:00+14:01", false},
+		{"2026-07-01T12:00:00+14:30", false},
+	}
+	for _, c := range cases {
+		if got := IsDateTimeWithTimezone(c.value); got != c.want {
+			t.Errorf("IsDateTimeWithTimezone(%q) = %v, want %v", c.value, got, c.want)
+		}
+	}
+}

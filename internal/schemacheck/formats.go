@@ -16,13 +16,14 @@
 package schemacheck
 
 import (
+	"encoding/base64"
 	"strings"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/uri"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
-// registerFormats replaces the check of each of the four format names of the schema. The library then does not use its
+// registerFormats replaces the check of each of the five format names of the schema. The library then does not use its
 // built-in checks, so the keyword format decides only through the checks below [PRS-016].
 func registerFormats(c *jsonschema.Compiler) {
 	for _, f := range []struct {
@@ -33,6 +34,7 @@ func registerFormats(c *jsonschema.Compiler) {
 		{"uri-reference", uri.IsReference},
 		{"email", checkEmail},
 		{"date-time", checkDateTime},
+		{"base64", checkBase64},
 	} {
 		c.RegisterFormat(&jsonschema.Format{Name: f.name, Validate: stringFormat(f.name, f.check)})
 	}
@@ -63,6 +65,16 @@ func checkEmail(s string) bool {
 		}
 	}
 	return true
+}
+
+// checkBase64 reports whether s is a valid encoding of RFC 4648 section 4, with padding and pad bits of zero
+// [PRS-033]. The strict decoder skips CR and LF, so the check rejects them first.
+func checkBase64(s string) bool {
+	if strings.ContainsAny(s, "\r\n") {
+		return false
+	}
+	_, err := base64.StdEncoding.Strict().DecodeString(s)
+	return err == nil
 }
 
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }

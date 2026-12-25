@@ -30,7 +30,7 @@
 |---|---|---|
 | Go | all code | `go 1.26.0` in `go.mod`. CI tests Go 1.26 and 1.27. `mise.toml` pins Go 1.27.4 for the generator. |
 | Markdown | `openspec/`, `docs/`, root docs | OpenSpec specs, design records, limits and regex notes. |
-| JSON | `internal/schemacheck/*.json`, `openspec/traceability.json` | Two byte copies of contract files, and the traceability record. |
+| JSON | `internal/schemacheck/*.json`, `openspec/traceability.json` | Three byte copies of contract files, and the traceability record. |
 | YAML | `openspec/*.yaml`, `.github/workflows/build.yml`, `mise.toml` (TOML) | OpenSpec config, identifier ledger, CI. |
 | Plain text | `oscal/v1/testdata/conformance-expected-failures.txt` | One corpus case id per line. |
 
@@ -80,8 +80,9 @@ graph TD
 
 1. `oscal/v1/models_gen.go` is generated. Never edit it. Regenerate with `go generate ./oscal/v1` using the Go
    release of `mise.toml`, and check with `go run ./internal/cmd/gen -check`.
-2. `internal/schemacheck/oscal_complete_schema.json` and `internal/schemacheck/names.json` are byte copies of the
-   pinned archive. A test fails if they differ from the archive.
+2. `internal/schemacheck/oscal_complete_schema.json`, `internal/schemacheck/names.json` and
+   `internal/schemacheck/requirements.json` are byte copies of the pinned archive. A test fails if they differ from
+   the archive.
 3. Tests that need the archive download it on first use into the Go user cache directory, `oscal-bindings-go/`.
 4. Comments and specs cite requirement ids in brackets. Store prefixes (`PRS`, `ERR`, `VER`, `SRF`, `NAM` and others)
    resolve in the pinned archive. Binding prefixes (`CFR`, `ERM`, `GEN`, `JTR`, `PIN`, `PRO`, `SCC`) resolve in

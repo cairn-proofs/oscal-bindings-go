@@ -121,11 +121,17 @@ func TestEvaluateParse(t *testing.T) {
 		{"constraints without departure", `{` + base + `,"expected-constraints":[{"id":"a","location":"$['x']"}]}`,
 			parseErr(false, oscalerr.NewValidationError(failures("a"))), Passed, ""},
 		{"a departure that the entries do not carry", `{` + base + `,"expected-constraints":[{"id":"a","location":"$['x']","departure":"a departure"}]}`,
-			parseErr(false, oscalerr.NewValidationError(failures("a"))), Failed, "constraint failures"},
+			parseErr(false, oscalerr.NewValidationError(failures("a"))), Failed, "departure"},
 		{"empty expected departures", `{` + base + `,"expected-departures":[]}`,
 			parseErr(false, oscalerr.NewParseError("x")), Passed, ""},
 		{"a departure that the entries do not carry in expected departures", `{` + base + `,"expected-departures":[{"location":"$['x']","departure":"a departure"}]}`,
-			parseErr(false, oscalerr.NewParseError("x")), Failed, "carry no departure"},
+			parseErr(false, oscalerr.NewParseError("x")), Failed, "departures"},
+		{"matching expected departures", `{` + base + `,"expected-departures":[{"location":"$['x']","departure":"D-001"}]}`,
+			parseErr(false, oscalerr.NewValidationError([]oscalerr.Failure{
+				{Location: "$['x']", Message: "m", Departure: "D-001"}})), Passed, ""},
+		{"a departure that the case does not expect", `{` + base + `}`,
+			parseErr(false, oscalerr.NewValidationError([]oscalerr.Failure{
+				{Location: "$['x']", Message: "m", Departure: "D-001"}})), Failed, "departures"},
 		{"locations in another order", `{` + base + `,"expected-locations":["$['y']","$['x']","$['x']"]}`,
 			parseErr(false, oscalerr.NewValidationError([]oscalerr.Failure{
 				{Location: "$['x']", Message: "m"}, {Location: "$['y']", Message: "m"}, {Location: "$['x']", Message: "m"}})),
@@ -683,4 +689,42 @@ func TestEvaluateNewExpectedFieldsAndForms(t *testing.T) {
 		{"path form of yaml-parse-report", `{"id":"n","operation":"yaml-parse-report","input":"documents/doc.json","input-form":"path","expected":"expected/doc.json"}`,
 			fakeAdapter{}, NotRun, `"path"`},
 	})
+}
+
+// TestEvaluateConstraintDepartures checks both directions of the comparison of the departure of a constraint failure:
+// a case that expects the actual departure passes, and an actual departure that the case does not expect fails
+// [PRS-029].
+func TestEvaluateConstraintDepartures(t *testing.T) {
+	actual := []oscalerr.Failure{{Location: "$['x']", Message: "m", ConstraintID: "a", Departure: "D-001"}}
+	cases := []struct {
+		name    string
+		want    []ExpectedConstraint
+		wantErr bool
+	}{
+		{
+			name: "the expected departure matches",
+			want: []ExpectedConstraint{{ID: "a", Location: "$['x']", Departure: "D-001"}},
+		},
+		{
+			name:    "the case does not expect the departure",
+			want:    []ExpectedConstraint{{ID: "a", Location: "$['x']"}},
+			wantErr: true,
+		},
+		{
+			name:    "the expected departure differs",
+			want:    []ExpectedConstraint{{ID: "a", Location: "$['x']", Departure: "D-002"}},
+			wantErr: true,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			err := sameConstraints(c.want, actual)
+			if (err != nil) != c.wantErr {
+				t.Fatalf("sameConstraints error = %v, wantErr %v", err, c.wantErr)
+			}
+			if err != nil && !strings.Contains(err.Error(), "departure") {
+				t.Errorf("the error %q does not name the departure", err)
+			}
+		})
+	}
 }

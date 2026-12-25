@@ -393,11 +393,28 @@ func withVersion(err error, tree jsontree.Value) error {
 }
 
 // entriesOf makes one entry of a parse error for each failure of the constraint check [CEV-005]. The location is the
-// Normalized Path, the constraint identifier is the id of the entry, and the message names the id.
+// Normalized Path, the constraint identifier is the id of the entry, the message names the id, and the departure is
+// the departure of the entry [PRS-029].
 func entriesOf(failures []constraint.Failure) []oscalerr.Failure {
 	entries := make([]oscalerr.Failure, len(failures))
 	for i, f := range failures {
-		entries[i] = oscalerr.Failure{Location: f.Location.String(), Message: "constraint " + f.ID + " fails", ConstraintID: f.ID}
+		entries[i] = oscalerr.Failure{
+			Location:     f.Location.String(),
+			Message:      "constraint " + f.ID + " fails",
+			ConstraintID: f.ID,
+			Departure:    f.Departure,
+		}
+	}
+	return entries
+}
+
+// resultEntriesOf makes the entries of a result that is not a parse error, such as an ElementResult or the result of
+// CheckRemoteConstraints. It gives the same entries as entriesOf with an empty Departure, because only an entry of a
+// parse error carries a departure [ERR-017], [EOP-006], [ROP-013].
+func resultEntriesOf(failures []constraint.Failure) []oscalerr.Failure {
+	entries := entriesOf(failures)
+	for i := range entries {
+		entries[i].Departure = ""
 	}
 	return entries
 }

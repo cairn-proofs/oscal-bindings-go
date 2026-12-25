@@ -138,16 +138,16 @@ type ResolverEntry struct {
 }
 
 // ExpectedConstraint is one item of expected-constraints: a constraint failure with the id of its manifest entry and its
-// location, as an RFC 9535 Normalized Path. Departure is the departure of a manifest entry that changes the failure. An
-// entry of the binding carries no departure, so only the empty departure can match.
+// location, as an RFC 9535 Normalized Path. Departure is the departure that the entry must carry [PRS-029]. The empty
+// string matches an entry that has no departure.
 type ExpectedConstraint struct {
 	ID        string `json:"id"`
 	Location  string `json:"location"`
 	Departure string `json:"departure"`
 }
 
-// ExpectedDeparture is one item of expected-departures. The binding carries no departure in a structured entry, so a
-// non-empty list cannot match.
+// ExpectedDeparture is one item of expected-departures: the location and the departure of a schema failure that
+// carries a departure [PRS-030].
 type ExpectedDeparture struct {
 	Location  string `json:"location"`
 	Departure string `json:"departure"`

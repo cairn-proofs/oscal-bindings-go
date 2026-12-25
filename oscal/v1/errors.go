@@ -60,6 +60,8 @@ type VersionProperty = oscalerr.VersionProperty
 //  2. Message describes the failure.
 //  3. ConstraintID is the id of the manifest entry of a constraint failure. It is the empty string for a schema
 //     failure and for each other failure.
+//  4. Departure is the id of the departure of the contract from OSCAL [ERR-017], "D-" and three digits, for an entry
+//     of a parse error whose failure has one [PRS-029], [PRS-030]. It is the empty string for each other failure.
 type Failure = oscalerr.Failure
 
 // The eleven categories of the error taxonomy. Use [errors.Is] to test them.

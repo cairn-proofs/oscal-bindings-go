@@ -28,6 +28,8 @@ import (
 type Failure struct {
 	ID       string
 	Location jsontree.Path
+	// Departure is the departure of the manifest entry [PRS-029]. It is empty when the entry has none.
+	Departure string
 }
 
 // Limits are the limits of one call of Check.
@@ -150,7 +152,11 @@ func check(entries []Entry, root jsontree.Value, limits Limits) (Result, int64, 
 	}
 	res.Failures = make([]Failure, len(records))
 	for i, rec := range records {
-		res.Failures[i] = Failure{ID: entries[rec.entry].ID, Location: r.table.Path(rec.loc)}
+		res.Failures[i] = Failure{
+			ID:        entries[rec.entry].ID,
+			Location:  r.table.Path(rec.loc),
+			Departure: entries[rec.entry].Departure,
+		}
 	}
 	return res, r.work(), nil
 }

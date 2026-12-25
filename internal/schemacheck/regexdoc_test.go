@@ -22,7 +22,8 @@ import (
 )
 
 // TestRegexDocumentNamesEachPatternAndEachAffectedCharacter checks docs/regex.md: it names each of the 10 patterns of the
-// schema by its place, names ECMA-262 as the reference, and names each character that a rewrite affects [PRS-007.02].
+// schema by its place, names metaschema-datatypes.xsd as the reference, and names FF and CR, which the rewrites affect
+// [PRS-007.02].
 func TestRegexDocumentNamesEachPatternAndEachAffectedCharacter(t *testing.T) {
 	data, err := os.ReadFile("../../docs/regex.md")
 	if err != nil {
@@ -38,10 +39,10 @@ func TestRegexDocumentNamesEachPatternAndEachAffectedCharacter(t *testing.T) {
 			t.Errorf("docs/regex.md does not name the pattern at %s", place)
 		}
 	}
-	if !strings.Contains(doc, "ECMA-262") {
-		t.Error("docs/regex.md does not name ECMA-262 as the reference")
+	if !strings.Contains(doc, "metaschema-datatypes.xsd") {
+		t.Error("docs/regex.md does not name metaschema-datatypes.xsd as the reference")
 	}
-	for _, character := range []string{"U+00A0", "U+FEFF", "U+2028", "U+2029", "VT", "CR"} {
+	for _, character := range []string{"FF", "CR"} {
 		if !strings.Contains(doc, character) {
 			t.Errorf("docs/regex.md does not name the affected character %s", character)
 		}

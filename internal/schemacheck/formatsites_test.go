@@ -62,13 +62,15 @@ func formatSites(schema any) map[string][]string {
 	return sites
 }
 
-// wantFormatSites are the four format names of the schema and the datatype definition that holds each of them
-// [design decision 6].
+// wantFormatSites are the five format names of the checked schema and the datatype definition that holds each of them
+// [design decision 6]. The format base64 is a correction of [PRS-033], so the checked schema has it and the copy does
+// not.
 var wantFormatSites = map[string][]string{
 	"uri":           {"URIDatatype"},
 	"uri-reference": {"URIReferenceDatatype"},
 	"email":         {"EmailAddressDatatype"},
 	"date-time":     {"DateTimeWithTimezoneDatatype"},
+	"base64":        {"Base64Datatype"},
 }
 
 // checkFormatSites returns an error that describes each difference between the sites of the schema and the wanted
@@ -93,7 +95,7 @@ func checkFormatSites(schema any) error {
 	return nil
 }
 
-// TestEachFormatNameOccursOnceInItsDatatype tests that the schema uses each of the four format names once, in the datatype
+// TestEachFormatNameOccursOnceInItsDatatype tests that the schema uses each of the five format names once, in the datatype
 // that the rules of the formats belong to. A new use of a format name fails the test.
 func TestEachFormatNameOccursOnceInItsDatatype(t *testing.T) {
 	if err := checkFormatSites(loaded().schema); err != nil {
@@ -101,11 +103,14 @@ func TestEachFormatNameOccursOnceInItsDatatype(t *testing.T) {
 	}
 }
 
-// TestFifthUseOfAFormatNameIsFound checks that the test above fails for a copy of the schema with a fifth use of a
+// TestFifthUseOfAFormatNameIsFound checks that the test above fails for a copy of the schema with a further use of a
 // format name.
 func TestFifthUseOfAFormatNameIsFound(t *testing.T) {
 	var schema map[string]any
 	if err := json.NewDecoder(bytes.NewReader(schemaJSON)).Decode(&schema); err != nil {
+		t.Fatal(err)
+	}
+	if err := addBase64Format(schema); err != nil {
 		t.Fatal(err)
 	}
 	definitions := schema["definitions"].(map[string]any)

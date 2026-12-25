@@ -40,7 +40,10 @@
       "requirements": [
         "PRS-022",
         "PRS-006",
-        "PRS-015"
+        "PRS-015",
+        "ERR-017",
+        "PRS-029",
+        "PRS-030"
       ]
     },
     {
@@ -136,7 +139,12 @@
         "PRS-020",
         "PRS-021",
         "PRS-022",
-        "PRS-023"
+        "PRS-023",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
@@ -147,7 +155,12 @@
         "PRS-020",
         "PRS-021",
         "PRS-022",
-        "PRS-023"
+        "PRS-023",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
@@ -155,7 +168,12 @@
       "requirements": [
         "PRS-002",
         "PRS-010",
-        "ERR-012"
+        "ERR-012",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
@@ -168,56 +186,96 @@
       "name": "ParseAssessmentPlan",
       "requirements": [
         "PRS-003",
-        "PRS-010"
+        "PRS-010",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
       "name": "ParseAssessmentResults",
       "requirements": [
         "PRS-003",
-        "PRS-010"
+        "PRS-010",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
       "name": "ParseCatalog",
       "requirements": [
         "PRS-003",
-        "PRS-010"
+        "PRS-010",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
       "name": "ParseComponentDefinition",
       "requirements": [
         "PRS-003",
-        "PRS-010"
+        "PRS-010",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
       "name": "ParseMappingCollection",
       "requirements": [
         "PRS-003",
-        "PRS-010"
+        "PRS-010",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
       "name": "ParsePlanOfActionAndMilestones",
       "requirements": [
         "PRS-003",
-        "PRS-010"
+        "PRS-010",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
       "name": "ParseProfile",
       "requirements": [
         "PRS-003",
-        "PRS-010"
+        "PRS-010",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
       "name": "ParseSystemSecurityPlan",
       "requirements": [
         "PRS-003",
-        "PRS-010"
+        "PRS-010",
+        "PRS-028",
+        "PRS-029",
+        "PRS-030",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
@@ -260,7 +318,10 @@
         "CNS-023",
         "CNS-024",
         "ERR-011",
-        "PRS-009"
+        "PRS-009",
+        "PRS-028",
+        "PRS-032",
+        "PRS-033"
       ]
     },
     {
@@ -745,7 +806,7 @@
     "PRS-016": "implemented",
     "PRS-017": "implemented",
     "PRS-018": "implemented",
-    "PRS-019": "not-implemented",
+    "PRS-019": "implemented",
     "PRS-020": "implemented",
     "PRS-021": "implemented",
     "PRS-022": "implemented",
@@ -754,10 +815,10 @@
     "PRS-026": "implemented",
     "PRS-027": "implemented",
     "PRS-028": "implemented",
-    "PRS-029": "not-implemented",
+    "PRS-029": "implemented",
     "PRS-030": "implemented",
     "PRS-031": "not-implemented",
-    "PRS-032": "not-implemented",
+    "PRS-032": "implemented",
     "PRS-033": "implemented",
     "REF-001": "implemented",
     "REF-002": "implemented",
@@ -813,62 +874,6 @@
     "cases": 632,
     "failed": [],
     "expected": [
-      "round-trip/leap-day-date-time",
-      "round-trip/xsd-white-space",
-      "round-trip/leap-day-date",
-      "round-trip/leap-day-date-1904",
-      "parse/oscal-version-major-2",
-      "parse/oscal-version-major-0",
-      "parse/oscal-version-major-10",
-      "parse/oscal-version-major-2-rc",
-      "parse/uri-reference-space",
-      "parse/uri-reference-invalid-escape",
-      "parse/uri-reference-open-bracket",
-      "parse/uri-reference-trailing-space",
-      "parse/uri-reference-control-character",
-      "parse/uri-space",
-      "parse/uri-reference-non-ascii",
-      "parse/uri-reference-backslash",
-      "parse/uri-reference-trailing-line-feed",
-      "parse/email-control-character",
-      "parse/email-delete-character",
-      "parse/uri-interior-line-separator",
-      "parse/datetime-two-digit-year",
-      "parse/departures-three-faults",
-      "parse/date-two-digit-year",
-      "parse/uri-reference-and-constraint-failure",
-      "parse/constraint/oscal-component-prop-name",
-      "parse/constraint/oscal-component-release-date-value-datatype-defined-component",
-      "parse/constraint/oscal-software-component-prop-name",
-      "parse/constraint/oscal-component-prop-name-values",
-      "parse/constraint/oscal-component-release-date-value-datatype-system-component",
-      "parse/constraint/oscal-component-hardware-service-software-prop-name-values",
-      "parse/constraint/oscal-component-software-prop-name-values",
-      "parse/constraint/oscal-component-interconnection-prop-name-values",
-      "parse/constraint/oscal-component-interconnection-service-software-system-prop-name-values",
-      "parse/constraint/oscal-component-prop-ipaddress-class-values",
-      "parse/constraint/oscal-component-prop-isa-date-value-datatype",
-      "parse/constraint/oscal-component-prop-ipv4address-value-datatype",
-      "parse/constraint/oscal-component-prop-ipv6address-value-datatype",
-      "parse/constraint/oscal-component-prop-uri-value-datatype",
-      "parse/constraint/oscal-component-prop-direction-values",
-      "parse/constraint/oscal-back-matter-resource-prop-published-datatype",
-      "parse/constraint/oscal-system-implementation-component-depends-on-link-index",
-      "parse/constraint/oscal-system-implementation-validation-index",
-      "parse/constraint/oscal-index-system-implementation-component-uuid-service-system-implementation-index-has-key",
-      "round-trip/offset-minus-0230",
-      "round-trip/offset-plus-1345-date",
-      "round-trip/offset-minus-1400",
-      "round-trip/leap-day-offset",
-      "parse/party-without-uuid",
-      "parse/party-without-type",
-      "parse/parameter-without-id",
-      "parse/import-without-href",
-      "parse/set-parameter-without-param-id",
-      "parse/assessment-subject-without-type",
-      "element/parameter-without-id",
-      "parse/base64-without-padding",
-      "parse/base64-pad-bits",
       "assessment-period/open-result",
       "assessment-period/open-last-result",
       "element/system-implementation-duplicate-component-uuid",
@@ -892,5 +897,5 @@
       "yaml-parse-report-typed/wrong-document-type"
     ]
   },
-  "badge": "0.14.0+oscal.1.2.3 | 93% implemented | 100% pass (77 expected failures)"
+  "badge": "0.14.0+oscal.1.2.3 | 95% implemented | 100% pass (21 expected failures)"
 }

@@ -87,9 +87,11 @@ The conformance test `oscal/v1/conformance_test.go` connects the runner to the b
 5. **Wrapper selection before validation.** The checker selects the `#/oneOf/N` wrapper by the root key of the
    document, so the failures come from one document type, not from every branch of the `oneOf` ([SCC-002]).
    The same idea applies to unions and single-or-many properties ([SCC-004], [SCC-005]).
-6. **Engine gaps closed in the binding.** The binding rewrites `\S` and `.` in schema patterns to ECMA-262 meaning
-   (`docs/regex.md`), registers its own `email`, `date-time`, `uri` and `uri-reference` format checks, and replaces
-   each number by a stand-in of the same numeric class so huge numbers cannot slow the check (`numclass.go`).
+6. **Engine gaps closed in the binding.** The binding rewrites `\S` and `.` in schema patterns to XML Schema
+   meaning (`docs/regex.md`), as `metaschema-datatypes.xsd` reads them: `\s` is TAB, LF, CR and SPACE, and
+   the dot excludes LF and CR. It registers its own `email`, `date-time`, `uri` and `uri-reference` format
+   checks, and replaces each number by a stand-in of the same numeric class so huge numbers cannot slow the
+   check (`numclass.go`).
 7. **Expected failures as data.** The runner runs every corpus case. The record of expected failures decides the run
    result: a listed case that passes fails the run, and so does a listed id that is not a case ([CFR-002]).
 8. **Hash at every use.** `specartifact` recomputes the sha256 of the cached archive on each use and reads files from

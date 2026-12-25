@@ -57,6 +57,8 @@ import (
 // that names the limit. An oscal-version that is not three numbers without a leading zero, such as 1.0.0-rc2, is no
 // fault and takes no part in the oscal-version of the result [PRR-027].
 //
+// The operation checks the major number of the profile before the first call of resolver [PRO-005].
+//
 // The operation stops before each call of resolver when ctx is done, and gives the error of ctx as an error of the
 // resolver. It also stops at an embedded (base64) target when ctx is done, with [ErrRead].
 //

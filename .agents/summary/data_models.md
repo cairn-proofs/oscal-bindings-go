@@ -55,6 +55,7 @@ classDiagram
         Location string
         Message string
         ConstraintID string
+        Departure string
     }
     class VersionProperty {
         Declared string
@@ -84,8 +85,10 @@ classDiagram
 3. `Failure.Location` is an RFC 9535 Normalized Path such as `$['catalog']['controls'][0]`, never empty.
 4. `Failure.ConstraintID` is set only for a constraint failure. A document that fails the schema gives no constraint
    entry.
-5. A parse error stopped by a limit carries no entry, or 100 or more entries with `Incomplete` true ([PRS-012]).
-6. `Version` is the version property of a parse error ([PRS-027]): the declared version of the input and the active
+5. `Failure.Departure` is the departure of [ERR-017], `D-` and three digits, for an entry of a parse error whose
+   failure has one ([PRS-029], [PRS-030]). Each other entry carries the empty string.
+6. A parse error stopped by a limit carries no entry, or 100 or more entries with `Incomplete` true ([PRS-012]).
+7. `Version` is the version property of a parse error ([PRS-027]): the declared version of the input and the active
    release. It is set only when the input is JSON that no limit stopped, has a declared version (the `oscal-version` of
    the metadata), and that version is not the text of the active release. A document-type mismatch carries it too,
    because it is a parse error. A document of another major version is a schema fault at the `oscal-version`

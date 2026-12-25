@@ -23,23 +23,24 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
-// The patterns of the schema are regular expressions of ECMA-262, as draft-07 of JSON Schema defines. The engine of Go
-// is RE2. This file maps the first to the second [PRS-007]. docs/regex.md documents the mapping.
+// The patterns of the schema are regular expressions of XML Schema, as the metaschema defines [PRS-007]. The engine
+// of Go is RE2. This file maps the first to the second. docs/regex.md documents the mapping.
 
-// ecmaWhiteSpace is the set of the characters that the class \s of ECMA-262 holds: the WhiteSpace and the
-// LineTerminator productions. It is written as the inside of a class of RE2.
-const ecmaWhiteSpace = `\t\n\x0b\f\r \x{a0}\x{feff}\x{2028}\x{2029}\p{Zs}`
+// xsdWhiteSpace is the set of the characters that the class \s of XML Schema holds: TAB, LF, CR and SPACE. It is
+// written as the inside of a class of RE2.
+const xsdWhiteSpace = `\t\n\r `
 
-// ecmaLineTerminators is the set of the characters that the dot of ECMA-262 does not match.
-const ecmaLineTerminators = `\n\r\x{2028}\x{2029}`
+// xsdLineTerminators is the set of the characters that the dot of XML Schema does not match.
+const xsdLineTerminators = `\n\r`
 
-// knownEscapes are the escapes of a letter that have the same meaning in ECMA-262 and in RE2 for the strings that the
-// tree holds: the classes \d \D \w \W, the boundaries \b \B, the controls, and the Unicode property classes \p \P. The
-// escape \S has its own rewrite. Any other escape of a letter has another meaning, or none, in one of the two engines.
-const knownEscapes = "dDwWbBnrtfvpP"
+// knownEscapes are the escapes of a letter that have the same meaning in XML Schema and in RE2 for the strings that
+// the tree holds: the controls \n \r \t, and the Unicode property classes \p \P. The escapes \s and \S have their
+// own rewrite outside a class. Any other escape of a letter has another meaning, or none, in one of the two engines.
+const knownEscapes = "nrtpP"
 
-// translate rewrites a pattern of ECMA-262 to a pattern of RE2 that accepts the same strings. It rewrites \S and the dot
-// outside a class. It returns an error for each construct whose meaning differs and that it does not rewrite.
+// translate rewrites a pattern of XML Schema to a pattern of RE2 that accepts the same strings. It rewrites \s, \S
+// and the dot outside a class. It returns an error for each construct whose meaning differs and that it does not
+// rewrite.
 func translate(pattern string) (string, error) {
 	var out strings.Builder
 	inClass := false
@@ -55,7 +56,9 @@ func translate(pattern string) (string, error) {
 			c := runes[i]
 			switch {
 			case c == 'S' && !inClass:
-				out.WriteString(`[^` + ecmaWhiteSpace + `]`)
+				out.WriteString(`[^` + xsdWhiteSpace + `]`)
+			case c == 's' && !inClass:
+				out.WriteString(`[` + xsdWhiteSpace + `]`)
 			case isLetter(c) && !strings.ContainsRune(knownEscapes, c):
 				return "", fmt.Errorf("the pattern %q has the escape \\%c, which this mapping does not know", pattern, c)
 			default:
@@ -67,14 +70,14 @@ func translate(pattern string) (string, error) {
 			out.WriteRune(r)
 			rest := string(runes[i+1:])
 			if strings.HasPrefix(rest, "]") || strings.HasPrefix(rest, "^]") {
-				// ECMA-262 reads [] as an empty class. RE2 reads the bracket as a member.
+				// XML Schema reads [] as an empty class. RE2 reads the bracket as a member.
 				return "", fmt.Errorf("the pattern %q has an empty class, which this mapping does not know", pattern)
 			}
 		case r == ']' && inClass:
 			inClass = false
 			out.WriteRune(r)
 		case r == '.' && !inClass:
-			out.WriteString(`[^` + ecmaLineTerminators + `]`)
+			out.WriteString(`[^` + xsdLineTerminators + `]`)
 		default:
 			out.WriteRune(r)
 		}
@@ -84,14 +87,14 @@ func translate(pattern string) (string, error) {
 
 func isLetter(c rune) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
 
-// ecmaRegexp is a pattern of the schema, compiled with the engine of Go after the mapping.
-type ecmaRegexp struct {
+// schemaRegexp is a pattern of the schema, compiled with the engine of Go after the mapping.
+type schemaRegexp struct {
 	source string
 	*regexp.Regexp
 }
 
 // String gives the pattern as the schema writes it.
-func (e ecmaRegexp) String() string { return e.source }
+func (e schemaRegexp) String() string { return e.source }
 
 // compilePattern is the engine of the library for the keyword pattern.
 func compilePattern(pattern string) (jsonschema.Regexp, error) {
@@ -103,5 +106,5 @@ func compilePattern(pattern string) (jsonschema.Regexp, error) {
 	if err != nil {
 		return nil, err
 	}
-	return ecmaRegexp{source: pattern, Regexp: re}, nil
+	return schemaRegexp{source: pattern, Regexp: re}, nil
 }

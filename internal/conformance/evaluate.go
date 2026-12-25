@@ -317,7 +317,7 @@ func (c *Corpus) parse(cs Case, a Adapter, in Input) error {
 	if err := c.sameFailures(cs, failures); err != nil {
 		return err
 	}
-	return sameDepartures(cs.ExpectedDepartures)
+	return sameDepartures(cs.ExpectedDepartures, failures)
 }
 
 // checkEntryCounts compares the number of entries of the parse error err with expected-min-failures and
@@ -652,13 +652,12 @@ func (c *Corpus) report(cs Case, path string, document []byte, failures []oscale
 }
 
 // sameConstraints compares the expected constraint failures with the failures that have a ConstraintID, as multisets of
-// the triple of the id, the location and the departure. A failure of the binding carries no departure, so its departure
-// is empty.
+// the triple of the id, the location and the departure.
 func sameConstraints(want []ExpectedConstraint, failures []oscalerr.Failure) error {
 	var got []ExpectedConstraint
 	for _, f := range failures {
 		if f.ConstraintID != "" {
-			got = append(got, ExpectedConstraint{ID: f.ConstraintID, Location: f.Location})
+			got = append(got, ExpectedConstraint{ID: f.ConstraintID, Location: f.Location, Departure: f.Departure})
 		}
 	}
 	cmp := func(a, b ExpectedConstraint) int {
@@ -679,13 +678,28 @@ func sameConstraints(want []ExpectedConstraint, failures []oscalerr.Failure) err
 	return nil
 }
 
-// sameDepartures checks expected-departures. The structured entries of the binding carry no departure, so only an
-// absent or empty list can pass.
-func sameDepartures(want []ExpectedDeparture) error {
-	if len(want) == 0 {
-		return nil
+// sameDepartures compares expected-departures with the location and the departure of each failure that has no
+// ConstraintID and a Departure, as multisets. A schema failure with no departure does not take part.
+func sameDepartures(want []ExpectedDeparture, failures []oscalerr.Failure) error {
+	var got []ExpectedDeparture
+	for _, f := range failures {
+		if f.ConstraintID == "" && f.Departure != "" {
+			got = append(got, ExpectedDeparture{Location: f.Location, Departure: f.Departure})
+		}
 	}
-	return fmt.Errorf("the structured entries carry no departure, want %v", want)
+	cmp := func(a, b ExpectedDeparture) int {
+		if d := strings.Compare(a.Location, b.Location); d != 0 {
+			return d
+		}
+		return strings.Compare(a.Departure, b.Departure)
+	}
+	g, w := slices.Clone(got), slices.Clone(want)
+	slices.SortFunc(g, cmp)
+	slices.SortFunc(w, cmp)
+	if !slices.Equal(g, w) {
+		return fmt.Errorf("the departures (location, departure) of the schema failures are %v, want %v", got, want)
+	}
+	return nil
 }
 
 // sameLocations compares the expected locations of the schema failures with the locations of the failures that have no
