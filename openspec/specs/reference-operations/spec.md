@@ -166,8 +166,8 @@ that `Parse` returns has no such `href`.
 
 For [REF-008], the binding SHALL support each algorithm that a constant of `HashAlgorithm` names:
 `SHA-224`, `SHA-256`, `SHA-384`, `SHA-512`, `SHA3-224`, `SHA3-256`, `SHA3-384` and `SHA3-512`. The
-`algorithm` of a hash SHALL be equal to the text of the constant. The binding SHALL not check a
-hash with another algorithm.
+`algorithm` of a hash SHALL be equal to the text of the constant. Each other algorithm is an
+algorithm that the binding does not support in [REF-008].
 
 #### Scenario: ROP-008.01 A SHA3-512 hash that differs
 
@@ -177,7 +177,7 @@ hash with another algorithm.
 #### Scenario: ROP-008.02 An algorithm that the binding does not support
 
 - **WHEN** the candidate `rlink` has only a hash with the algorithm `SHA-999`
-- **THEN** the operation returns the target
+- **THEN** the operation reports the integrity-error category, and the message names `SHA-999`
 
 #### Scenario: ROP-008.03 One of two hashes differs
 
