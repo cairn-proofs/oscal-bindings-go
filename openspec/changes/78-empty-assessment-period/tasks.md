@@ -40,7 +40,7 @@
 
 ## 3. Checks
 
-- [ ] 3.1 Run `go vet ./...`, `go test ./...`, `go run ./internal/cmd/gen -check` and
+- [x] 3.1 Run `go vet ./...`, `go test ./...`, `go run ./internal/cmd/gen -check` and
   `mise run lint`. Verify that
   each exits with code 0.
 - [x] 3.2 Run the binding checker of the extracted archive of task 2.2 with no `--write`:
