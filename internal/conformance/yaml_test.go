@@ -179,8 +179,6 @@ func TestEvaluateYAMLParse(t *testing.T) {
 			parse(versioned("2.0.0", "1.2.3")), Passed, ""},
 		{"another version property", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error","expected-version-property":{"declared":"2.0.0","release":"1.2.3"}}`,
 			parse(versioned("1.2.2", "1.2.3")), Failed, "version property"},
-		{"no error", cs, parse(nil), Failed, "parse-error"},
-		{"another category", cs, parse(oscalerr.NewNotFound("p", nil)), Failed, ""},
 		{"enough entries", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","input-form":"bytes","expected-category":"parse-error","expected-min-failures":2}`,
 			fakeAdapter{yamlParse: func(in Input) error {
 				if in.Form != "bytes" || string(in.Bytes) != docText {

@@ -612,14 +612,12 @@ func (c *Corpus) report(cs Case, path string, document []byte, failures []oscale
 		return err
 	}
 	if cs.ExpectedCategory != "" {
-		var checkErr error
 		if strings.HasSuffix(cs.Operation, "-file") {
-			checkErr = c.expectErrorWithPath(cs, path, err)
-		} else {
-			checkErr = c.expectError(cs, err)
-		}
-		if checkErr != nil {
-			return checkErr
+			if err := c.expectErrorWithPath(cs, path, err); err != nil {
+				return err
+			}
+		} else if err := c.expectError(cs, err); err != nil {
+			return err
 		}
 		if document != nil {
 			return errors.New("the report returned a document for an error case")
