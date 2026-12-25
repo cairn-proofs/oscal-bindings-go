@@ -20,6 +20,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -286,11 +287,9 @@ func TestSpecArtifactVersionIsTheArchiveVersion(t *testing.T) {
 	}
 	found := false
 	for _, op := range rec.Operations {
-		if op.Name != "SpecArtifactVersion" {
-			continue
-		}
-		for _, id := range op.Requirements {
-			found = found || id == "VER-009"
+		if op.Name == "SpecArtifactVersion" && slices.Contains(op.Requirements, "VER-009") {
+			found = true
+			break
 		}
 	}
 	if !found {
