@@ -138,3 +138,18 @@ context is done, the operation SHALL NOT call the resolver. These are the except
 [PRR-041]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-041-a-major-version-that-differs
 [PRR-042]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-042-a-tracked-uri-of-the-chain
 [ROP-001]: ../reference-operations/spec.md#requirement-rop-001-a-resolver-function-reads-each-target
+
+### Requirement: PRO-005 A profile of another major version gives the resolution error first
+
+When the `oscal-version` of the profile has a major number that is not the major number of the
+active release, `ResolveProfile` SHALL report the resolution-error category of [ERR-009]
+([PRR-041]). It SHALL report it before the first call of `resolver`, so the result does not depend
+on an import.
+
+#### Scenario: PRO-005.01 A profile of another major version with an import that is not JSON
+
+- **WHEN** the active release is `1.2.3`, the `oscal-version` of the profile is `2.0.0`, and the
+  resolver gives the bytes `not json` for its import
+- **THEN** the operation gives an `*Error` in the category `ErrResolution`, `errors.Is(err,
+  ErrParse)` is false, and the resolver gets no call
+

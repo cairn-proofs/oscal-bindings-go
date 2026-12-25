@@ -13,16 +13,16 @@ prefixes:
     next: 8
   CEV:
     capability: constraint-evaluation
-    next: 13
+    next: 14
   CFR:
     capability: conformance-run
     next: 4
   EOP:
     capability: element-operations
-    next: 6
+    next: 7
   ERM:
     capability: error-values
-    next: 4
+    next: 5
   FOP:
     capability: facade-operations
     next: 7
@@ -46,7 +46,7 @@ prefixes:
     next: 4
   PRO:
     capability: profile-operations
-    next: 5
+    next: 6
   QRY:
     capability: query-engine
     next: 14
@@ -55,13 +55,13 @@ prefixes:
     next: 8
   ROP:
     capability: reference-operations
-    next: 13
+    next: 14
   RST:
     capability: requirement-status
     next: 7
   SCC:
     capability: schema-conformance
-    next: 8
+    next: 10
   YOP:
     capability: yaml-operations
     next: 9

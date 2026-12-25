@@ -144,3 +144,14 @@ applies ([ELV-004]):
 [ELV-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/element-validation/spec.md#requirement-elv-004-a-binding-can-limit-the-resources-that-element-validation-uses
 [ELV-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/element-validation/spec.md#requirement-elv-005-element-validation-applies-the-constraints-that-the-element-can-decide
 [ERR-011]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-011-an-element-over-a-documented-limit-is-a-limit-exceeded-error
+
+### Requirement: EOP-006 No failure of an element carries a departure
+
+No failure in the `Failures` of an `ElementResult` SHALL carry a departure. Its `Departure` SHALL
+be the empty string, because a failure of an element is not an entry of a parse error.
+
+#### Scenario: EOP-006.01 A failure of a rule with a departure
+
+- **WHEN** a result is for a `parameter` element with a `label` and no `id`
+- **THEN** `Failures` has one failure with the location `$[0]`, and its `Departure` is the empty
+  string
