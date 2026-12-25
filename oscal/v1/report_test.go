@@ -237,6 +237,64 @@ func TestReportTypedOtherTypeWithConstraintFailure(t *testing.T) { // OPS-007.03
 	}
 }
 
+// TestReportTypedParseFailure checks that a typed report returns the parse error and no document or failures when
+// the read or the schema check fails.
+func TestReportTypedParseFailure(t *testing.T) { // OPS-007
+	input := strings.Replace(minimalCatalog, `"catalog": {`, `"catalog": {"unknown": 1, `, 1)
+	want := parseError(t, input)
+	doc, failures, err := ParseCatalogReport([]byte(input))
+	if doc != nil || failures != nil {
+		t.Errorf("ParseCatalogReport gives document %v and failures %+v, want nil and nil", doc, failures)
+	}
+	var reportErr *Error
+	if !errors.As(err, &reportErr) || !errors.Is(err, ErrParse) {
+		t.Fatalf("the error is %v, want a parse error", err)
+	}
+	if !reflect.DeepEqual(reportErr, want) {
+		t.Errorf("the error is %+v, want the parse error %+v", reportErr, want)
+	}
+}
+
+// TestReportFileReadError checks that a path that cannot be read gives ErrRead, names the path, and gives no document
+// or failures.
+func TestReportFileReadError(t *testing.T) { // OPS-006.05
+	path := t.TempDir()
+	doc, failures, err := ParseReportFile(path)
+	if doc != nil || failures != nil {
+		t.Errorf("ParseReportFile gives document %T and failures %+v, want nil and nil", doc, failures)
+	}
+	if !errors.Is(err, ErrRead) {
+		t.Fatalf("the error is %v, want ErrRead", err)
+	}
+	if errors.Is(err, ErrParse) || errors.Is(err, ErrNotFound) {
+		t.Errorf("the category of %v is also ErrParse or ErrNotFound", err)
+	}
+	if !strings.Contains(err.Error(), path) {
+		t.Errorf("the message %q does not name the path", err)
+	}
+}
+
+// TestReportVersionProperty checks that a report gives the version property of the parse error of Parse.
+func TestReportVersionProperty(t *testing.T) { // OPS-006.04
+	input := catalogOfVersion("2.0.0")
+	parseErr := parseError(t, input)
+	doc, failures, err := ParseReport([]byte(input))
+	if doc != nil || failures != nil {
+		t.Errorf("ParseReport gives document %T and failures %+v, want nil and nil", doc, failures)
+	}
+	var reportErr *Error
+	if !errors.As(err, &reportErr) || !errors.Is(err, ErrParse) {
+		t.Fatalf("the error is %v, want a parse error", err)
+	}
+	want := VersionProperty{Declared: "2.0.0", Release: OSCALRelease}
+	if reportErr.Version == nil || *reportErr.Version != want {
+		t.Errorf("Version = %+v, want %+v", reportErr.Version, want)
+	}
+	if !reflect.DeepEqual(reportErr.Version, parseErr.Version) {
+		t.Errorf("Version = %+v, want the version property of Parse %+v", reportErr.Version, parseErr.Version)
+	}
+}
+
 // TestReportTypedEachDocumentType checks that each typed report form returns the wrapper of its own document type.
 func TestReportTypedEachDocumentType(t *testing.T) { // OPS-007.04
 	type reportForm struct {

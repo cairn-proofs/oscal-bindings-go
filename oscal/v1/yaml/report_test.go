@@ -68,6 +68,22 @@ func aliasLimitYAML() string {
 	return b.String()
 }
 
+// aliasByteLimitYAML returns a YAML mapping whose aliases write 65 MiB of scalar text. Its expansion passes the
+// yaml-alias-bytes limit but stays below the yaml-alias-nodes limit.
+func aliasByteLimitYAML() []byte {
+	const mib = 1 << 20
+	var b strings.Builder
+	b.WriteString(`a: &v "`)
+	b.WriteString(strings.Repeat("x", mib))
+	b.WriteString("\"\n")
+	for i := range 65 {
+		b.WriteString("k")
+		b.WriteString(strconv.Itoa(i))
+		b.WriteString(": *v\n")
+	}
+	return []byte(b.String())
+}
+
 // typedReport adapts a typed report form to one function type for the table.
 func typedReport[D any](report func([]byte) (D, []oscal.Failure, error)) func([]byte) (any, []oscal.Failure, error) {
 	return func(data []byte) (any, []oscal.Failure, error) { return report(data) }
@@ -165,6 +181,64 @@ func TestReportYAMLTypedOtherDocumentType(t *testing.T) { // YOP-010.01
 	}
 	if !strings.Contains(err.Error(), "catalog") {
 		t.Errorf("the message %q does not name catalog", err)
+	}
+}
+
+// TestReportYAMLTypedReadFault checks that a typed YAML report gives the YAML read error and no document or failures.
+func TestReportYAMLTypedReadFault(t *testing.T) { // YOP-010
+	input := "catalog:\n  uuid: 11111111-1111-4111-8111-111111111111\n  metadata:\n" +
+		"    title: A\n    \"title\": B\n"
+	doc, failures, err := yaml.ParseCatalogReport([]byte(input))
+	if doc != nil || failures != nil {
+		t.Errorf("ParseCatalogReport gives document %v and failures %+v, want nil and nil", doc, failures)
+	}
+	oe := asOscalError(t, err)
+	if !errors.Is(err, oscal.ErrParse) || len(oe.Entries) != 0 {
+		t.Errorf("the error is %v, want ErrParse with no entry", err)
+	}
+}
+
+// TestReportYAMLFileReadError checks that a path that cannot be read gives ErrRead, names the path, and gives no
+// document or failures.
+func TestReportYAMLFileReadError(t *testing.T) { // YOP-009.04
+	path := t.TempDir()
+	doc, failures, err := yaml.ParseReportFile(path)
+	if doc != nil || failures != nil {
+		t.Errorf("ParseReportFile gives document %T and failures %+v, want nil and nil", doc, failures)
+	}
+	if !errors.Is(err, oscal.ErrRead) {
+		t.Fatalf("the error is %v, want ErrRead", err)
+	}
+	if errors.Is(err, oscal.ErrParse) || errors.Is(err, oscal.ErrNotFound) {
+		t.Errorf("the category of %v is also ErrParse or ErrNotFound", err)
+	}
+	if !strings.Contains(err.Error(), path) {
+		t.Errorf("the message %q does not name the path", err)
+	}
+}
+
+// TestReportYAMLJSONDepthLimit checks that the json-depth limit applies to a YAML report.
+func TestReportYAMLJSONDepthLimit(t *testing.T) { // YOP-009.05
+	input := strings.Repeat("[", 1001) + strings.Repeat("]", 1001)
+	doc, failures, err := yaml.ParseReport([]byte(input))
+	if doc != nil || failures != nil {
+		t.Errorf("ParseReport gives document %T and failures %+v, want nil and nil", doc, failures)
+	}
+	oe := asOscalError(t, err)
+	if !errors.Is(err, oscal.ErrParse) || oe.Limit != "json-depth" {
+		t.Errorf("the error is %v, want ErrParse with the limit json-depth", err)
+	}
+}
+
+// TestReportYAMLAliasByteLimit checks that the yaml-alias-bytes limit applies to a YAML report.
+func TestReportYAMLAliasByteLimit(t *testing.T) { // YOP-009.05
+	doc, failures, err := yaml.ParseReport(aliasByteLimitYAML())
+	if doc != nil || failures != nil {
+		t.Errorf("ParseReport gives document %T and failures %+v, want nil and nil", doc, failures)
+	}
+	oe := asOscalError(t, err)
+	if !errors.Is(err, oscal.ErrParse) || oe.Limit != "yaml-alias-bytes" {
+		t.Errorf("the error is %v, want ErrParse with the limit yaml-alias-bytes", err)
 	}
 }
 

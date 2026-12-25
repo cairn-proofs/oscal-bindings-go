@@ -136,7 +136,7 @@ line, which ends the doc comment of the test after an empty comment line.
 - [x] 7.1 Run the binding checker of the extracted archive without `--write`: `node <extracted
   archive>/templates/binding/bin/check-binding.mjs --contract-store <extracted archive>` in the root
   of the repository. Verify: it exits 0.
-- [ ] 7.2 Run `go vet ./...`, `go run ./internal/cmd/gen -check`, `go run ./internal/cmd/headers`
+- [x] 7.2 Run `go vet ./...`, `go run ./internal/cmd/gen -check`, `go run ./internal/cmd/headers`
   and `mise run lint`. Verify: each exits 0.
 - [x] 7.3 Run `openspec validate 82-add-parse-report-ops --strict` and
   `openspec validate --all --strict`. Verify: both exit 0.
