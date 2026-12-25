@@ -148,7 +148,7 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    `yaml` imports `oscal/v1`, and `oscal/v1` never imports it, so a program that imports only `oscal/v1` links no YAML
    library. The `init` function of `oscal/v1/yaml` calls `reference.SetYAML`, which makes the resolve operations read a
    YAML target. Today `oscal/v1` exports the generated model types,
-   `OSCALRelease`, the error model and the document operations. The document operations are `Parse`,
+   `OSCALRelease`, `SpecArtifactVersion`, the error model and the document operations. The document operations are `Parse`,
    `ParseString`, `ParseFile`, the eight typed parsers such as `ParseCatalog`, `Valid`, `Serialize`,
    `SerializeOption` and `Compact`. The element operations are `ElementTypes`, `ValidateElement` and
    `ElementResult`, in `oscal/v1/element.go`. Each generated struct type has `MarshalJSON`. Each of the eight

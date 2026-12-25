@@ -21,7 +21,8 @@
 // # OSCAL release
 //
 // The constant [OSCALRelease] holds the OSCAL release that the types model. The release is the build metadata of the
-// pinned version of the spec artifact.
+// pinned version of the spec artifact. The constant [SpecArtifactVersion] holds the version of the pinned spec
+// artifact.
 //
 // # Namespace
 //

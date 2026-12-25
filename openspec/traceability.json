@@ -12,6 +12,12 @@
       ]
     },
     {
+      "name": "SpecArtifactVersion",
+      "requirements": [
+        "VER-009"
+      ]
+    },
+    {
       "name": "Error",
       "requirements": [
         "ERR-001",
@@ -790,7 +796,7 @@
     "VER-002": "implemented",
     "VER-005": "implemented",
     "VER-007": "implemented",
-    "VER-009": "not-implemented",
+    "VER-009": "implemented",
     "YML-001": "implemented",
     "YML-002": "implemented",
     "YML-003": "implemented",
@@ -886,5 +892,5 @@
       "yaml-parse-report-typed/wrong-document-type"
     ]
   },
-  "badge": "0.14.0+oscal.1.2.3 | 92% implemented | 100% pass (77 expected failures)"
+  "badge": "0.14.0+oscal.1.2.3 | 93% implemented | 100% pass (77 expected failures)"
 }
