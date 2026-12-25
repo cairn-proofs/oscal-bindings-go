@@ -23,13 +23,13 @@ type serializeOptions struct {
 	compact bool
 }
 
-// Compact returns the option that makes [Serialize] write the compact form [SER-003]. The compact form has no white
+// Compact returns the option that makes [Serialize] write the compact form. The compact form has no white
 // space outside strings.
 func Compact() SerializeOption {
 	return func(o *serializeOptions) { o.compact = true }
 }
 
-// Serialize writes doc as OSCAL JSON [SER-003]. The default output is the pretty form: each member and each item is on
+// Serialize writes doc as OSCAL JSON. The default output is the pretty form: each member and each item is on
 // its own line, with two spaces of indent for each level. The option [Compact] selects the compact form. Both forms hold
 // the same document. A document that [Parse] read has, in its canonical form, the canonical form of the input [SER-004].
 //

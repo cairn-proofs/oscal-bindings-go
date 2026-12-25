@@ -303,7 +303,7 @@ func stringsOf(value *object, kind string, out *[]string) {
 
 // walkMarkupStrings collects each string that is a value of a member named in markup. The key is the name of the member
 // that holds value. An array takes the name of its member, so each string of a markup array is a markup value. A string
-// of another member is not collected, for example the value of a prop [PRR-053].
+// of another member is not collected, for example the value of a prop [PRR-038].
 func walkMarkupStrings(key string, value any, markup map[string]bool, out *[]string) {
 	switch value := value.(type) {
 	case string:
@@ -322,7 +322,7 @@ func walkMarkupStrings(key string, value any, markup map[string]bool, out *[]str
 }
 
 // markupStringsOf collects each markup value of the object, from the same members as stringsOf. A markup value is a
-// string of a member whose name is in markup [PRR-053].
+// string of a member whose name is in markup [PRR-038].
 func markupStringsOf(value *object, kind string, markup map[string]bool, out *[]string) {
 	skip := skippedMembers(kind)
 	for _, member := range value.members {
