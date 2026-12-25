@@ -102,6 +102,30 @@ func TestElementTwoComponentsWithOneIdentifier(t *testing.T) {
 		"oscal-system-implementation-component-uuid-index $[0]['components'][1]")
 }
 
+// TestElementIndexFailuresOverTheLimit checks that the failure limit applies to the failures of the index entries that
+// CEV-010 now admits [CEV-012]. A catalog with 1,002 parties that share one uuid gives 1,001 failures of
+// oscal-index-metadata-party-uuid, so the result holds the first 1,000 and is incomplete.
+func TestElementIndexFailuresOverTheLimit(t *testing.T) {
+	members, ok := tree(t, partiesDoc(FailureLimit+2)).(jsontree.Object)
+	if !ok || len(members) != 1 || members[0].Key != "catalog" {
+		t.Fatal("the catalog document does not hold one member catalog")
+	}
+	res, err := CheckElement(Default, "catalog", members[0].Value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Incomplete || len(res.Failures) != FailureLimit {
+		t.Fatalf("the result has %d failures and Incomplete %v, want %d and true",
+			len(res.Failures), res.Incomplete, FailureLimit)
+	}
+	for i, f := range res.Failures {
+		if f.ID != "oscal-index-metadata-party-uuid" {
+			t.Fatalf("failure %d is %s at %s, want only failures of oscal-index-metadata-party-uuid",
+				i, f.ID, f.Location)
+		}
+	}
+}
+
 // TestElementEntryWithNoID checks that an entry with no id gives no failure for an element, and that an entry with an
 // id does [CEV-003].
 func TestElementEntryWithNoID(t *testing.T) {

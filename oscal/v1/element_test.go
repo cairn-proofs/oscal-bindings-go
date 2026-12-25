@@ -132,6 +132,39 @@ func TestElementInvalidIsNotAnError(t *testing.T) {
 	}
 }
 
+// TestElementIndexConstraintFailure tests [CEV-010.04] through ValidateElement. A catalog whose metadata link names a
+// missing back-matter resource is invalid, and the same link resolves when the catalog holds that resource.
+func TestElementIndexConstraintFailure(t *testing.T) {
+	const (
+		id       = "oscal-metadata-link-reference-index-back-matter-resource"
+		location = "$[0]['metadata']['links'][0]"
+		resource = "33333333-3333-4333-8333-333333333333"
+	)
+	catalog := func(href, backMatter string) string {
+		return `{"uuid":"11111111-1111-4111-8111-111111111111","metadata":{"title":"t",` +
+			`"last-modified":"2024-01-02T03:04:05Z","version":"1","oscal-version":"1.2.3",` +
+			`"links":[{"rel":"reference","href":"` + href + `"}]}` + backMatter + `}`
+	}
+
+	t.Run("a link to a missing resource", func(t *testing.T) {
+		res := validElement(t, "catalog", catalog("#missing", ""))
+		if res.Valid || res.Incomplete || res.Limit != "" || len(res.Failures) != 1 {
+			t.Fatalf("the result is %+v, want one constraint failure and valid false", res)
+		}
+		if f := res.Failures[0]; f.ConstraintID != id || f.Location != location {
+			t.Errorf("the failure is %+v, want %s at %s", f, id, location)
+		}
+	})
+
+	t.Run("a link to a resource of the catalog", func(t *testing.T) {
+		backMatter := `,"back-matter":{"resources":[{"uuid":"` + resource + `"}]}`
+		res := validElement(t, "catalog", catalog("#"+resource, backMatter))
+		if !res.Valid || res.Incomplete || res.Limit != "" || len(res.Failures) != 0 {
+			t.Errorf("the result is %+v, want a valid result", res)
+		}
+	})
+}
+
 // TestElementList tests [EOP-003.03], and the location of a failure in the second item.
 func TestElementList(t *testing.T) {
 	list := `[` + mappingWith("55555555-5555-4555-8555-555555555555") + `,` + mappingWith("66666666-6666-4666-8666-666666666666") + `]`
