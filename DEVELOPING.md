@@ -13,7 +13,7 @@ download URL in `pin.archive`. The test `TestRecordRepeatsThePin` fails when the
 when `pin.archive` is not an `https://` URL ([PIN-003](openspec/specs/spec-pin/spec.md)). The tools and the hook take the
 pin only from these two places. The repository holds no copy of the archive.
 
-1. `Version` is the pinned version of the spec artifact: `0.13.0+oscal.1.2.3`.
+1. `Version` is the pinned version of the spec artifact: `0.14.0+oscal.1.2.3`.
 2. `SHA256` is the hash of the release archive of that version.
 3. `ArchiveURL` is the download URL of the release archive.
 4. The OSCAL release is the build metadata of `Version` after `+oscal.`. For this pin, the release is `1.2.3`.
@@ -39,9 +39,9 @@ To change the pin, do these steps in order:
 4. Extract the new archive to a temporary directory. In the root of the repository, run
    `mise exec -- sh <extracted archive>/templates/binding/bin/install.sh --openspec` with no other argument. The script
    verifies the file of `OSCAL_SPECS_ARCHIVE` by `pin.sha256`. It writes `pin.archive`, `.githooks/pre-commit`, the
-   contract store block of `AGENTS.md` between its two marker lines, and `badge` in the record. It registers the
-   archive as an OpenSpec store, and it keeps `openspec/config.yaml` and `openspec/spec-ids.yaml`. It reports each
-   requirement that has no status in the record. Then run
+   contract store block of `AGENTS.md` between its two marker lines, `badge` in the record, and the conformance report
+   `docs/conformance.md`. It registers the archive as an OpenSpec store, and it keeps `openspec/config.yaml` and
+   `openspec/spec-ids.yaml`. It reports each requirement that has no status in the record. Then run
    `node <extracted archive>/templates/binding/bin/check-binding.mjs --contract-store <extracted archive>`. It exits
    0, except for the requirements that have no status and for `[record-corpus]` when the new corpus has another number
    of cases than `corpus.cases`. Step 9 repairs both.
@@ -51,8 +51,8 @@ To change the pin, do these steps in order:
    binding.
 6. Give `not-offered` by hand to each conditional requirement of a feature that this binding does not offer, also when
    the requirement is not new. These are the requirements of the index with `conditional` `true`. The binding offers no
-   resolver of its own and no evaluator of the archive. It offers YAML in the package `oscal/v1/yaml`, so no YAML
-   requirement gets `not-offered`. The section "The requirement statuses" states when
+   resolver of its own, no evaluator of the archive and no command-line validator. It offers YAML in the package
+   `oscal/v1/yaml`, so no YAML requirement gets `not-offered`. The section "The requirement statuses" states when
    `go test ./...` accepts the status.
 7. Copy three files of the new archive into the binding without a change. Do not edit them.
    1. `schemas/<release>/oscal_complete_schema.json` to `internal/schemacheck/oscal_complete_schema.json`.
@@ -69,7 +69,7 @@ To change the pin, do these steps in order:
    corpus run uses the generated model, so the model comes first. Until the refresh, the hook fails with
    `[record-corpus]` when the new corpus has another number of cases than `corpus.cases`. Then derive the statuses with
    the steps of the section "The requirement statuses". They read `corpus`, so they come after it. Last, run the command
-   of step 4 again to refresh `badge`, and then the checker, which now exits 0.
+   of step 4 again to refresh `badge` and write the report, and then the checker, which now exits 0.
 10. Move the contract links in `openspec/specs/` and `docs/` to the tag of the new release. Change the version in item 1
    of this section and in `.agents/summary/`. `docs/performance.md` names the version of its measurements, so change it
    only with new measurements.
@@ -94,7 +94,7 @@ Refresh `corpus` after a pin move, and after a change of `oscal/v1/testdata/conf
 2. Extract the pinned archive, which `mise run archive` copies to `.cache/oscal-bindings-specs.tar.gz`, to a temporary
    directory. In the root of the repository, run
    `node <extracted archive>/templates/binding/bin/check-binding.mjs --contract-store <extracted archive> --write --results .cache/corpus-results.json`.
-   It writes `corpus` and `badge`. Do not edit them by hand.
+   It writes `corpus`, `badge` and the conformance report `docs/conformance.md`. Do not edit them by hand.
 3. Run `go test ./oscal/v1 -run '^TestConformance$'` again. It passes. It does not change the record.
 4. Refresh the statuses with the steps of the section "The requirement statuses". A change of `corpus` can change the
    evidence of a requirement.
@@ -133,10 +133,10 @@ register a scenario:
 3. For example:
 
    ```go
-   // TestManifestChecks checks the failures of the manifest.
+   // TestCollisionNamesExist checks that the package exports both names of a collision.
    //
-   //spec:proves GEN-001.01 GEN-003.02
-   func TestManifestChecks(t *testing.T) {
+   //spec:proves GEN-005.01
+   func TestCollisionNamesExist(t *testing.T) {
    ```
 4. The function must be a top-level `TestXxx(t *testing.T)` in a `_test.go` file that `go test ./...` builds, and it
    must not call `Skip`, `Skipf` or `SkipNow`. The identifier must be a scenario, not a requirement. `TestRecordStatuses`

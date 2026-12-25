@@ -67,6 +67,14 @@ type Adapter interface {
 	ParseTyped(text, documentType string) error
 	// ParseFile parses the file at path.
 	ParseFile(path string) error
+	// ParseReport parses the input with the generic parse-report operation of its form: the bytes for the form
+	// "bytes", and the text otherwise. It returns the JSON of the report, the structured entries of the report, and
+	// the error of the parse.
+	ParseReport(in Input) (document []byte, failures []oscalerr.Failure, err error)
+	// ParseReportFile parses the file at path with the parse-report operation, and returns its report.
+	ParseReportFile(path string) (document []byte, failures []oscalerr.Failure, err error)
+	// ParseReportTyped parses text with the parse-report operation of documentType, and returns its report.
+	ParseReportTyped(text, documentType string) (document []byte, failures []oscalerr.Failure, err error)
 	// YAMLRoundTrip parses the input with the YAML parse operation of its form: the bytes for the form "bytes", the file
 	// at the path for the form "path", and the text otherwise. It returns the JSON that the JSON serialization of the
 	// result gives, the YAML that the YAML serialization of the result gives, and the error of the parse.
@@ -78,6 +86,14 @@ type Adapter interface {
 	YAMLParseFile(path string) error
 	// YAMLParseTyped parses text with the typed YAML parser of documentType.
 	YAMLParseTyped(text, documentType string) error
+	// YAMLParseReport parses the input with the YAML parse-report operation of its form: the bytes for the form
+	// "bytes", and the text otherwise. It returns the JSON of the report, the structured entries of the report, and
+	// the error of the parse.
+	YAMLParseReport(in Input) (document []byte, failures []oscalerr.Failure, err error)
+	// YAMLParseReportFile parses the file at path with the YAML parse-report operation, and returns its report.
+	YAMLParseReportFile(path string) (document []byte, failures []oscalerr.Failure, err error)
+	// YAMLParseReportTyped parses text with the YAML parse-report operation of documentType, and returns its report.
+	YAMLParseReportTyped(text, documentType string) (document []byte, failures []oscalerr.Failure, err error)
 	// AssessmentPeriod parses text, wraps the result in the document facade and requests the assessment period.
 	// A bound is nil when the facade returns no datetime for it.
 	AssessmentPeriod(text string) (start, end *string, err error)

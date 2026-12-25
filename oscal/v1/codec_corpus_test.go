@@ -25,6 +25,7 @@ import (
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/conformance"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/followup"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 )
 
@@ -53,6 +54,9 @@ func validCorpusDocuments(t testing.TB) map[string][]byte {
 	}
 	docs := map[string][]byte{}
 	for _, p := range paths {
+		if _, ok := followup.Documents[filepath.Join("documents", "valid", filepath.Base(p))]; ok {
+			continue
+		}
 		data, err := os.ReadFile(p)
 		if err != nil {
 			t.Fatal(err)

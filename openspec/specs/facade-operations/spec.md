@@ -30,7 +30,7 @@ The method `Wrapper() OscalDocument` of a facade SHALL return `doc`.
 
 The package SHALL export the sealed interface `DocumentBody`, which only the eight body types, such
 as `*Catalog`, implement. A facade that `NewFacade` returns SHALL have these methods, which read the
-wrapper at each call and never fail ([FAC-002]):
+wrapper at each call and never fail ([FAC-001]):
 
 1. `Body() DocumentBody`: a pointer to the body in the wrapper.
 2. `Metadata() *Metadata`: a pointer to the metadata of the body.
@@ -82,7 +82,7 @@ A `Facade` SHALL have `AssessmentPeriod() (start, end *string, err error)` for t
 [FAC-004], [FAC-005] and [FAC-006]. A bound is nil when it is empty. Each other bound is a new
 pointer to the datetime text of the document, with no change. For a wrapper that is not
 `*AssessmentPlanDocument` or `*AssessmentResultsDocument`, the method SHALL return nil bounds and an
-`*Error` in the category `ErrAccess` ([ERR-007]).
+`*Error` in the category `ErrAccess` ([FAC-004]).
 
 #### Scenario: FOP-004.01 A catalog
 
@@ -153,14 +153,12 @@ A zero `Facade`, or a nil `*Facade`, holds no document. Each method of [FOP-001]
 - **WHEN** a caller calls `AssessmentPeriod` on a nil `*Facade`
 - **THEN** the call panics, and the message names `NewFacade`
 
-[ERR-007]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-007-a-type-restricted-accessor-on-an-unsupported-document-type-is-an-access-error
-[FAC-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-001-a-uniform-facade-wraps-any-document-type
-[FAC-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-002-the-facade-reads-common-fields-without-type-branching
-[FAC-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-003-the-facade-can-be-built-from-text-bytes-or-a-file
-[FAC-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-004-the-assessment-period-accessor-is-restricted-to-assessment-plan-and-assessment-results
-[FAC-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-005-the-assessment-period-of-an-assessment-plan-aggregates-task-timing
-[FAC-006]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-006-the-assessment-period-of-assessment-results-aggregates-result-dates
-[FAC-007]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-007-the-bounds-of-the-assessment-period-are-datetime-values-ordered-by-instant
+[FAC-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-001-a-uniform-facade-wraps-any-document-type
+[FAC-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-003-the-facade-can-be-built-from-text-bytes-or-a-file
+[FAC-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-004-the-assessment-period-accessor-is-restricted-to-assessment-plan-and-assessment-results
+[FAC-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-005-the-assessment-period-of-an-assessment-plan-aggregates-task-timing
+[FAC-006]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-006-the-assessment-period-of-assessment-results-aggregates-result-dates
+[FAC-007]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-facade/spec.md#requirement-fac-007-the-bounds-of-the-assessment-period-are-datetime-values-ordered-by-instant
 [FOP-001]: #requirement-fop-001-newfacade-wraps-a-document
 [FOP-002]: #requirement-fop-002-the-facade-reads-the-common-fields-of-each-document-type
 [FOP-004]: #requirement-fop-004-assessmentperiod-gives-the-bounds-as-text

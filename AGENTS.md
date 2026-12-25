@@ -38,15 +38,19 @@ spec. Do not cite a requirement that the contract store implements.
 2. A binding-local requirement is in `openspec/specs/` of this binding. Its identifier uses a prefix of this binding
    from `openspec/spec-ids.yaml`, never a prefix of the contract store [SRF-010].
 3. The traceability record, `openspec/traceability.json` by default, holds one entry for each public operation
-   [SRF-003]. Each contract identifier in it is in the requirement index of the pinned archive [SRF-004].
+   [SRF-003]. Each contract identifier in it is in the requirement index of the pinned archive [SRF-016].
 4. The record also holds `pin`, a status for each requirement in the index [SRF-016], the `badge` text [SRF-017], and
    optionally the result of the corpus [SRF-019]. `pin` is the only place that holds the pin of this binding.
-   `pin.archive` is the URL of the release asset that holds the pinned archive [SRF-021], and `pin.sha256` fixes the
+   `pin.archive` is the URL of the release asset that holds the pinned archive [SRF-015], and `pin.sha256` fixes the
    content. The workflow `pin-move-check.yml` compares `pin.sha256` with the hashes that each release publishes.
 5. This binding keeps its expected conformance failures in its own repository [VER-007].
-6. This binding can run the evaluator that the pinned archive ships in `evaluator/<language>/`. It then keeps the files
-   of its copy with no change, and gives the `language` and the `path` of the copy in the member `evaluator` of the
-   record. On each pin move, copy the directory again. Do not edit a file of the copy [SRF-020].
+6. This binding can run the evaluator that the pinned archive ships in `evaluator/<language>/`. A JavaScript or Python
+   binding keeps the files of its copy with no change, and gives the `language` and the `path` of the copy in the member
+   `evaluator` of the record. On each pin move, copy the directory again. Do not edit a file of the copy [SRF-020]. A Go
+   binding requires the module `github.com/cairn-proofs/oscal-bindings-specs/evaluator/go` at the version of the pin, with
+   no `replace` directive, and keeps no `go.work` file and no `vendor/` copy of the module at its root [SRF-024]. It
+   commits `go.mod` and `go.sum`, and gives `language` `go` and the module `version` in the member `evaluator`, with no
+   `path` [SRF-023].
 
 ### Where a change goes
 
@@ -70,7 +74,7 @@ spec. Do not cite a requirement that the contract store implements.
    4. Give a status to each new requirement, and apply the requirements of the new release. Give `not-offered`, as
       [SRF-016] states, to each conditional requirement of a feature that this binding does not offer, also when the
       requirement is not new.
-   5. Run the script again to refresh `badge`.
+   5. Run the script again to refresh `badge` and to write the conformance report. Commit the report.
 
 ### Checks before each commit
 
@@ -78,10 +82,11 @@ The pre-commit hook reads `pin.sha256` from the staged record, and verifies the 
 names by that hash. The hook fails when the variable is not set or names no file. Its message holds the `pin.archive`
 URL. Then it runs the binding checker of that archive on the staged files. When the staged files hold
 `openspec/spec-ids.yaml`, it also runs `openspec validate --all --strict`. The binding checker checks the traceability
-record: its contract identifiers, its statuses, its corpus result and its badge. For a binding that has
-`openspec/spec-ids.yaml`, it also applies the identifier rules of the contract store to the specs of this binding. Each
-failure starts with the name of its rule. Fix the cause. Run the checker with `--write` to refresh `badge`. Do not skip
-the hook with `--no-verify`.
+record: its contract identifiers, its statuses, its corpus result and its badge. It also checks the conformance report,
+`docs/conformance.md` by default, which restates the record. For a binding that has `openspec/spec-ids.yaml`, it also
+applies the identifier rules of the contract store to the specs of this binding. Each failure starts with the name of
+its rule. Fix the cause. Run the checker with `--write` to refresh `badge` and to write the report, and commit the
+report with the record. Do not skip the hook with `--no-verify`.
 
 ### When this binding uses OpenSpec
 
@@ -173,8 +178,12 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    (`MarkupMembers`), which the pruning of `internal/profile` reads.
 5. `internal/gen` and `internal/cmd/gen` generate `oscal/v1/models_gen.go`.
 6. `internal/conformance` runs the corpus through the `Adapter` interface. It has no reference to `oscal/v1`. The
-   adapter is in `oscal/v1/conformance_test.go`. The four YAML methods of `Adapter` run the `yaml-*` operations, and the
-   runner skips only a case with `"yaml": false`. `yaml.go` holds the `yaml-round-trip` step. The canonical JSON helper moved to `internal/canonical`.
+   adapter is in `oscal/v1/conformance_test.go`. The six YAML parse methods are `YAMLParse`, `YAMLParseFile`,
+   `YAMLParseTyped`, `YAMLParseReport`, `YAMLParseReportFile` and `YAMLParseReportTyped`. `YAMLRoundTrip` runs the
+   `yaml-round-trip` operation. The six report methods are `ParseReport`, `ParseReportFile`, `ParseReportTyped`,
+   `YAMLParseReport`, `YAMLParseReportFile` and `YAMLParseReportTyped`, and they return `ErrNotImplemented` until the
+   report forms have an implementation. The runner skips only a case with `"yaml": false`. `yaml.go` holds the
+   `yaml-round-trip` step. The canonical JSON helper moved to `internal/canonical`.
 7. `internal/specartifact` and `internal/specpin` hold the pin and give hash-checked access to the archive.
 8. `internal/cmd/specfetch` fills the archive cache and prints its path. Use that path for the binding checker.
 9. `internal/query` compiles the RFC 9535 queries of the constraint manifest and selects nodes from
@@ -223,11 +232,15 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
     status `not-offered` by hand for a conditional requirement of a feature that this binding does not offer, and
     `Derive` keeps it only when the requirement is conditional in the index and has no evidence. The specs are in
     `openspec/specs/requirement-status` (prefix `RST`).
-20. `internal/releasegate` has only a test. It reads `.github/workflows/release.yml` and `.github/workflows/build.yml` as
+20. `internal/followup` lists the corpus documents whose expected result waits for a follow-up issue of this
+    repository. `Documents` maps the path of each document to the number of its issue. The test
+    `TestEachListedDocumentWaitsForItsIssue` fails when a listed document gives its expected result, and the tests that
+    read the corpus skip a listed document.
+21. `internal/releasegate` has only a test. It reads `.github/workflows/release.yml` and `.github/workflows/build.yml` as
     text, and checks that the release pipeline runs `go test ./...` (the corpus) before it creates the tag, and that the
     attestation covers each published asset [SRF-022].
 
-21. `internal/yamljson` converts one YAML document to JSON text (`Convert`). It is the only package of the module,
+22. `internal/yamljson` converts one YAML document to JSON text (`Convert`). It is the only package of the module,
     besides `internal/conformance`, that imports `go.yaml.in/yaml/v4`. It types each scalar from the schema with the
     cursor of `internal/schemacheck`, and applies the limits `json-depth`, `yaml-alias-nodes` and `yaml-alias-bytes`.
     It has no reference to `oscal/v1`. The requirements of the YAML operations have the prefix `YOP`.
@@ -248,7 +261,8 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    requirement is conditional in the index and has no evidence. The steps are in the section "The requirement
    statuses" of `DEVELOPING.md`.
 3. When an adapter method gets a body, the run fails for each listed case that now passes. Remove those ids from
-   `oscal/v1/testdata/conformance-expected-failures.txt`.
+   `oscal/v1/testdata/conformance-expected-failures.txt`. A follow-up issue also removes its documents from
+   `followup.Documents`.
 4. The methods `Parse`, `ParseTyped`, `ParseFile`, `RoundTrip`, `YAMLRoundTrip`, `YAMLParse`, `YAMLParseFile`,
    `YAMLParseTyped`, `ResolveImport`, `ResolveDocumentLink`, `ResolveLink` and `CheckRemoteConstraints` of the adapter
    call the public API only. Do not add a test export or an

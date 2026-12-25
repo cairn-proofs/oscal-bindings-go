@@ -1,8 +1,8 @@
 {
   "format": 2,
   "pin": {
-    "archive": "https://github.com/cairn-proofs/oscal-bindings-specs/releases/download/v0.13.0%2Boscal.1.2.3/oscal-bindings-specs-0.13.0%2Boscal.1.2.3.tar.gz",
-    "sha256": "753f001dc6403294e017cae1d73bf0544cb7346fcd64e32a94968e688b89dfde"
+    "archive": "https://github.com/cairn-proofs/oscal-bindings-specs/releases/download/v0.14.0%2Boscal.1.2.3/oscal-bindings-specs-0.14.0%2Boscal.1.2.3.tar.gz",
+    "sha256": "6903f31a95c724dd033cf9f805279e82dcdcb6379cd7364f7ac560e98b65c60c"
   },
   "operations": [
     {
@@ -15,11 +15,10 @@
       "name": "Error",
       "requirements": [
         "ERR-001",
-        "ERR-003",
+        "PRS-022",
         "ERR-009",
         "ERR-010",
         "PRS-006",
-        "PRS-011",
         "PRS-012"
       ]
     },
@@ -33,7 +32,7 @@
     {
       "name": "Failure",
       "requirements": [
-        "ERR-003",
+        "PRS-022",
         "PRS-006",
         "PRS-015"
       ]
@@ -49,14 +48,14 @@
       "name": "ErrParse",
       "requirements": [
         "ERR-001",
-        "ERR-004"
+        "PRS-001"
       ]
     },
     {
       "name": "ErrDocumentTypeMismatch",
       "requirements": [
         "ERR-001",
-        "ERR-005",
+        "PRS-003",
         "ERR-009"
       ]
     },
@@ -64,21 +63,21 @@
       "name": "ErrNotFound",
       "requirements": [
         "ERR-001",
-        "ERR-006"
+        "PRS-002"
       ]
     },
     {
       "name": "ErrAccess",
       "requirements": [
         "ERR-001",
-        "ERR-007"
+        "FAC-004"
       ]
     },
     {
       "name": "ErrUnknownElementType",
       "requirements": [
         "ERR-001",
-        "ERR-008"
+        "ELV-003"
       ]
     },
     {
@@ -106,21 +105,21 @@
       "name": "ErrReference",
       "requirements": [
         "ERR-001",
-        "ERR-014"
+        "ERR-009"
       ]
     },
     {
       "name": "ErrIntegrity",
       "requirements": [
         "ERR-001",
-        "ERR-015"
+        "ERR-009"
       ]
     },
     {
       "name": "ErrResolution",
       "requirements": [
         "ERR-001",
-        "ERR-016"
+        "ERR-009"
       ]
     },
     {
@@ -131,8 +130,7 @@
         "PRS-020",
         "PRS-021",
         "PRS-022",
-        "PRS-023",
-        "ERR-004"
+        "PRS-023"
       ]
     },
     {
@@ -143,8 +141,7 @@
         "PRS-020",
         "PRS-021",
         "PRS-022",
-        "PRS-023",
-        "ERR-004"
+        "PRS-023"
       ]
     },
     {
@@ -152,7 +149,6 @@
       "requirements": [
         "PRS-002",
         "PRS-010",
-        "ERR-006",
         "ERR-012"
       ]
     },
@@ -166,84 +162,71 @@
       "name": "ParseAssessmentPlan",
       "requirements": [
         "PRS-003",
-        "PRS-010",
-        "ERR-005"
+        "PRS-010"
       ]
     },
     {
       "name": "ParseAssessmentResults",
       "requirements": [
         "PRS-003",
-        "PRS-010",
-        "ERR-005"
+        "PRS-010"
       ]
     },
     {
       "name": "ParseCatalog",
       "requirements": [
         "PRS-003",
-        "PRS-010",
-        "ERR-005"
+        "PRS-010"
       ]
     },
     {
       "name": "ParseComponentDefinition",
       "requirements": [
         "PRS-003",
-        "PRS-010",
-        "ERR-005"
+        "PRS-010"
       ]
     },
     {
       "name": "ParseMappingCollection",
       "requirements": [
         "PRS-003",
-        "PRS-010",
-        "ERR-005"
+        "PRS-010"
       ]
     },
     {
       "name": "ParsePlanOfActionAndMilestones",
       "requirements": [
         "PRS-003",
-        "PRS-010",
-        "ERR-005"
+        "PRS-010"
       ]
     },
     {
       "name": "ParseProfile",
       "requirements": [
         "PRS-003",
-        "PRS-010",
-        "ERR-005"
+        "PRS-010"
       ]
     },
     {
       "name": "ParseSystemSecurityPlan",
       "requirements": [
         "PRS-003",
-        "PRS-010",
-        "ERR-005"
+        "PRS-010"
       ]
     },
     {
       "name": "Serialize",
       "requirements": [
-        "SER-003",
         "SER-004"
       ]
     },
     {
       "name": "SerializeOption",
-      "requirements": [
-        "SER-003"
-      ]
+      "binding-local": "OPS-005"
     },
     {
       "name": "Compact",
-      "requirements": [
-        "SER-003"
-      ]
+      "binding-local": "OPS-005"
     },
     {
       "name": "ElementTypes",
@@ -270,7 +253,6 @@
         "CNS-018",
         "CNS-023",
         "CNS-024",
-        "ERR-008",
         "ERR-011",
         "PRS-009"
       ]
@@ -279,19 +261,17 @@
       "name": "Facade",
       "requirements": [
         "FAC-001",
-        "FAC-002",
         "FAC-004",
         "FAC-005",
         "FAC-006",
         "FAC-007",
-        "ERR-007",
         "PRS-008"
       ]
     },
     {
       "name": "DocumentBody",
       "requirements": [
-        "FAC-002"
+        "FAC-001"
       ]
     },
     {
@@ -325,7 +305,6 @@
       "name": "NewHash",
       "requirements": [
         "BMB-001",
-        "BMB-005",
         "ERR-013"
       ]
     },
@@ -345,7 +324,6 @@
       "name": "NewRlink",
       "requirements": [
         "BMB-002",
-        "BMB-005",
         "ERR-013",
         "PRS-017"
       ]
@@ -373,7 +351,6 @@
       "requirements": [
         "BMB-003",
         "BMB-004",
-        "BMB-005",
         "ERR-013"
       ]
     },
@@ -441,8 +418,7 @@
         "REF-013",
         "REF-014",
         "ERR-001",
-        "ERR-014",
-        "ERR-015"
+        "ERR-009"
       ]
     },
     {
@@ -461,8 +437,7 @@
         "REF-015",
         "REF-016",
         "ERR-001",
-        "ERR-014",
-        "ERR-015"
+        "ERR-009"
       ]
     },
     {
@@ -489,8 +464,7 @@
         "REF-015",
         "REF-016",
         "ERR-001",
-        "ERR-014",
-        "ERR-015"
+        "ERR-009"
       ]
     },
     {
@@ -507,7 +481,6 @@
         "PRR-001",
         "PRR-002",
         "PRR-003",
-        "PRR-004",
         "PRR-005",
         "PRR-006",
         "PRR-007",
@@ -525,16 +498,13 @@
         "PRR-019",
         "PRR-020",
         "PRR-021",
-        "PRR-022",
         "PRR-023",
-        "PRR-024",
         "PRR-025",
         "PRR-026",
         "PRR-027",
         "PRR-028",
         "PRR-029",
         "PRR-030",
-        "PRR-031",
         "PRR-032",
         "PRR-033",
         "PRR-034",
@@ -546,16 +516,14 @@
         "PRR-040",
         "PRR-041",
         "PRR-042",
-        "PRR-043",
         "PRR-044",
         "PRR-045",
         "PRR-046",
         "PRR-047",
         "PRR-048",
         "PRR-049",
-        "PRR-050",
         "ERR-001",
-        "ERR-016"
+        "ERR-009"
       ]
     },
     {
@@ -659,7 +627,14 @@
     "BMB-002": "implemented",
     "BMB-003": "implemented",
     "BMB-004": "implemented",
-    "BMB-005": "implemented",
+    "CLI-001": "not-offered",
+    "CLI-002": "not-offered",
+    "CLI-003": "not-offered",
+    "CLI-004": "not-offered",
+    "CLI-005": "not-offered",
+    "CLI-006": "not-offered",
+    "CLI-007": "not-offered",
+    "CLI-008": "not-offered",
     "CNS-006": "implemented",
     "CNS-007": "implemented",
     "CNS-008": "implemented",
@@ -688,37 +663,23 @@
     "ELV-006": "implemented",
     "ERR-001": "implemented",
     "ERR-002": "implemented",
-    "ERR-003": "implemented",
-    "ERR-004": "implemented",
-    "ERR-005": "implemented",
-    "ERR-006": "implemented",
-    "ERR-007": "implemented",
-    "ERR-008": "implemented",
     "ERR-009": "implemented",
     "ERR-010": "implemented",
     "ERR-011": "implemented",
     "ERR-012": "implemented",
     "ERR-013": "implemented",
-    "ERR-014": "implemented",
-    "ERR-015": "implemented",
-    "ERR-016": "implemented",
+    "ERR-017": "implemented",
     "FAC-001": "implemented",
-    "FAC-002": "implemented",
     "FAC-003": "implemented",
     "FAC-004": "implemented",
     "FAC-005": "implemented",
     "FAC-006": "implemented",
     "FAC-007": "implemented",
-    "GEN-001": "implemented",
-    "GEN-002": "implemented",
-    "GEN-003": "implemented",
-    "GEN-004": "implemented",
     "GEN-005": "implemented",
     "GEN-006": "not-implemented",
     "PRR-001": "implemented",
     "PRR-002": "implemented",
     "PRR-003": "implemented",
-    "PRR-004": "implemented",
     "PRR-005": "implemented",
     "PRR-006": "implemented",
     "PRR-007": "implemented",
@@ -736,16 +697,13 @@
     "PRR-019": "implemented",
     "PRR-020": "implemented",
     "PRR-021": "implemented",
-    "PRR-022": "implemented",
     "PRR-023": "implemented",
-    "PRR-024": "implemented",
     "PRR-025": "implemented",
     "PRR-026": "implemented",
     "PRR-027": "implemented",
     "PRR-028": "implemented",
     "PRR-029": "implemented",
     "PRR-030": "implemented",
-    "PRR-031": "implemented",
     "PRR-032": "implemented",
     "PRR-033": "implemented",
     "PRR-034": "implemented",
@@ -757,28 +715,23 @@
     "PRR-040": "implemented",
     "PRR-041": "implemented",
     "PRR-042": "implemented",
-    "PRR-043": "implemented",
     "PRR-044": "implemented",
     "PRR-045": "implemented",
     "PRR-046": "implemented",
     "PRR-047": "implemented",
     "PRR-048": "implemented",
     "PRR-049": "implemented",
-    "PRR-050": "implemented",
     "PRR-051": "implemented",
     "PRR-052": "implemented",
-    "PRR-053": "implemented",
     "PRS-001": "implemented",
     "PRS-002": "implemented",
     "PRS-003": "implemented",
     "PRS-004": "implemented",
-    "PRS-005": "implemented",
     "PRS-006": "implemented",
     "PRS-007": "implemented",
     "PRS-008": "implemented",
     "PRS-009": "implemented",
     "PRS-010": "implemented",
-    "PRS-011": "implemented",
     "PRS-012": "implemented",
     "PRS-013": "implemented",
     "PRS-014": "implemented",
@@ -786,15 +739,20 @@
     "PRS-016": "implemented",
     "PRS-017": "implemented",
     "PRS-018": "implemented",
-    "PRS-019": "implemented",
+    "PRS-019": "not-implemented",
     "PRS-020": "implemented",
     "PRS-021": "implemented",
     "PRS-022": "implemented",
     "PRS-023": "implemented",
-    "PRS-024": "implemented",
     "PRS-025": "implemented",
     "PRS-026": "implemented",
     "PRS-027": "implemented",
+    "PRS-028": "implemented",
+    "PRS-029": "not-implemented",
+    "PRS-030": "implemented",
+    "PRS-031": "not-implemented",
+    "PRS-032": "not-implemented",
+    "PRS-033": "implemented",
     "REF-001": "implemented",
     "REF-002": "implemented",
     "REF-003": "implemented",
@@ -812,14 +770,11 @@
     "REF-015": "implemented",
     "REF-016": "implemented",
     "SER-001": "implemented",
-    "SER-002": "implemented",
-    "SER-003": "implemented",
     "SER-004": "implemented",
     "SER-005": "implemented",
     "SRF-001": "implemented",
     "SRF-002": "not-implemented",
     "SRF-003": "implemented",
-    "SRF-004": "implemented",
     "SRF-005": "not-implemented",
     "SRF-010": "not-implemented",
     "SRF-015": "implemented",
@@ -828,12 +783,14 @@
     "SRF-018": "not-implemented",
     "SRF-019": "implemented",
     "SRF-020": "not-offered",
-    "SRF-021": "implemented",
     "SRF-022": "implemented",
+    "SRF-023": "not-offered",
+    "SRF-024": "not-offered",
     "VER-001": "implemented",
     "VER-002": "implemented",
     "VER-005": "implemented",
     "VER-007": "implemented",
+    "VER-009": "not-implemented",
     "YML-001": "implemented",
     "YML-002": "implemented",
     "YML-003": "implemented",
@@ -843,12 +800,93 @@
     "YML-007": "implemented",
     "YML-008": "implemented",
     "YML-009": "implemented",
-    "YML-010": "implemented"
+    "YML-010": "implemented",
+    "YML-012": "not-implemented"
   },
   "corpus": {
-    "cases": 572,
+    "cases": 632,
     "failed": [],
-    "expected": []
+    "expected": [
+      "round-trip/leap-day-date-time",
+      "round-trip/xsd-white-space",
+      "round-trip/leap-day-date",
+      "round-trip/leap-day-date-1904",
+      "parse/oscal-version-major-2",
+      "parse/oscal-version-major-0",
+      "parse/oscal-version-major-10",
+      "parse/oscal-version-major-2-rc",
+      "parse/uri-reference-space",
+      "parse/uri-reference-invalid-escape",
+      "parse/uri-reference-open-bracket",
+      "parse/uri-reference-trailing-space",
+      "parse/uri-reference-control-character",
+      "parse/uri-space",
+      "parse/uri-reference-non-ascii",
+      "parse/uri-reference-backslash",
+      "parse/uri-reference-trailing-line-feed",
+      "parse/email-control-character",
+      "parse/email-delete-character",
+      "parse/uri-interior-line-separator",
+      "parse/datetime-two-digit-year",
+      "parse/departures-three-faults",
+      "parse/date-two-digit-year",
+      "parse/uri-reference-and-constraint-failure",
+      "parse/constraint/oscal-component-prop-name",
+      "parse/constraint/oscal-component-release-date-value-datatype-defined-component",
+      "parse/constraint/oscal-software-component-prop-name",
+      "parse/constraint/oscal-component-prop-name-values",
+      "parse/constraint/oscal-component-release-date-value-datatype-system-component",
+      "parse/constraint/oscal-component-hardware-service-software-prop-name-values",
+      "parse/constraint/oscal-component-software-prop-name-values",
+      "parse/constraint/oscal-component-interconnection-prop-name-values",
+      "parse/constraint/oscal-component-interconnection-service-software-system-prop-name-values",
+      "parse/constraint/oscal-component-prop-ipaddress-class-values",
+      "parse/constraint/oscal-component-prop-isa-date-value-datatype",
+      "parse/constraint/oscal-component-prop-ipv4address-value-datatype",
+      "parse/constraint/oscal-component-prop-ipv6address-value-datatype",
+      "parse/constraint/oscal-component-prop-uri-value-datatype",
+      "parse/constraint/oscal-component-prop-direction-values",
+      "parse/constraint/oscal-back-matter-resource-prop-published-datatype",
+      "parse/constraint/oscal-system-implementation-component-depends-on-link-index",
+      "parse/constraint/oscal-system-implementation-validation-index",
+      "parse/constraint/oscal-index-system-implementation-component-uuid-service-system-implementation-index-has-key",
+      "round-trip/offset-minus-0230",
+      "round-trip/offset-plus-1345-date",
+      "round-trip/offset-minus-1400",
+      "round-trip/leap-day-offset",
+      "parse/party-without-uuid",
+      "parse/party-without-type",
+      "parse/parameter-without-id",
+      "parse/import-without-href",
+      "parse/set-parameter-without-param-id",
+      "parse/assessment-subject-without-type",
+      "element/parameter-without-id",
+      "parse/base64-without-padding",
+      "parse/base64-pad-bits",
+      "resolve-import/hash-algorithm-unsupported",
+      "resolve-import/hash-matches-and-unsupported",
+      "assessment-period/open-result",
+      "assessment-period/open-last-result",
+      "element/system-implementation-duplicate-component-uuid",
+      "element/system-implementation-dangling-depends-on",
+      "parse-report/constraint-failures",
+      "parse-report/constraint-failures-bytes",
+      "parse-report/conformant",
+      "parse-report/unknown-field-top",
+      "parse-report/not-json",
+      "parse-report/oscal-version-major-2",
+      "parse-report-file/constraint-failures",
+      "parse-report-file/missing-file",
+      "parse-report-typed/constraint-failures",
+      "parse-report-typed/wrong-document-type",
+      "yaml-parse-report/constraint-failures",
+      "yaml-parse-report/constraint-failures-bytes",
+      "yaml-parse-report/unknown-field",
+      "yaml-parse-report-file/constraint-failures",
+      "yaml-parse-report-file/missing-file",
+      "yaml-parse-report-typed/constraint-failures",
+      "yaml-parse-report-typed/wrong-document-type"
+    ]
   },
-  "badge": "0.13.0+oscal.1.2.3 | 96% implemented | 100% pass"
+  "badge": "0.14.0+oscal.1.2.3 | 92% implemented | 100% pass (79 expected failures)"
 }

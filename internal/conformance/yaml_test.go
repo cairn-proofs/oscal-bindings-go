@@ -164,10 +164,21 @@ func TestEvaluateYAMLParse(t *testing.T) {
 		}
 		return oscalerr.NewValidationError(fs)
 	}
+	versioned := func(declared, release string) error {
+		e := oscalerr.NewParseError("x")
+		e.Version = &oscalerr.VersionProperty{Declared: declared, Release: release}
+		return e
+	}
 	runEvalTests(t, []evalTest{
 		{"the expected category", cs, parse(oscalerr.NewParseError("x")), Passed, ""},
 		{"no error", cs, parse(nil), Failed, "parse-error"},
 		{"another category", cs, parse(oscalerr.NewNotFound("p", nil)), Failed, ""},
+		{"no version property", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error","expected-version-property":null}`,
+			parse(oscalerr.NewParseError("x")), Passed, ""},
+		{"the version property", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error","expected-version-property":{"declared":"2.0.0","release":"1.2.3"}}`,
+			parse(versioned("2.0.0", "1.2.3")), Passed, ""},
+		{"another version property", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","expected-category":"parse-error","expected-version-property":{"declared":"2.0.0","release":"1.2.3"}}`,
+			parse(versioned("1.2.2", "1.2.3")), Failed, "version property"},
 		{"enough entries", `{"id":"y","operation":"yaml-parse","input":"documents/doc.json","input-form":"bytes","expected-category":"parse-error","expected-min-failures":2}`,
 			fakeAdapter{yamlParse: func(in Input) error {
 				if in.Form != "bytes" || string(in.Bytes) != docText {

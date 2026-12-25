@@ -68,14 +68,20 @@ type Result struct {
 // another expected field is not run.
 var operationFields = map[string][]string{
 	"round-trip": {"expected"},
-	"parse": {"expected-category", "expected-constraints", "expected-locations", "expected-max-failures",
+	"parse": {"expected-category", "expected-constraints", "expected-departures", "expected-locations", "expected-max-failures",
 		"expected-min-failures", "expected-version-property"},
 	"parse-typed":              {"expected-category"},
 	"parse-file":               {"expected-category"},
+	"parse-report":             {"expected", "expected-category", "expected-constraints"},
+	"parse-report-file":        {"expected", "expected-category", "expected-constraints"},
+	"parse-report-typed":       {"expected", "expected-category", "expected-constraints"},
 	"yaml-round-trip":          {"expected", "expected-absent-keys"},
-	"yaml-parse":               {"expected-category", "expected-min-failures"},
+	"yaml-parse":               {"expected-category", "expected-min-failures", "expected-version-property"},
 	"yaml-parse-file":          {"expected-category"},
 	"yaml-parse-typed":         {"expected-category"},
+	"yaml-parse-report":        {"expected", "expected-category", "expected-constraints"},
+	"yaml-parse-report-file":   {"expected", "expected-category", "expected-constraints"},
+	"yaml-parse-report-typed":  {"expected", "expected-category", "expected-constraints"},
 	"assessment-period":        {"expected-category", "expected-period"},
 	"validate-element":         {"expected-category", "expected-constraints", "expected-locations", "expected-valid"},
 	"element-types":            {"expected"},
@@ -93,11 +99,13 @@ var operationFields = map[string][]string{
 // operationForms holds the input forms that the README permits for an operation. An operation that is not in the map
 // permits no input form.
 var operationForms = map[string][]string{
-	"round-trip":      {"bytes", "path"},
-	"parse":           {"bytes"},
-	"yaml-round-trip": {"bytes", "path"},
-	"yaml-parse":      {"bytes"},
-	"facade":          {"bytes", "path"},
+	"round-trip":        {"bytes", "path"},
+	"parse":             {"bytes"},
+	"parse-report":      {"bytes"},
+	"yaml-round-trip":   {"bytes", "path"},
+	"yaml-parse":        {"bytes"},
+	"yaml-parse-report": {"bytes"},
+	"facade":            {"bytes", "path"},
 }
 
 // Evaluate runs the case with the adapter, and gives its result.
@@ -143,6 +151,15 @@ func (c *Corpus) run(cs Case, a Adapter) error {
 	case "parse-file":
 		err := a.ParseFile(in.Path)
 		return c.expectErrorWithPath(cs, in.Path, err)
+	case "parse-report":
+		document, failures, err := a.ParseReport(in)
+		return c.report(cs, "", document, failures, err)
+	case "parse-report-file":
+		document, failures, err := a.ParseReportFile(in.Path)
+		return c.report(cs, in.Path, document, failures, err)
+	case "parse-report-typed":
+		document, failures, err := a.ParseReportTyped(in.Text, cs.DocumentType)
+		return c.report(cs, "", document, failures, err)
 	case "yaml-round-trip":
 		return c.yamlRoundTrip(cs, a, in)
 	case "yaml-parse":
@@ -150,13 +167,27 @@ func (c *Corpus) run(cs Case, a Adapter) error {
 		if err := c.expectError(cs, err); err != nil {
 			return err
 		}
-		return checkEntryCounts(cs, err)
+		if err := checkEntryCounts(cs, err); err != nil {
+			return err
+		}
+		var oe *oscalerr.Error
+		errors.As(err, &oe)
+		return sameVersionProperty(cs.VersionProperty, oe)
 	case "yaml-parse-file":
 		err := a.YAMLParseFile(in.Path)
 		return c.expectErrorWithPath(cs, in.Path, err)
 	case "yaml-parse-typed":
 		err := a.YAMLParseTyped(in.Text, cs.DocumentType)
 		return c.expectError(cs, err)
+	case "yaml-parse-report":
+		document, failures, err := a.YAMLParseReport(in)
+		return c.report(cs, "", document, failures, err)
+	case "yaml-parse-report-file":
+		document, failures, err := a.YAMLParseReportFile(in.Path)
+		return c.report(cs, in.Path, document, failures, err)
+	case "yaml-parse-report-typed":
+		document, failures, err := a.YAMLParseReportTyped(in.Text, cs.DocumentType)
+		return c.report(cs, "", document, failures, err)
 	case "assessment-period":
 		return c.assessmentPeriod(cs, a, in)
 	case "validate-element":
@@ -283,7 +314,10 @@ func (c *Corpus) parse(cs Case, a Adapter, in Input) error {
 	if oe != nil {
 		failures = oe.Entries
 	}
-	return c.sameFailures(cs, failures)
+	if err := c.sameFailures(cs, failures); err != nil {
+		return err
+	}
+	return sameDepartures(cs.ExpectedDepartures)
 }
 
 // checkEntryCounts compares the number of entries of the parse error err with expected-min-failures and
@@ -571,8 +605,55 @@ func sameCanonical(what string, got, want []byte) error {
 	return nil
 }
 
+// report checks a parse-report case. path is empty for an operation that reads no file. The report is the JSON of the
+// parsed document and the structured entries of the parse. A typed report must have the document type as its root key.
+func (c *Corpus) report(cs Case, path string, document []byte, failures []oscalerr.Failure, err error) error {
+	if errors.Is(err, ErrNotImplemented) {
+		return err
+	}
+	if cs.ExpectedCategory != "" {
+		if strings.HasSuffix(cs.Operation, "-file") {
+			if err := c.expectErrorWithPath(cs, path, err); err != nil {
+				return err
+			}
+		} else if err := c.expectError(cs, err); err != nil {
+			return err
+		}
+		if document != nil {
+			return errors.New("the report returned a document for an error case")
+		}
+		return nil
+	}
+	if err := noError(err); err != nil {
+		return err
+	}
+	for _, f := range failures {
+		if f.ConstraintID == "" {
+			return errors.New("the report has an entry with no constraint id")
+		}
+	}
+	if err := sameConstraints(cs.ExpectedConstraints, failures); err != nil {
+		return err
+	}
+	if strings.HasSuffix(cs.Operation, "-typed") {
+		var object map[string]json.RawMessage
+		if err := json.Unmarshal(document, &object); err != nil {
+			return fmt.Errorf("the report document: %w", err)
+		}
+		if _, ok := object[cs.DocumentType]; !ok {
+			return fmt.Errorf("the root key of the report document is not %q", cs.DocumentType)
+		}
+	}
+	want, err := c.readExpected(cs)
+	if err != nil {
+		return err
+	}
+	return sameCanonical("report", document, want)
+}
+
 // sameConstraints compares the expected constraint failures with the failures that have a ConstraintID, as multisets of
-// the pair of the id and the location.
+// the triple of the id, the location and the departure. A failure of the binding carries no departure, so its departure
+// is empty.
 func sameConstraints(want []ExpectedConstraint, failures []oscalerr.Failure) error {
 	var got []ExpectedConstraint
 	for _, f := range failures {
@@ -584,15 +665,27 @@ func sameConstraints(want []ExpectedConstraint, failures []oscalerr.Failure) err
 		if d := strings.Compare(a.ID, b.ID); d != 0 {
 			return d
 		}
-		return strings.Compare(a.Location, b.Location)
+		if d := strings.Compare(a.Location, b.Location); d != 0 {
+			return d
+		}
+		return strings.Compare(a.Departure, b.Departure)
 	}
 	g, w := slices.Clone(got), slices.Clone(want)
 	slices.SortFunc(g, cmp)
 	slices.SortFunc(w, cmp)
 	if !slices.Equal(g, w) {
-		return fmt.Errorf("the constraint failures (id, location) are %v, want %v", got, want)
+		return fmt.Errorf("the constraint failures (id, location, departure) are %v, want %v", got, want)
 	}
 	return nil
+}
+
+// sameDepartures checks expected-departures. The structured entries of the binding carry no departure, so only an
+// absent or empty list can pass.
+func sameDepartures(want []ExpectedDeparture) error {
+	if len(want) == 0 {
+		return nil
+	}
+	return fmt.Errorf("the structured entries carry no departure, want %v", want)
 }
 
 // sameLocations compares the expected locations of the schema failures with the locations of the failures that have no

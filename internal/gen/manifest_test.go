@@ -34,8 +34,6 @@ func TestPinnedManifestPasses(t *testing.T) {
 
 // Each case edits the pinned manifest and expects the failure of one check of [MGN-007]. The case for an unsupported
 // format shows that a consumer rejects the manifest, and that it reports the format and no other failure.
-//
-//spec:proves GEN-001.01 GEN-003.02
 func TestManifestChecks(t *testing.T) {
 	release := specpin.Release()
 	other := strings.Repeat("0", 64)
@@ -121,8 +119,6 @@ func TestManifestWrongHashNamesBothHashes(t *testing.T) { // MGN-012.01
 
 // A manifest entry with a name that is not a Go identifier makes the manifest invalid, and the generator gets no
 // manifest from it.
-//
-//spec:proves GEN-004.01
 func TestManifestNameWithNonIdentifierCharacterIsInvalid(t *testing.T) {
 	for _, name := range []string{"Bad-Name", "Bad Name", `Bad"Name`} {
 		t.Run(name, func(t *testing.T) {

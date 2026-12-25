@@ -65,7 +65,7 @@ A document that `Serialize` cannot write SHALL give the error of `Serialize`.
 The `last-modified` of the result SHALL be `timestamp`, with no change. A `timestamp` that does not
 conform to the definition `DateTimeWithTimezoneDatatype` of the vendored schema gives a catalog
 that does not conform. After the checks of [PRR-001], the operation SHALL then report the
-resolution-error category of [ERR-016], as [PRR-002] states, and SHALL NOT call the resolver.
+resolution-error category of [ERR-009], as [PRR-002] states, and SHALL NOT call the resolver.
 
 #### Scenario: PRO-003.01 A timestamp with no timezone
 
@@ -130,11 +130,11 @@ context is done, the operation SHALL NOT call the resolver. These are the except
 - **THEN** the operation gives an `*Error` in the category `ErrResolution`, `errors.Is(err,
   ErrParse)` is false, and `ResolveImport` gives the category `ErrParse` for the same import
 
-[ERR-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-001-error-situations-map-to-a-fixed-taxonomy
-[ERR-016]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-016-a-resolution-error-has-no-parent-category
-[PRR-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-001-resolve-a-profile-to-a-catalog
-[PRR-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-002-the-resolved-catalog-is-schema-valid
-[PRR-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-003-each-import-resolves-as-ref-010-states
-[PRR-041]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-041-a-major-version-that-differs
-[PRR-042]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-042-a-tracked-uri-of-the-chain
+[ERR-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-001-error-situations-map-to-a-fixed-taxonomy
+[ERR-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-009-error-categories-form-a-tree
+[PRR-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-001-resolve-a-profile-to-a-catalog
+[PRR-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-002-the-resolved-catalog-is-schema-valid
+[PRR-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-003-each-import-resolves-as-ref-010-states
+[PRR-041]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-041-a-major-version-that-differs
+[PRR-042]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/profile-resolution/spec.md#requirement-prr-042-a-tracked-uri-of-the-chain
 [ROP-001]: ../reference-operations/spec.md#requirement-rop-001-a-resolver-function-reads-each-target

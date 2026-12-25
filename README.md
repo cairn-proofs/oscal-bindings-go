@@ -11,12 +11,12 @@
 Typed Go data bindings for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security Controls Assessment Language) v1.2.3, generated from the NIST JSON Schema and the naming manifest of [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs).
 
 > [!NOTE]
-> **Ready to use, pre-1.0.** The module passes all 572 cases of the conformance corpus of the pinned spec artifact. It has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document, check the constraint manifest, validate a single element, and resolve a profile. It also reads and writes YAML, which the contract makes optional, in the separate package `oscal/v1/yaml` (see [YAML](#yaml)). Until `v1.0.0`, a minor version can change the API (see [Versions](#versions)).
+> **Ready to use, pre-1.0.** The module runs the 632 cases of the conformance corpus of the pinned spec artifact. [The conformance report](docs/conformance.md) gives the result. The module has the generated types for every OSCAL document type, the error model, and the operations to parse, validate and serialize a JSON document, check the constraint manifest, validate a single element, and resolve a profile. It also reads and writes YAML, which the contract makes optional, in the separate package `oscal/v1/yaml` (see [YAML](#yaml)). Until `v1.0.0`, a minor version can change the API (see [Versions](#versions)).
 
 - **Every OSCAL document type.** Catalog, Profile, Component Definition, System Security Plan, Assessment Plan, Assessment Results, Plan of Action and Milestones, and Mapping Collection, as Go types with their canonical names from the naming manifest.
 - **Generated, and checked in CI.** The types come from the pinned spec artifact. CI fails when the committed file differs from the generator output.
 - **One error type.** Each error is an `*oscal.Error` with a category. Test the category with `errors.Is`. Read the failure entries and the limit with `errors.As`.
-- **Conformance corpus.** The tests run every case of the conformance corpus of the pinned spec artifact, and all 572 pass. A record lists any case that does not pass, and the run fails when a listed case passes.
+- **Conformance corpus.** The tests run the 632 cases of the conformance corpus of the pinned spec artifact. The record names the follow-up issue of each case that does not pass, and the run fails when a listed case passes.
 - **Three dependencies.** `github.com/santhosh-tekuri/jsonschema/v6` and `golang.org/x/text` for `oscal/v1`, and `go.yaml.in/yaml/v4` for YAML. A program that imports only `oscal/v1` does not link the YAML library.
 
 ## Installation

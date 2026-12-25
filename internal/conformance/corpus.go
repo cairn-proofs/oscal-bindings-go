@@ -76,6 +76,8 @@ type Case struct {
 	ExpectedElement json.RawMessage
 	// ExpectedConstraints is nil when the case has no expected-constraints field.
 	ExpectedConstraints []ExpectedConstraint
+	// ExpectedDepartures is nil when the case has no expected-departures field, and empty for [].
+	ExpectedDepartures []ExpectedDeparture
 	// ExpectedLocations are the locations of the schema failures. It is nil when the case has no expected-locations
 	// field.
 	ExpectedLocations []string
@@ -136,10 +138,19 @@ type ResolverEntry struct {
 }
 
 // ExpectedConstraint is one item of expected-constraints: a constraint failure with the id of its manifest entry and its
-// location, as an RFC 9535 Normalized Path.
+// location, as an RFC 9535 Normalized Path. Departure is the departure of a manifest entry that changes the failure. An
+// entry of the binding carries no departure, so only the empty departure can match.
 type ExpectedConstraint struct {
-	ID       string `json:"id"`
-	Location string `json:"location"`
+	ID        string `json:"id"`
+	Location  string `json:"location"`
+	Departure string `json:"departure"`
+}
+
+// ExpectedDeparture is one item of expected-departures. The binding carries no departure in a structured entry, so a
+// non-empty list cannot match.
+type ExpectedDeparture struct {
+	Location  string `json:"location"`
+	Departure string `json:"departure"`
 }
 
 // Period is the expected-period of an assessment-period case. A nil bound is an empty bound.
@@ -181,6 +192,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		ExpectedUUID        string                   `json:"expected-uuid"`
 		ExpectedElement     json.RawMessage          `json:"expected-element"`
 		ExpectedConstraints []ExpectedConstraint     `json:"expected-constraints"`
+		ExpectedDepartures  []ExpectedDeparture      `json:"expected-departures"`
 		ExpectedLocations   []string                 `json:"expected-locations"`
 		ExpectedMinFailures *int                     `json:"expected-min-failures"`
 		ExpectedMaxFailures *int                     `json:"expected-max-failures"`
@@ -218,6 +230,7 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 		ExpectedUUID:        raw.ExpectedUUID,
 		ExpectedElement:     raw.ExpectedElement,
 		ExpectedConstraints: raw.ExpectedConstraints,
+		ExpectedDepartures:  raw.ExpectedDepartures,
 		ExpectedLocations:   raw.ExpectedLocations,
 		ExpectedMinFailures: raw.ExpectedMinFailures,
 		ExpectedMaxFailures: raw.ExpectedMaxFailures,
@@ -228,6 +241,9 @@ func (c *Case) UnmarshalJSON(data []byte) error {
 	}
 	if c.ExpectedConstraints == nil && fields["expected-constraints"] != nil {
 		c.ExpectedConstraints = []ExpectedConstraint{}
+	}
+	if c.ExpectedDepartures == nil && fields["expected-departures"] != nil {
+		c.ExpectedDepartures = []ExpectedDeparture{}
 	}
 	if c.ExpectedLocations == nil && fields["expected-locations"] != nil {
 		c.ExpectedLocations = []string{}

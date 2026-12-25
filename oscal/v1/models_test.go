@@ -89,6 +89,10 @@ func TestExportedTypesEqualTheManifestNames(t *testing.T) { // MGN-001.02
 	}
 }
 
+// TestCollisionNamesExist checks that the package exports both Go names that the manifest gives the colliding
+// control-implementation definitions.
+//
+//spec:proves GEN-005.01
 func TestCollisionNamesExist(t *testing.T) { // MGN-001.01
 	_ = reflect.TypeFor[ComponentDefinitionControlImplementation]()
 	_ = reflect.TypeFor[SspControlImplementation]()

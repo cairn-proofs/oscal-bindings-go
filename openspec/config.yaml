@@ -1,12 +1,12 @@
 presets:
   - repo: https://github.com/cairn-proofs/openspec
-    sha: d1a197f06e796054598a3b0bebe78f6d07d2716b3f558e3a898c82f2faec8366
+    sha: 77406c8b39dd3e39ecdd9730e5f72e184fa3a6f2cacbf3d35d5d1a027d35962c
     use: [cairn-spec-driven]
 # This binding owns this file. The install script of the pinned spec artifact does not write it after the first
 # install. On each pin move, set the id of the references entry to the store id that the script prints.
 schema: spec-driven
 references:
-  - id: oscal-bindings-specs-0-13-0-oscal-1-2-3
+  - id: oscal-bindings-specs-0-14-0-oscal-1-2-3
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the files.

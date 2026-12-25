@@ -19,8 +19,8 @@ that fails:
 3. Check the tree against the constraint manifest ([CEV-005]).
 4. Decode the tree into a typed document. The decoder does this step.
 
-The error of a failed step SHALL be the parse error of [ERR-004]. Step 4 SHALL NOT fail for a tree
-that passed step 3.
+The error of a failed step SHALL be a parse error ([PRS-001], [PRS-004], [PRS-015]). Step 4 SHALL
+NOT fail for a tree that passed step 3.
 
 #### Scenario: JCD-001.01 Valid catalog
 
@@ -48,8 +48,7 @@ that passed step 3.
   identifier
 
 [CEV-005]: ../constraint-evaluation/spec.md#requirement-cev-005-a-failure-is-an-entry-of-the-parse-error
-[ERR-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-004-inputs-that-are-not-a-valid-document-are-a-parse-error
-[PRS-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-004-unknown-fields-are-rejected-during-parsing
+[PRS-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-004-input-that-does-not-conform-to-the-schema-is-a-parse-error
 
 ### Requirement: JCD-002 The decoder keeps the forms that the contract compares
 
@@ -101,7 +100,7 @@ The encoder SHALL write a typed value as OSCAL JSON with these rules:
 
 1. Each property has its OSCAL key ([SER-001]).
 2. An optional field with no value is absent. An optional list with no item is absent. The encoder
-   writes no `null` ([SER-002]).
+   writes no `null` ([SER-001]).
 3. A single-or-many value has the form that its boolean records.
 4. A datetime and a number have their text, so the offset and each fraction digit stay ([SER-005]).
 
@@ -137,7 +136,7 @@ The encoder SHALL write a typed value as OSCAL JSON with these rules:
 
 ### Requirement: JCD-004 The encoder has a pretty form and a compact form
 
-The encoder SHALL have a pretty form and a compact form ([SER-003]). In the pretty form, each member
+The encoder SHALL have a pretty form and a compact form. In the pretty form, each member
 of an object and each item of an array is on its own line. Each level has two more spaces of indent,
 and a colon has one space after it. An empty object and an empty array have no line break. The
 compact form has no white space outside strings. Both forms hold the same document.
@@ -195,7 +194,7 @@ The error carries no category of the error model.
 
 The `UnmarshalJSON` method of each of the eight document wrapper types SHALL run the parse path
 ([JCD-001]) on its input and store the decoded document in the receiver. For a document of another
-type, it SHALL report the document-type mismatch error of [ERR-005]. The message names the expected
+type, it SHALL report the document-type mismatch error of [PRS-003]. The message names the expected
 document type.
 
 #### Scenario: JCD-006.01 Valid catalog
@@ -241,15 +240,14 @@ that form at each depth of nesting ([SER-004]).
 - **WHEN** `json.Marshal` writes a value with a number text `abc`
 - **THEN** `json.Marshal` returns an error and no output
 
-[SER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-001-serialization-emits-oscal-property-keys
-[SER-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-002-serialization-never-emits-null
-[SER-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-003-pretty-output-by-default-compact-output-on-request
-[SER-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-004-round-trip-equivalence-uses-the-shared-canonical-form
-[SER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-005-a-datetime-keeps-its-instant-and-offset
-[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-timezone-aware-datetimes-are-enforced-where-oscal-requires-them
-[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-enum-values-are-checked-by-the-kind-of-the-enum
-[ERR-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-004-inputs-that-are-not-a-valid-document-are-a-parse-error
-[ERR-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/error-model/spec.md#requirement-err-005-a-document-of-another-type-is-a-document-type-mismatch
+[SER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-001-serialization-output-conforms-to-the-schema
+[SER-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-004-round-trip-equivalence-uses-the-shared-canonical-form
+[SER-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/serialization/spec.md#requirement-ser-005-a-datetime-keeps-its-instant-and-offset
+[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-parsing-keeps-the-instant-the-offset-and-the-fraction-digits-of-a-datetime
+[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-parsing-keeps-a-value-of-an-open-enum-that-is-not-in-the-enum
+[PRS-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-001-parse-an-oscal-document-from-text-or-bytes
+[PRS-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-003-typed-parsers-return-the-matching-document-type-or-report-a-type-mismatch
+[PRS-015]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-015-a-constraint-failure-is-a-parse-failure-that-names-its-constraint
 [JCD-001]: #requirement-jcd-001-the-parse-path-decodes-a-tree-that-passed-the-schema-check
 [JCD-005]: #requirement-jcd-005-the-encoder-reports-a-value-that-no-oscal-json-text-can-represent
-[PRS-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-004-unknown-fields-are-rejected-during-parsing
+[PRS-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-004-input-that-does-not-conform-to-the-schema-is-a-parse-error

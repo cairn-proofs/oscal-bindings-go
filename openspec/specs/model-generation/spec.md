@@ -133,9 +133,12 @@ SHALL hold the text of the number. Thus each value that the schema accepts is in
 ### Requirement: MGN-007 The generator stops on an invalid naming manifest and writes nothing
 
 The generator SHALL check the naming manifest before it writes a file. It SHALL report all failures of a check
-together. It SHALL stop and write nothing when the manifest fails a check of [GEN-003] or [GEN-004]. It SHALL also stop
-when the manifest does not match the release of the consumer, as [GEN-001] states. The release
-of the consumer is the release of [PIN-001].
+together, and stop and write nothing when a check fails. The checks run in this order:
+
+1. The generator supports the `format` of `names.json`.
+2. `names.json` conforms to `manifest/names.schema.json`.
+3. The names are unique, each type reference names an entry, and `oscal-release` is the release of [PIN-001].
+4. The recorded sha256 is the hash of the complete schema.
 
 #### Scenario: MGN-007.01 Unsupported format version
 
@@ -173,10 +176,9 @@ of a check together. It SHALL stop and write nothing when one of these condition
 
 ### Requirement: MGN-008 A manifest string goes into the code only as a name or an escaped literal
 
-The generator SHALL write a string from the manifest or the schema into Go code in one of these two forms only
-([GEN-002]):
+The generator SHALL write a string from the manifest or the schema into Go code in one of these two forms only:
 
-1. An identifier that [GEN-004] accepts.
+1. An identifier that matches the pattern of `name` in `manifest/names.schema.json` of the pinned archive.
 2. A Go string literal that the generator escapes.
 
 #### Scenario: MGN-008.01 Enum value with a quote
@@ -204,14 +206,10 @@ The package `oscal/v1` SHALL export the OSCAL release of [PIN-001], as [VER-002]
 - **WHEN** the pin names a version with the build metadata `oscal.1.2.3`
 - **THEN** the package exports the release `1.2.3`
 
-[VER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-001-bindings-are-namespaced-by-oscal-major-version
-[VER-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-002-a-binding-is-generated-from-exactly-one-active-oscal-release
-[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-timezone-aware-datetimes-are-enforced-where-oscal-requires-them
-[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-enum-values-are-checked-by-the-kind-of-the-enum
+[VER-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-001-bindings-are-namespaced-by-oscal-major-version
+[VER-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/schema-versioning/spec.md#requirement-ver-002-a-binding-has-exactly-one-active-oscal-release
+[PRS-008]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-008-parsing-keeps-the-instant-the-offset-and-the-fraction-digits-of-a-datetime
+[PRS-009]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-009-parsing-keeps-a-value-of-an-open-enum-that-is-not-in-the-enum
 [PIN-001]: ../spec-pin/spec.md#requirement-pin-001-the-binding-pins-one-spec-artifact-version-by-its-content-hash
-[GEN-001]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-001-the-manifest-matches-the-format-version-and-the-oscal-release-of-the-consumer
-[GEN-002]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-002-a-consumer-writes-a-manifest-string-into-code-only-as-a-name-or-an-escaped-literal
-[GEN-003]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-003-a-consumer-checks-the-format-version-before-the-other-checks-of-the-manifest
-[GEN-004]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-004-a-consumer-rejects-an-invalid-naming-manifest
-[GEN-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-005-a-consumer-takes-each-canonical-name-from-the-manifest
+[GEN-005]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/generated-models/spec.md#requirement-gen-005-a-binding-gives-each-type-the-canonical-name-that-the-manifest-records
 [MGN-011]: #requirement-mgn-011-go-names-of-properties-and-enum-values-follow-one-fixed-rule

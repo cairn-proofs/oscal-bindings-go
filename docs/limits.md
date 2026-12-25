@@ -213,6 +213,6 @@ They exist in the current code, and issue [#34] tracks them:
 3. The parse error of the schema check has no limit on its entries. The failures of the schema
    check in the result of `ValidateElement` have no limit either.
 
-[PRS-010.04]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-010-a-binding-can-limit-the-resources-that-a-parse-uses
+[PRS-010.04]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-010-a-binding-can-limit-the-resources-that-a-parse-uses
 [BOP-007]: ../openspec/specs/builder-operations/spec.md#requirement-bop-007-the-limits-of-the-binding-apply-to-the-builders
 [#34]: https://github.com/cairn-proofs/oscal-bindings-go/issues/34

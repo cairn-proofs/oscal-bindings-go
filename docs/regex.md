@@ -107,4 +107,4 @@ RFC 9485 names no version of Unicode. The binding uses the tables of the `unicod
 Go release that builds it. The categories of `\p{X}` and the match of `.` follow these tables.
 RE2 matches in linear time, so a pattern cannot cause a backtracking blow-up.
 
-[PRS-007]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.13.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-007-regex-patterns-follow-a-defined-portability-rule
+[PRS-007]: https://github.com/cairn-proofs/oscal-bindings-specs/blob/v0.14.0%2Boscal.1.2.3/openspec/specs/document-parsing/spec.md#requirement-prs-007-a-pattern-gives-the-same-result-in-each-regex-engine

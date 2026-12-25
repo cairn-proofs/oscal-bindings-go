@@ -31,10 +31,16 @@ type fakeAdapter struct {
 	parse                  func(in Input) (bool, error)
 	parseTyped             func(text, documentType string) error
 	parseFile              func(path string) error
+	parseReport            func(in Input) ([]byte, []oscalerr.Failure, error)
+	parseReportFile        func(path string) ([]byte, []oscalerr.Failure, error)
+	parseReportTyped       func(text, documentType string) ([]byte, []oscalerr.Failure, error)
 	yamlRoundTrip          func(in Input) ([]byte, []byte, error)
 	yamlParse              func(in Input) error
 	yamlParseFile          func(path string) error
 	yamlParseTyped         func(text, documentType string) error
+	yamlParseReport        func(in Input) ([]byte, []oscalerr.Failure, error)
+	yamlParseReportFile    func(path string) ([]byte, []oscalerr.Failure, error)
+	yamlParseReportTyped   func(text, documentType string) ([]byte, []oscalerr.Failure, error)
 	assessmentPeriod       func(text string) (*string, *string, error)
 	validateElement        func(text, elementType string) (bool, []oscalerr.Failure, string, error)
 	elementTypes           func() ([]string, error)
@@ -77,6 +83,27 @@ func (f fakeAdapter) ParseFile(path string) error {
 	return f.parseFile(path)
 }
 
+func (f fakeAdapter) ParseReport(in Input) ([]byte, []oscalerr.Failure, error) {
+	if f.parseReport == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.parseReport(in)
+}
+
+func (f fakeAdapter) ParseReportFile(path string) ([]byte, []oscalerr.Failure, error) {
+	if f.parseReportFile == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.parseReportFile(path)
+}
+
+func (f fakeAdapter) ParseReportTyped(text, documentType string) ([]byte, []oscalerr.Failure, error) {
+	if f.parseReportTyped == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.parseReportTyped(text, documentType)
+}
+
 func (f fakeAdapter) YAMLRoundTrip(in Input) ([]byte, []byte, error) {
 	if f.yamlRoundTrip == nil {
 		return nil, nil, ErrNotImplemented
@@ -103,6 +130,27 @@ func (f fakeAdapter) YAMLParseTyped(text, documentType string) error {
 		return ErrNotImplemented
 	}
 	return f.yamlParseTyped(text, documentType)
+}
+
+func (f fakeAdapter) YAMLParseReport(in Input) ([]byte, []oscalerr.Failure, error) {
+	if f.yamlParseReport == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.yamlParseReport(in)
+}
+
+func (f fakeAdapter) YAMLParseReportFile(path string) ([]byte, []oscalerr.Failure, error) {
+	if f.yamlParseReportFile == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.yamlParseReportFile(path)
+}
+
+func (f fakeAdapter) YAMLParseReportTyped(text, documentType string) ([]byte, []oscalerr.Failure, error) {
+	if f.yamlParseReportTyped == nil {
+		return nil, nil, ErrNotImplemented
+	}
+	return f.yamlParseReportTyped(text, documentType)
 }
 
 func (f fakeAdapter) AssessmentPeriod(text string) (*string, *string, error) {
@@ -205,6 +253,7 @@ func smallCorpus(t testing.TB) *Corpus {
 	files := map[string]string{
 		"documents/doc.json":     docText,
 		"expected/doc.json":      docExpected,
+		"expected/typed.json":    `{"catalog":{"uuid":"u1"}}`,
 		"expected/catalog.json":  `{"uuid":"u1"}`,
 		"expected/facade.json":   facadeWrap,
 		"expected/types.json":    `["a","b"]`,
