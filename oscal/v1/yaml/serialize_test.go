@@ -155,19 +155,18 @@ func TestNoSerializationPathWritesNull(t *testing.T) {
 				}
 			}
 			for _, out := range []struct {
-				name string
-				data []byte
+				name  string
+				data  []byte
+				nulls func(*testing.T, []byte) []string
 			}{
-				{"pretty", pretty},
-				{"compact", compact},
-				{"json.Marshal", marshaled},
+				{"pretty", pretty, jsonNulls},
+				{"compact", compact, jsonNulls},
+				{"json.Marshal", marshaled, jsonNulls},
+				{"yaml", yamlOut, yamlNulls},
 			} {
-				for _, loc := range jsonNulls(t, out.data) {
+				for _, loc := range out.nulls(t, out.data) {
 					t.Errorf("%s: null at %s", out.name, loc)
 				}
-			}
-			for _, loc := range yamlNulls(t, yamlOut) {
-				t.Errorf("yaml: null at %s", loc)
 			}
 		})
 	}
