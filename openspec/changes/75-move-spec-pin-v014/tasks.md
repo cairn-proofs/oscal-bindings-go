@@ -150,7 +150,7 @@
 
 ## 10. The integration checks
 
-- [ ] 10.1 Run `go vet ./...`, `go test ./...`, `go run ./internal/cmd/gen -check` and
+- [x] 10.1 Run `go vet ./...`, `go test ./...`, `go run ./internal/cmd/gen -check` and
   `mise run lint`. Check that
   each exits 0.
 - [x] 10.2 Stage the changed files with `git add -u` and each new file by its path (not `.kiro/`
