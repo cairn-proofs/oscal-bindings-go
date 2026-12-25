@@ -54,6 +54,39 @@ func TestResolveProfileImportsCatalog(t *testing.T) { // PRO-001.01
 	}
 }
 
+func TestResolveProfileUnsupportedHashAlgorithm(t *testing.T) {
+	doc := resolveProfile(t, "#00000000-0000-4000-8000-0000000000aa")
+	doc.Profile.BackMatter = &BackMatter{Resources: []BackMatterResource{{
+		Uuid: "00000000-0000-4000-8000-0000000000aa",
+		Rlinks: []BackMatterResourceRlink{{
+			Href: profileTestURI,
+			Hashes: []Hash{{
+				Algorithm: HashAlgorithm("SHA-999"),
+				Value:     strings.Repeat("0", 64),
+			}},
+		}},
+	}}}
+	calls := 0
+	resolver := func(context.Context, string) ([]byte, string, error) {
+		calls++
+		return []byte(profileTestCatalog), profileTestURI, nil
+	}
+	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",
+		resolver, profileTestTimestamp)
+	if catalog != nil {
+		t.Fatalf("catalog = %v, want nil", catalog)
+	}
+	if !errors.Is(err, ErrIntegrity) {
+		t.Fatalf("error = %v, want ErrIntegrity", err)
+	}
+	if !strings.Contains(err.Error(), "SHA-999") {
+		t.Errorf("error = %q, want the algorithm", err)
+	}
+	if calls != 1 {
+		t.Errorf("resolver calls = %d, want 1", calls)
+	}
+}
+
 func TestResolveProfileResultIsCopy(t *testing.T) { // PRO-001.02
 	doc := resolveProfile(t, profileTestURI)
 	catalog, err := ResolveProfile(context.Background(), doc, "https://example.org/p/profile.json",

@@ -212,6 +212,30 @@ func TestHashAlgorithmsAndChecks(t *testing.T) {
 	if err != nil && !strings.Contains(err.Error(), "the SHA-256 digest") {
 		t.Errorf("the integrity message = %q", err)
 	}
+	t.Run("REF-008 an absent algorithm is not supported", func(t *testing.T) {
+		err := checkHashes([]hashValue{{Value: "00"}}, data, "https://example.org/target")
+		if !errors.Is(err, oscalerr.ErrIntegrity) {
+			t.Fatalf("an absent algorithm gives %v, want the integrity category", err)
+		}
+		if err != nil && !strings.Contains(err.Error(), `the hash algorithm "" of "https://example.org/target"`) {
+			t.Errorf("the integrity message = %q, want the empty algorithm", err)
+		}
+	})
+	t.Run("REF-008 the first failure keeps document order", func(t *testing.T) {
+		err := checkHashes([]hashValue{
+			{Algorithm: "SHA-256", Value: strings.Repeat("0", 64)},
+			{Algorithm: "SHA-999", Value: "00"},
+		}, data, "https://example.org/target")
+		if !errors.Is(err, oscalerr.ErrIntegrity) {
+			t.Fatalf("a different digest and an unsupported algorithm gives %v, want the integrity category", err)
+		}
+		if err != nil && !strings.Contains(err.Error(), "the SHA-256 digest") {
+			t.Errorf("the integrity message = %q, want the first hash in document order", err)
+		}
+		if err != nil && strings.Contains(err.Error(), "not one that this binding supports") {
+			t.Errorf("the integrity message = %q, want the first hash in document order", err)
+		}
+	})
 }
 
 // TestFirstByte checks the first-byte selection of JSON and YAML.

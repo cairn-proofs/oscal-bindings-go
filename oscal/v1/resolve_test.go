@@ -404,6 +404,37 @@ func TestResolveHashAlgorithms(t *testing.T) {
 	})
 }
 
+func TestResolveDocumentLinkUnsupportedHashAlgorithm(t *testing.T) {
+	dir, c := resolveCaseByID(t, "resolve-document-link/absolute-href")
+	doc, err := Parse(resolveCaseInput(t, dir, c))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ssp := doc.(*SystemSecurityPlanDocument)
+	ssp.SystemSecurityPlan.BackMatter.Resources[0].Rlinks[0].Hashes = []Hash{{
+		Algorithm: HashAlgorithm("SHA-999"),
+		Value:     strings.Repeat("0", 64),
+	}}
+	target := resolveCorpusFile(t, dir, "documents/valid/system-security-plan.json")
+	var requests []string
+	resolver := func(_ context.Context, uri string) ([]byte, string, error) {
+		requests = append(requests, uri)
+		return target, uri, nil
+	}
+	const link = "$['system-security-plan']['system-implementation']['leveraged-authorizations'][0]['links'][1]"
+	_, _, err = ResolveDocumentLink(context.Background(), ssp, link, "https://example.org/s/ssp.json", resolver)
+	if !errors.Is(err, ErrIntegrity) {
+		t.Fatalf("error = %v, want ErrIntegrity", err)
+	}
+	if !strings.Contains(err.Error(), "SHA-999") {
+		t.Errorf("error = %q, want the algorithm", err)
+	}
+	wantRequests := []string{"https://example.org/s/leveraged.json"}
+	if !slices.Equal(requests, wantRequests) {
+		t.Fatalf("requests = %v, want %v", requests, wantRequests)
+	}
+}
+
 func TestResolveHashAlgorithmList(t *testing.T) {
 	want := []string{
 		string(HashAlgorithmSha224), string(HashAlgorithmSha256), string(HashAlgorithmSha384),
