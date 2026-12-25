@@ -104,6 +104,13 @@ pointer to the datetime text of the document, with no change. For a wrapper that
 - **WHEN** Assessment Results has one result with the start `2026-03-01T10:00:00Z` and no end
 - **THEN** the start is `2026-03-01T10:00:00Z`, and the end is nil
 
+#### Scenario: FOP-004.05 A result with no end before a result with an end
+
+- **WHEN** a caller builds Assessment Results in Go with a first result that has the start
+  `2026-03-01T09:00:00Z` and no end, and a second result from `2026-03-01T10:00:00Z` to
+  `2026-03-01T11:00:00Z`, and requests its assessment period
+- **THEN** the start is `2026-03-01T09:00:00Z`, the end is nil, and the error is nil
+
 ### Requirement: FOP-005 AssessmentPeriod compares each fraction digit
 
 For the order of [FAC-007], `AssessmentPeriod` SHALL compare two datetimes first by the instant to
