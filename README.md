@@ -1,7 +1,7 @@
 # oscal-bindings (Go)
 
 <p align="center">
-  <a href="https://github.com/cairn-proofs/oscal-bindings-specs"><img alt="oscal-bindings-specs" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcairn-proofs%2Foscal-bindings-go%2Fmain%2Fopenspec%2Ftraceability.json&query=%24.badge&label=oscal-bindings-specs"></a>
+  <a href="https://github.com/cairn-proofs/oscal-bindings-go/blob/main/docs/conformance.md"><img alt="oscal-bindings-specs" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcairn-proofs%2Foscal-bindings-go%2Fmain%2Fopenspec%2Ftraceability.json&query=%24.badge&label=oscal-bindings-specs"></a>
   <a href="https://github.com/cairn-proofs/oscal-bindings-go/actions/workflows/build.yml?query=branch%3Amain"><img alt="build" src="https://img.shields.io/github/actions/workflow/status/cairn-proofs/oscal-bindings-go/build.yml?branch=main&label=build"></a>
   <a href="https://github.com/cairn-proofs/oscal-bindings-go/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/cairn-proofs/oscal-bindings-go"></a>
   <a href="https://go.dev/"><img alt="Go versions" src="https://img.shields.io/badge/Go-%3E%3D1.26-blue"></a>
