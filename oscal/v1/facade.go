@@ -183,9 +183,8 @@ func (f *Facade) parts() (DocumentBody, *Metadata, string) {
 //
 // A bound is nil when it is empty, and the two bounds are independent. A non-nil bound is a new pointer to the datetime
 // text of the document, with the offset as written, so a change through it does not change the document. The start is
-// the earliest start, and the end is the latest end, by instant with all fraction digits [FOP-005]. For Assessment Results,
-// one or more results with no end make the end nil (item 2). For a tie, the first value in document order wins. The values
-// are:
+// the earliest start, and the end is the latest end, by instant with all fraction digits [FOP-005]. For a tie, the first
+// value in document order wins. The values are:
 //
 //  1. For an Assessment Plan: the timing of each task, nested tasks included, in document order. An on-date is a start and
 //     an end. A within-date-range gives its start and its end. At-frequency timing and no timing give nothing.
@@ -208,12 +207,12 @@ func (f *Facade) AssessmentPeriod() (start, end *string, err error) {
 			if err = w.add(r.Start, true); err != nil {
 				break
 			}
-			if r.End != nil {
-				if err = w.add(*r.End, false); err != nil {
-					break
-				}
-			} else {
+			if r.End == nil {
 				w.open = true
+				continue
+			}
+			if err = w.add(*r.End, false); err != nil {
+				break
 			}
 		}
 	default:
