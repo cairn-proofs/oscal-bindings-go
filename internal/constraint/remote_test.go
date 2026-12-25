@@ -338,6 +338,46 @@ func TestCheckRemoteResolvesOneLocationOnce(t *testing.T) {
 	}
 }
 
+// TestCheckRemoteTwoIndexNames checks that a remote node gives its keys to the index of the name of each entry that
+// selects it, and that an index-has-key entry of a name with no remote key fails [CNS-028].
+//
+//spec:proves CNS-028.04
+func TestCheckRemoteTwoIndexNames(t *testing.T) {
+	const (
+		context = "$['doc']"
+		link    = "$[0]['links'][*]"
+	)
+	entry := func(id, name, target string) string {
+		return `{"kind":"index","id":"` + id + `","index-name":"` + name + `","partial":true,` +
+			`"context":{"document":["` + context + `"]},"target":["` + target + `"],` +
+			`"key-fields":[{"target":["$[0]['k']"]}],` +
+			`"remote":{"link":["` + link + `"],"target":["` + target + `"]}}`
+	}
+	hasKey := func(id, name string) string {
+		return `{"kind":"index-has-key","id":"` + id + `","index-name":"` + name + `","partial":true,` +
+			`"context":{"document":["` + context + `"]},"target":["$[0]['refs'][*]"],` +
+			`"key-fields":[{"target":["$[0]"]}]}`
+	}
+	entries := build(t,
+		entry("a-index", "a", "$[0]['a'][*]"),
+		entry("b-index", "b", "$[0]['b'][*]"),
+		hasKey("a-ref", "a"), hasKey("b-ref", "b"))
+	root := tree(t, `{"doc":{"links":[{"href":"https://example.org/ssp.json"}],"refs":["k"]}}`)
+	remoteTarget := tree(t, `{"root":{"a":[],"b":[{"k":"k"}]}}`)
+	resolver := &fakeRemoteResolver{target: remoteTarget}
+	res, err := checkRemote(Default, entries, root, resolver.resolve, false, WorkPerNode)
+	if err != nil {
+		t.Fatalf("checkRemote: %v", err)
+	}
+	if len(res.Failures) != 1 || res.Failures[0].ID != "a-ref" ||
+		res.Failures[0].Location.String() != "$['doc']['refs'][0]" {
+		t.Errorf("failures = %v, want a-ref $['doc']['refs'][0]", res.Failures)
+	}
+	if len(resolver.locations) != 1 || resolver.locations[0] != "$['doc']['links'][0]" {
+		t.Errorf("resolved links = %q, want one link", resolver.locations)
+	}
+}
+
 // TestCheckRemoteStop checks that stop returns its error in non-strict mode.
 func TestCheckRemoteStop(t *testing.T) {
 	stopErr := errors.New("stop the check")

@@ -167,8 +167,9 @@ Evaluates the constraint manifest on a tree that passed the schema check. Spec:
 2. `manifest.go`: `Entry`, `Kind` and `Entries()`. It reads the copy once, compiles each query and each
    `matches` pattern, and panics for a kind or a format that it does not know. It reads `context.elements` as text
    into `Entry.ElementTexts`. `ElementEntries(typeName)` builds the entries of one element type on first use, with
-   the element context queries of the type, and leaves out `index` and `index-has-key` entries [CEV-010]. An index
-   entry can hold `Remote` queries and `RemoteKeys` [CNS-027].
+   the element context queries of the type, of each kind [CEV-010]. An index holds the keys of the target nodes in the
+   element, so an `index` or `index-has-key` entry applies as each other entry. An index entry can hold `Remote` queries
+   and `RemoteKeys` [CNS-027].
 3. `nodes.go`: the steps of the Dafny specification: `contextNodes`, `targetNodes`, the set of seen keys
    and the key of a node ([CNS-012]).
 4. `groups.go`: one function for each of six groups of kinds (`allowed-values`, `has-cardinality`,

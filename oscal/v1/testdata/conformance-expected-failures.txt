@@ -1,6 +1,3 @@
 # Expected conformance failures of this binding [VER-007].
 # One case id on each line. A blank line and a line that starts with # are ignored.
 # A listed case that passes fails the run. A listed id that is not a case id fails the run.
-# #79 Apply the index entries of the manifest in element validation.
-element/system-implementation-duplicate-component-uuid
-element/system-implementation-dangling-depends-on

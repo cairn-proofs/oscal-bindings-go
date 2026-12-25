@@ -246,6 +246,31 @@ func TestWorkLimitCatalog(t *testing.T) {
 	}
 }
 
+// TestWorkLimitCatalogElement tests [CEV-007.01] for an element: the NIST SP 800-53 rev5 catalog as a catalog element
+// is within the limit, and it meets the manifest.
+func TestWorkLimitCatalogElement(t *testing.T) {
+	data, err := nistcatalog.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := tree(t, string(data))
+	members, ok := root.(jsontree.Object)
+	if !ok || len(members) != 1 || members[0].Key != "catalog" {
+		t.Fatal("the catalog document does not hold one member catalog")
+	}
+	start := time.Now()
+	res, err := CheckElement(Default, "catalog", members[0].Value)
+	if elapsed := time.Since(start); elapsed > timeLimit {
+		t.Errorf("CheckElement took %v, want less than %v", elapsed, timeLimit)
+	}
+	if err != nil {
+		t.Fatalf("CheckElement gives the error %v, want none", err)
+	}
+	if len(res.Failures) != 0 {
+		t.Errorf("the catalog element gives %d failures, first %v, want none", len(res.Failures), res.Failures[0])
+	}
+}
+
 // TestWorkLimitNestedControls tests [CEV-007.02] at the level of Run: controls nested as deep as the reader accepts give
 // the work limit.
 func TestWorkLimitNestedControls(t *testing.T) {

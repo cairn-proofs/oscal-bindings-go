@@ -78,17 +78,28 @@ func TestElementEntryWithNoQueryForTheType(t *testing.T) {
 	wantTexts(t, elementFailures(t, "property", `{"name":"sort-id","value":"x"}`))
 }
 
-// TestElementIndexEntries tests [CEV-010.04]: a reference that an index-has-key entry would resolve in a document gives
-// no failure for an element, and the same reference fails in the document.
+// TestElementIndexEntries tests [CEV-010.04]: a reference that an index-has-key entry resolves fails for a catalog
+// element whose back matter holds no target, and the same reference fails in the document.
 func TestElementIndexEntries(t *testing.T) {
 	link := `{"rel":"reference","href":"#missing","text":"x"}`
 	catalog := `{"uuid":"11111111-1111-4111-8111-111111111111","metadata":{"title":"t","links":[` + link + `]}}`
-	wantTexts(t, elementFailures(t, "catalog", catalog))
 	const id = "oscal-metadata-link-reference-index-back-matter-resource"
+	wantTexts(t, elementFailures(t, "catalog", catalog), id+" $[0]['metadata']['links'][0]")
 	document := realFailures(t, `{"catalog":`+catalog+`}`)
 	if !slices.ContainsFunc(document, func(f string) bool { return strings.HasPrefix(f, id+" ") }) {
 		t.Errorf("the document gives the failures %q, want the failure of %s", document, id)
 	}
+}
+
+// TestElementTwoComponentsWithOneIdentifier tests [CEV-010.05]: two components of a system-implementation element with
+// the same uuid give one failure of the index entry.
+func TestElementTwoComponentsWithOneIdentifier(t *testing.T) {
+	component := `{"uuid":"22222222-2222-4222-8222-222222222222","type":"software","title":"C",` +
+		`"description":"D","status":{"state":"operational"}}`
+	element := `{"users":[{"uuid":"11111111-1111-4111-8111-111111111111"}],"components":[` +
+		component + `,` + component + `]}`
+	wantTexts(t, elementFailures(t, "system-implementation", element),
+		"oscal-system-implementation-component-uuid-index $[0]['components'][1]")
 }
 
 // TestElementEntryWithNoID checks that an entry with no id gives no failure for an element, and that an entry with an
@@ -316,13 +327,14 @@ func TestElementWorkOverTheLimit(t *testing.T) {
 	}
 }
 
-// documentWithoutIndexes returns the entries of the manifest that are not of the kind index or index-has-key.
-func documentWithoutIndexes() []Entry {
-	return slices.DeleteFunc(slices.Clone(Entries()), func(e Entry) bool { return e.Kind == Index || e.Kind == IndexHasKey })
+// documentWithoutPartialEntries returns the entries of the manifest whose Partial is false. The two partial entries
+// have no element context queries, because the remote part of their index is outside any element.
+func documentWithoutPartialEntries() []Entry {
+	return slices.DeleteFunc(slices.Clone(Entries()), func(e Entry) bool { return e.Partial })
 }
 
-// TestElementDifferentialWithTheDocument runs each parse case of the corpus that has expected-constraints twice: as a document
-// with the entries that are not index entries, and as an element of the type oscal-document. The element gives the
+// TestElementDifferentialWithTheDocument runs each parse case of the corpus that has expected-constraints twice: as a
+// document with the entries that are not partial, and as an element of the type oscal-document. The element gives the
 // failures of the document, with the location $[0] in front of the root key. The test reads the element queries of the
 // manifest on a large body of input.
 func TestElementDifferentialWithTheDocument(t *testing.T) {
@@ -350,7 +362,7 @@ func TestElementDifferentialWithTheDocument(t *testing.T) {
 	if err := json.Unmarshal(data, &index); err != nil {
 		t.Fatal(err)
 	}
-	entries := documentWithoutIndexes()
+	entries := documentWithoutPartialEntries()
 	checked, withFailures := 0, 0
 	for _, c := range index.Cases {
 		if c.Operation != "parse" || c.ExpectedConstraints == nil || !strings.HasSuffix(c.Input, ".json") {
