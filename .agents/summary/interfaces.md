@@ -9,6 +9,7 @@ Each generated struct type has `MarshalJSON`, and each of the eight document wra
 | Identifier | Kind | Contract requirements (from `openspec/traceability.json`) |
 |---|---|---|
 | `OSCALRelease` | const string | VER-002 |
+| `SpecArtifactVersion` | const string | VER-009 |
 | `Error` | type alias of `*oscalerr.Error` | ERR-001, ERR-003, ERR-009, ERR-010, PRS-006, PRS-011, PRS-012 |
 | `Failure` | type alias | ERR-003, PRS-006, PRS-015 |
 | `VersionProperty` | type alias of `oscalerr.VersionProperty`, the type of `Error.Version` | ERR-010, PRS-027 |

@@ -13,7 +13,8 @@ download URL in `pin.archive`. The test `TestRecordRepeatsThePin` fails when the
 when `pin.archive` is not an `https://` URL ([PIN-003](openspec/specs/spec-pin/spec.md)). The tools and the hook take the
 pin only from these two places. The repository holds no copy of the archive.
 
-1. `Version` is the pinned version of the spec artifact: `0.14.0+oscal.1.2.3`.
+1. `Version` is the pinned version of the spec artifact: `0.14.0+oscal.1.2.3`. The constant
+   `oscal.SpecArtifactVersion` exports `Version`.
 2. `SHA256` is the hash of the release archive of that version.
 3. `ArchiveURL` is the download URL of the release archive.
 4. The OSCAL release is the build metadata of `Version` after `+oscal.`. For this pin, the release is `1.2.3`.

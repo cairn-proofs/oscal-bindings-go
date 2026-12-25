@@ -18,11 +18,16 @@ package oscal
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
+	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
 
 // catalogOfVersion makes the minimal catalog with the given oscal-version.
@@ -241,5 +246,53 @@ func TestParseConstraintFailureOfAnotherReleaseHasTheVersionProperty(t *testing.
 	}
 	if e.Version == nil || *e.Version != (VersionProperty{Declared: "1.2.2", Release: "1.2.3"}) {
 		t.Errorf("Version = %+v, want declared 1.2.2 and release 1.2.3", e.Version)
+	}
+}
+
+// TestSpecArtifactVersionIsTheArchiveVersion checks that SpecArtifactVersion holds the text of the file VERSION of the
+// pinned spec artifact archive, with no "v" prefix and no archive hash, and that the record has an operation entry
+// for the constant that cites VER-009 [VER-009].
+//
+//spec:proves VER-009.01 VER-009.03 VER-009.04
+func TestSpecArtifactVersionIsTheArchiveVersion(t *testing.T) {
+	source, err := specartifact.Pinned()
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive, err := source.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	version, err := fs.ReadFile(archive, "VERSION")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.TrimSuffix(string(version), "\n")
+	if SpecArtifactVersion != want {
+		t.Errorf("SpecArtifactVersion = %q, want the VERSION of the pinned archive %q", SpecArtifactVersion, want)
+	}
+	if strings.HasPrefix(SpecArtifactVersion, "v") {
+		t.Errorf("SpecArtifactVersion = %q, want no v prefix", SpecArtifactVersion)
+	}
+	if strings.Contains(SpecArtifactVersion, specpin.SHA256) {
+		t.Errorf("SpecArtifactVersion = %q, want no archive hash", SpecArtifactVersion)
+	}
+	data, err := os.ReadFile(recordPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rec record
+	if err := json.Unmarshal(data, &rec); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, op := range rec.Operations {
+		if op.Name == "SpecArtifactVersion" && slices.Contains(op.Requirements, "VER-009") {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Errorf("the record has no operation entry SpecArtifactVersion that cites VER-009")
 	}
 }
