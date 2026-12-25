@@ -108,7 +108,7 @@ func TestSerializeValueThatNoJSONTextCanRepresent(t *testing.T) { // OPS-005.04
 	}
 }
 
-// TestSerializeTheValidCorpus checks the round trip of each valid document of the pinned corpus [SER-003, SER-004].
+// TestSerializeTheValidCorpus checks the round trip of each valid document of the pinned corpus [SER-004].
 func TestSerializeTheValidCorpus(t *testing.T) {
 	for name, data := range validCorpusDocuments(t) {
 		t.Run(name, func(t *testing.T) {

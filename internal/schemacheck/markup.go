@@ -42,7 +42,7 @@ var classified = sync.OnceValue(func() markupClassification {
 })
 
 // MarkupMembers gives the names of the properties whose schema type resolves to MarkupLineDatatype or
-// MarkupMultilineDatatype, which are the OSCAL types MarkupLine and MarkupMultiline [PRR-053]. The set is the same for
+// MarkupMultilineDatatype, which are the OSCAL types MarkupLine and MarkupMultiline [PRR-038]. The set is the same for
 // each definition, because the name of a property decides its type in the pinned schema: a test fails when a schema
 // gives one name a markup type in one definition and another type in another. The caller can change the returned map.
 func MarkupMembers() map[string]bool {
@@ -52,7 +52,7 @@ func MarkupMembers() map[string]bool {
 // classifyProperties walks the properties of each definition of the raw schema and sorts the names by the type that
 // the definition gives them. A definition can hold its properties in the branches of an anyOf, oneOf or allOf, as the
 // definition of a parameter does, so the walk reads the branches too. Without them, the markup members label and usage
-// of a parameter would be left out [PRR-053].
+// of a parameter would be left out [PRR-038].
 func classifyProperties(schema any) markupClassification {
 	c := markupClassification{markup: map[string]bool{}, other: map[string]bool{}}
 	root, _ := schema.(map[string]any)

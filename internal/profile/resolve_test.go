@@ -119,7 +119,7 @@ func TestResolveEmbeddedProfile(t *testing.T) { // PRR-040.02
 	}
 }
 
-func TestResolveCycleChain(t *testing.T) { // PRR-004.01
+func TestResolveCycleChain(t *testing.T) { // PRR-042.03
 	profileA := profileJSON(testUUIDA, `{"href":"`+testBaseB+`","include-all":{}}`, "")
 	profileB := profileJSON(testUUIDB, `{"href":"`+testBaseA+`","include-all":{}}`, "")
 	fetch := &fakeFetch{documents: map[string]string{testBaseB: profileB}}

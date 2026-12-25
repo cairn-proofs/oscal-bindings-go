@@ -42,7 +42,7 @@ func TestReleaseOfRejectsVersionWithoutMetadata(t *testing.T) { // PIN-001.01
 
 const recordPath = "openspec/traceability.json"
 
-// httpsPrefix starts each valid value of pin.archive (SRF-021).
+// httpsPrefix starts each valid value of pin.archive (SRF-015).
 const httpsPrefix = "https://"
 
 // checkRecord applies the conditions of PIN-003 to the traceability record under root, for the pin of the Go source
