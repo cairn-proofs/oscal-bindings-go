@@ -16,14 +16,176 @@
 package yaml_test
 
 import (
+	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
 	"testing"
 
+	goyaml "go.yaml.in/yaml/v4"
+
+	"github.com/cairn-proofs/oscal-bindings-go/internal/jsontree"
 	oscal "github.com/cairn-proofs/oscal-bindings-go/oscal/v1"
 	"github.com/cairn-proofs/oscal-bindings-go/oscal/v1/yaml"
 )
+
+// absentFieldsCatalog is a valid catalog with absent optional fields in both forms: a nil pointer and an empty list
+// that is not nil. The empty lists have no item, so the encoder must omit them [SER-001.04]. The statement part has
+// only its name, because the constraint manifest requires a control to have a statement part or a status property.
+var absentFieldsCatalog = &oscal.CatalogDocument{
+	Catalog: oscal.Catalog{
+		Uuid: "11111111-1111-4111-8111-111111111111",
+		Metadata: oscal.Metadata{
+			Title:        "Example",
+			LastModified: "2024-01-02T03:04:05Z",
+			Version:      "1.0",
+			OscalVersion: "1.2.3",
+		},
+		Params: []oscal.Parameter{},
+		Controls: []oscal.Control{{
+			Id:    "c1",
+			Title: "T",
+			Props: []oscal.Property{},
+			Parts: []oscal.Part{{Name: "statement"}},
+		}},
+	},
+}
+
+// jsonNulls returns the JSON Pointer location of each null value in the JSON text data, in document order. It fails
+// the test when data is not JSON.
+func jsonNulls(t *testing.T, data []byte) []string {
+	t.Helper()
+	tree, err := jsontree.Parse(data)
+	if err != nil {
+		t.Fatalf("parse JSON output: %v", err)
+	}
+	var nulls []string
+	var walk func(v jsontree.Value, path string)
+	walk = func(v jsontree.Value, path string) {
+		switch v := v.(type) {
+		case jsontree.Null:
+			nulls = append(nulls, path)
+		case jsontree.Array:
+			for i, item := range v {
+				walk(item, path+"/"+strconv.Itoa(i))
+			}
+		case jsontree.Object:
+			for _, m := range v {
+				walk(m.Value, path+"/"+m.Key)
+			}
+		}
+	}
+	walk(tree, "")
+	return nulls
+}
+
+// yamlNulls returns the JSON Pointer location of each null scalar in the YAML document data, in document order. A
+// quoted scalar is a string, not a null, also when its text is "null". It fails the test when data is not a YAML
+// document.
+func yamlNulls(t *testing.T, data []byte) []string {
+	t.Helper()
+	var root goyaml.Node
+	if err := goyaml.Unmarshal(data, &root); err != nil {
+		t.Fatalf("parse YAML output: %v", err)
+	}
+	var nulls []string
+	var walk func(n *goyaml.Node, path string)
+	walk = func(n *goyaml.Node, path string) {
+		switch n.Kind {
+		case goyaml.DocumentNode, goyaml.StreamNode:
+			for _, child := range n.Content {
+				walk(child, path)
+			}
+		case goyaml.MappingNode:
+			for i := 0; i+1 < len(n.Content); i += 2 {
+				walk(n.Content[i+1], path+"/"+n.Content[i].Value)
+			}
+		case goyaml.SequenceNode:
+			for i, child := range n.Content {
+				walk(child, path+"/"+strconv.Itoa(i))
+			}
+		case goyaml.ScalarNode:
+			if n.ShortTag() == "!!null" {
+				nulls = append(nulls, path)
+			}
+		case goyaml.AliasNode:
+			walk(n.Alias, path)
+		}
+	}
+	walk(&root, "")
+	return nulls
+}
+
+// TestNoSerializationPathWritesNull serializes a built catalog and each valid JSON document of the pinned corpus
+// through the four serialization paths, and checks that each output holds no null value. The built catalog has both
+// forms of an absent optional field, a nil pointer and an empty list, at three levels of nesting. The test parses the
+// compact output of the built catalog to check that it is a valid document.
+//
+//spec:proves SER-001.04
+func TestNoSerializationPathWritesNull(t *testing.T) {
+	docs := map[string]oscal.OscalDocument{"built-catalog": absentFieldsCatalog}
+	for name, data := range corpusDocuments(t) {
+		doc, err := oscal.Parse(data)
+		if err != nil {
+			t.Fatalf("%s: parse: %v", name, err)
+		}
+		docs[name] = doc
+	}
+	for name, doc := range docs {
+		t.Run(name, func(t *testing.T) {
+			pretty, err := oscal.Serialize(doc)
+			if err != nil {
+				t.Fatalf("pretty: %v", err)
+			}
+			compact, err := oscal.Serialize(doc, oscal.Compact())
+			if err != nil {
+				t.Fatalf("compact: %v", err)
+			}
+			marshaled, err := json.Marshal(doc)
+			if err != nil {
+				t.Fatalf("json.Marshal: %v", err)
+			}
+			yamlOut, err := yaml.Serialize(doc)
+			if err != nil {
+				t.Fatalf("yaml: %v", err)
+			}
+			if name == "built-catalog" {
+				if _, err := oscal.Parse(compact); err != nil {
+					t.Fatalf("parse of the compact output: %v", err)
+				}
+			}
+			for _, out := range []struct {
+				name string
+				data []byte
+			}{
+				{"pretty", pretty},
+				{"compact", compact},
+				{"json.Marshal", marshaled},
+			} {
+				for _, loc := range jsonNulls(t, out.data) {
+					t.Errorf("%s: null at %s", out.name, loc)
+				}
+			}
+			for _, loc := range yamlNulls(t, yamlOut) {
+				t.Errorf("yaml: null at %s", loc)
+			}
+		})
+	}
+}
+
+// TestNullHelpersFindEachNull checks that jsonNulls finds each null of a JSON text and that yamlNulls finds each null
+// of a YAML text and does not take a quoted "null" string for a null.
+func TestNullHelpersFindEachNull(t *testing.T) {
+	if got, want := strings.Join(jsonNulls(t, []byte(`{"a":[1,null],"b":null}`)), ","), "/a/1,/b"; got != want {
+		t.Errorf("jsonNulls = %q, want %q", got, want)
+	}
+	if got, want := strings.Join(yamlNulls(t, []byte("a: [1, null]\nb: ~\n")), ","), "/a/1,/b"; got != want {
+		t.Errorf("yamlNulls = %q, want %q", got, want)
+	}
+	if got := yamlNulls(t, []byte(`a: "null"`)); len(got) != 0 {
+		t.Errorf("yamlNulls of a string = %q, want no location", got)
+	}
+}
 
 func TestSerializeKeepsTheStringForm(t *testing.T) { // YOP-005.01
 	doc, err := oscal.Parse([]byte(catalogJSON))
