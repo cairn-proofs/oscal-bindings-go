@@ -117,6 +117,43 @@ func TestEntriesOfThePinnedManifest(t *testing.T) {
 	}
 }
 
+// TestDeparturesOfThePinnedManifest checks that the manifest has 13 entries with a departure, and that each one has
+// the form D- and three digits [PRS-029]. A pin move that changes the number or the form fails this test.
+func TestDeparturesOfThePinnedManifest(t *testing.T) {
+	departures := 0
+	for _, e := range Entries() {
+		if e.Departure == "" {
+			continue
+		}
+		departures++
+		if !departurePattern.MatchString(e.Departure) {
+			t.Errorf("the entry %q has the departure %q", e.ID, e.Departure)
+		}
+	}
+	if departures != 13 {
+		t.Errorf("the manifest has %d entries with a departure, want 13", departures)
+	}
+}
+
+// TestFailureCarriesTheDepartureOfItsEntry checks that a failure of oscal-component-prop-name carries the departure
+// of that entry [PRS-029].
+func TestFailureCarriesTheDepartureOfItsEntry(t *testing.T) {
+	doc := `{"component-definition":{"components":[{"props":[{"name":"zz-invalid"}]}]}}`
+	res, err := Default.Check(Entries(), tree(t, doc), big)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range res.Failures {
+		if f.ID == "oscal-component-prop-name" {
+			if f.Departure != "D-028" {
+				t.Errorf("the departure of %s is %q, want D-028", f.ID, f.Departure)
+			}
+			return
+		}
+	}
+	t.Fatalf("the failures %v hold no oscal-component-prop-name", res.Failures)
+}
+
 // TestEntriesIsBuiltOnce checks that Entries gives the same list at each call.
 func TestEntriesIsBuiltOnce(t *testing.T) {
 	a, b := Entries(), Entries()
@@ -134,6 +171,8 @@ func TestBuildEntriesPanics(t *testing.T) {
 		"a format that it does not know": `{"format":2,"entries":[]}`,
 		"a pattern that does not compile": `{"format":1,"entries":[{"kind":"matches","id":"x","target":["$[0]"],` +
 			`"pattern":"(?:a)"}]}`,
+		"a departure that is not D- and three digits": `{"format":1,"entries":[{"kind":"has-cardinality",` +
+			`"id":"x","target":["$[0]"],"min-occurs":1,"departure":"X-1"}]}`,
 	}
 	for name, text := range cases {
 		t.Run(name, func(t *testing.T) {

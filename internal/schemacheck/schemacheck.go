@@ -17,7 +17,9 @@
 // artifact and gives the failure entries of the contract.
 //
 // The package holds a copy of oscal_complete_schema.json and a copy of names.json. Each copy has the bytes of its
-// file in the pinned archive [SCC-001]. A pin move copies the two files again. See DEVELOPING.md.
+// file in the pinned archive [SCC-001]. A pin move copies the two files again. See DEVELOPING.md. The check applies the
+// corrections of [PRS-028], [PRS-032] and [PRS-033] to the decoded schema in memory, and the bytes of the copy do not
+// change.
 //
 // The requirements of this package are in openspec/specs/schema-conformance/spec.md.
 package schemacheck
@@ -60,8 +62,13 @@ type checker struct {
 	schema any
 	// elements maps an element-type name to the compiled schema of the type [SCC-006].
 	elements map[string]*elementSchema
+	// requiredMembers holds the members that the corrections of [PRS-032] added to an anyOf branch.
+	requiredMembers map[requiredMember]struct{}
 	// dateTime is the compiled DateTimeWithTimezoneDatatype definition.
 	dateTime *jsonschema.Schema
+	// datePattern and dateTimePattern are the compiled date patterns of [PRS-028].
+	datePattern     jsonschema.Regexp
+	dateTimePattern jsonschema.Regexp
 }
 
 // loaded compiles the schema on first use and keeps the result. A failure is a bug of the binding, because the
@@ -86,13 +93,33 @@ func load(schemaBytes, namesBytes []byte) (*checker, error) {
 	if err := resolveListBranches(raw, m); err != nil {
 		return nil, err
 	}
+	added, datePattern, dateTimePattern, err := correctSchema(raw)
+	if err != nil {
+		return nil, err
+	}
 	compiler := jsonschema.NewCompiler()
 	registerFormats(compiler)
-	compiler.UseRegexpEngine(compilePattern)
+	engine := patternEngine(datePattern, dateTimePattern)
+	compiler.UseRegexpEngine(engine)
 	if err := compiler.AddResource(schemaResource, raw); err != nil {
 		return nil, fmt.Errorf("add the schema: %w", err)
 	}
-	ck := &checker{model: m, wrappers: map[int]*jsonschema.Schema{}, schema: raw}
+	dateRegexp, err := engine(datePattern)
+	if err != nil {
+		return nil, fmt.Errorf("compile DateDatatype: %w", err)
+	}
+	dateTimeRegexp, err := engine(dateTimePattern)
+	if err != nil {
+		return nil, fmt.Errorf("compile DateTimeWithTimezoneDatatype: %w", err)
+	}
+	ck := &checker{
+		model:           m,
+		wrappers:        map[int]*jsonschema.Schema{},
+		schema:          raw,
+		requiredMembers: added,
+		datePattern:     dateRegexp,
+		dateTimePattern: dateTimeRegexp,
+	}
 	dateTime, err := compiler.Compile(schemaResource + "#/definitions/DateTimeWithTimezoneDatatype")
 	if err != nil {
 		return nil, fmt.Errorf("compile DateTimeWithTimezoneDatatype: %w", err)
@@ -125,6 +152,11 @@ func IsDateTimeWithTimezone(s string) bool {
 // order of their locations. When the schema has a fault at the same location, that entry stays and the entry of the
 // rule is not added.
 func Check(root jsontree.Value) error {
+	return check(root, requirementDepartures())
+}
+
+// check is Check with the requirement index that gives the departures of [PRS-030]. A test gives a map of its own.
+func check(root jsontree.Value, index requirementIndex) error {
 	ck := loaded()
 	n, err := ck.selectWrapper(root)
 	if err != nil {
@@ -136,16 +168,22 @@ func Check(root jsontree.Value) error {
 		if !ruleFound {
 			return nil
 		}
-		return oscalerr.NewValidationError([]oscalerr.Failure{{Location: rule.path.String(), Message: rule.message}})
+		return oscalerr.NewValidationError([]oscalerr.Failure{versionFailure(rule, index)})
 	}
 	var ve *jsonschema.ValidationError
 	if !errors.As(verr, &ve) {
 		panic(fmt.Sprintf("schemacheck: the library gave an error that is not a validation error: %v", verr))
 	}
-	b := &builder{ck: ck, root: root, seenValue: map[string]bool{}, seenName: map[string]bool{}}
+	b := &builder{
+		ck:        ck,
+		root:      root,
+		index:     index,
+		seenValue: map[string]bool{},
+		seenName:  map[string]bool{},
+	}
 	b.walk(ve)
 	if ruleFound {
-		b.addFault(rule, "")
+		b.addFault(withVersionDeparture(rule, index), "")
 	}
 	return oscalerr.NewValidationError(b.failures())
 }

@@ -213,7 +213,7 @@ Checks a tree against the complete OSCAL JSON Schema and builds the failure entr
 7. `elements.go`: the table of the element types. `ElementTypes()` gives the sorted kebab-case names, and
    `ElementInfo(name)` gives the kind and the item type. `CheckElement(typeName, element)` checks one element against
    the schema of its type and gives locations in the array `[element]` [SCC-006], [SCC-007].
-8. `oscal_complete_schema.json`, `names.json`: byte copies of the pinned archive. Do not edit.
+8. `oscal_complete_schema.json`, `names.json`, `requirements.json`: byte copies of the pinned archive. Do not edit.
 9. `version.go`: `DeclaredVersion`, `MajorNumber` and `VersionProperty` [PRS-025], [PRS-027], and the major number rule of
    `Check` [PRS-026]. A document of another major version gives one value fault at its `oscal-version`.
 11. `types.go`: `Root`, `Cursor.Member`, `Cursor.Item` and `Cursor.Types`. A cursor is the set of schema objects that

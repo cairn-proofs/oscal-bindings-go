@@ -111,6 +111,10 @@ type Failure struct {
 	// ConstraintID is the id of the manifest entry of a constraint failure [PRS-015]. It is empty for each other
 	// failure.
 	ConstraintID string
+	// Departure is the id of the departure of the contract from OSCAL [ERR-017], "D-" and three digits. An entry of
+	// a parse error whose failure has a departure carries it [PRS-029], [PRS-030]. Each other entry carries the empty
+	// string, which means that the entry has no departure.
+	Departure string
 }
 
 // Error gives the text of the error: "oscal: ", the category, the message, and for an error with entries, the number of

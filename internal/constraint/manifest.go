@@ -83,6 +83,9 @@ type Entry struct {
 	Kind Kind
 	// ID is the id of the entry. It is empty for an entry that has none. Such an entry gives no failure [CEV-003].
 	ID string
+	// Departure is the id of the departure of the contract from OSCAL [PRS-029], "D-" and three digits. It is empty
+	// for an entry that has none.
+	Departure string
 	// Partial is true for an index entry or an index-has-key entry whose index has a part in another document.
 	Partial   bool
 	IndexName string
@@ -125,6 +128,7 @@ type rawEntry struct {
 	ID         string `json:"id"`
 	Kind       Kind   `json:"kind"`
 	IndexName  string `json:"index-name"`
+	Departure  string `json:"departure"`
 	Partial    bool   `json:"partial"`
 	AllowOther bool   `json:"allow-other"`
 	Values     []string
@@ -152,6 +156,9 @@ var (
 	entriesOnce sync.Once
 	entries     []Entry
 )
+
+// departurePattern is the form of a departure of the contract from OSCAL [PRS-029].
+var departurePattern = regexp.MustCompile(`^D-[0-9]{3}$`)
 
 // Entries returns the entries of the copy of the manifest, in the order of the manifest. It builds them once. The caller
 // must not change them. A failure of the build is a bug of the binding or a manifest that this code does not know, so it
@@ -182,7 +189,17 @@ func buildEntries(data []byte) []Entry {
 }
 
 func buildEntry(i int, raw rawEntry) Entry {
-	e := Entry{Kind: raw.Kind, ID: raw.ID, Partial: raw.Partial, IndexName: raw.IndexName}
+	e := Entry{
+		Kind:      raw.Kind,
+		ID:        raw.ID,
+		Partial:   raw.Partial,
+		IndexName: raw.IndexName,
+		Departure: raw.Departure,
+	}
+	if raw.Departure != "" && !departurePattern.MatchString(raw.Departure) {
+		panic(fmt.Sprintf("constraint: entry %d has the departure %q, which is not D- and three digits", i,
+			raw.Departure))
+	}
 	if raw.Remote != nil {
 		if raw.Kind != Index {
 			panic(fmt.Sprintf("constraint: entry %d has the member remote on the kind %q", i, raw.Kind))

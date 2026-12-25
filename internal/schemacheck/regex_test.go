@@ -31,10 +31,9 @@ func patternMatches(t *testing.T, pattern, s string) bool {
 	return re.MatchString(s)
 }
 
-// TestBackslashSMatchesAsECMA262 checks \S. In ECMA-262 the class \s holds the WhiteSpace and LineTerminator
-// productions: TAB, VT, FF, SP, U+00A0, U+FEFF and the category Zs, and LF, CR, U+2028 and U+2029. The class \S is
-// the complement. The expected results come from these rules.
-func TestBackslashSMatchesAsECMA262(t *testing.T) {
+// TestBackslashSMatchesAsXMLSchema checks \S. In XML Schema the class \s holds TAB, LF, CR and SPACE, and the
+// class \S is its complement, so \S matches VT, FF, U+00A0, U+FEFF, U+2028, U+2029 and U+3000.
+func TestBackslashSMatchesAsXMLSchema(t *testing.T) {
 	cases := []struct {
 		name string
 		in   string
@@ -43,21 +42,21 @@ func TestBackslashSMatchesAsECMA262(t *testing.T) {
 		{"letter", "a", true},
 		{"letter outside ASCII", "é", true},
 		{"zero width space, category Cf", "\u200b", true},
-		{"next line U+0085, not white space in ECMA-262", "\u0085", true},
+		{"next line U+0085", "\u0085", true},
 		{"character outside the BMP", "😀", true},
-		{"U+00A0 is white space", "\u00a0", false},
-		{"U+FEFF is white space", "\ufeff", false},
-		{"U+2028 is a line terminator", "\u2028", false},
-		{"U+2029 is a line terminator", "\u2029", false},
-		{"VT is white space", "\v", false},
-		{"CR is a line terminator", "\r", false},
-		{"LF is a line terminator", "\n", false},
-		{"FF is white space", "\f", false},
-		{"TAB is white space", "\t", false},
-		{"SP is white space", " ", false},
-		{"U+3000 is in Zs", "\u3000", false},
-		{"U+1680 is in Zs", "\u1680", false},
-		{"U+2003 is in Zs", "\u2003", false},
+		{"U+00A0", "\u00a0", true},
+		{"U+FEFF", "\ufeff", true},
+		{"U+2028", "\u2028", true},
+		{"U+2029", "\u2029", true},
+		{"VT", "\v", true},
+		{"FF", "\f", true},
+		{"U+3000", "\u3000", true},
+		{"U+1680", "\u1680", true},
+		{"U+2003", "\u2003", true},
+		{"CR", "\r", false},
+		{"LF", "\n", false},
+		{"TAB", "\t", false},
+		{"SP", " ", false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -68,9 +67,8 @@ func TestBackslashSMatchesAsECMA262(t *testing.T) {
 	}
 }
 
-// TestDotMatchesAsECMA262 checks the dot. In ECMA-262 the dot matches each character except the line terminators LF,
-// CR, U+2028 and U+2029.
-func TestDotMatchesAsECMA262(t *testing.T) {
+// TestDotMatchesAsXMLSchema checks the dot. In XML Schema the dot matches each character but LF and CR.
+func TestDotMatchesAsXMLSchema(t *testing.T) {
 	cases := []struct {
 		name string
 		in   string
@@ -79,14 +77,14 @@ func TestDotMatchesAsECMA262(t *testing.T) {
 		{"letter", "a", true},
 		{"U+00A0", "\u00a0", true},
 		{"U+FEFF", "\ufeff", true},
-		{"VT is not a line terminator", "\v", true},
-		{"FF is not a line terminator", "\f", true},
-		{"U+0085 is not a line terminator", "\u0085", true},
+		{"VT", "\v", true},
+		{"FF", "\f", true},
+		{"U+0085", "\u0085", true},
 		{"SP", " ", true},
+		{"U+2028", "\u2028", true},
+		{"U+2029", "\u2029", true},
 		{"LF", "\n", false},
 		{"CR", "\r", false},
-		{"U+2028", "\u2028", false},
-		{"U+2029", "\u2029", false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -97,7 +95,7 @@ func TestDotMatchesAsECMA262(t *testing.T) {
 	}
 }
 
-// TestDollarMatchesOnlyAtTheEnd checks that $ does not match before a final line feed, as ECMA-262 without the flag m.
+// TestDollarMatchesOnlyAtTheEnd checks that $ does not match before a final line feed, as XML Schema.
 func TestDollarMatchesOnlyAtTheEnd(t *testing.T) {
 	if patternMatches(t, `^a$`, "a\n") {
 		t.Error("^a$ matches a followed by a line feed")
@@ -120,14 +118,24 @@ func TestDotAndBackslashSInsideAClass(t *testing.T) {
 // TestUnknownEscapeIsAnError checks that an escape of a letter that has another meaning in one of the engines is an
 // error, and not a silent change.
 func TestUnknownEscapeIsAnError(t *testing.T) {
-	for _, pattern := range []string{`\s`, `\u0041`, `\x41`, `\k`, `a\cJ`, `[\s]`, `\`, `[]`, `[^]`} {
+	for _, pattern := range []string{`\u0041`, `\x41`, `\k`, `a\cJ`, `[\s]`, `[\S]`, `\`, `[]`, `[^]`} {
 		if _, err := compilePattern(pattern); err == nil {
 			t.Errorf("compilePattern(%q) succeeded, want an error", pattern)
 		}
 	}
-	for _, pattern := range []string{`\p{L}`, `\d+`, `[\w.]`, `a\.b`, `[.\-_]`, `\+`, `^\S(.*\S)?$`} {
+	for _, pattern := range []string{`\p{L}`, `\s+`, `a\.b`, `[.\-_]`, `\+`, `^\S(.*\S)?$`} {
 		if _, err := compilePattern(pattern); err != nil {
 			t.Errorf("compilePattern(%q): %v", pattern, err)
+		}
+	}
+}
+
+// TestEscapeThatTheMappingDoesNotKnow checks that \d, \w and \b give an error. XML Schema gives \d and \w another
+// meaning and has no \b, so the mapping does not rewrite them.
+func TestEscapeThatTheMappingDoesNotKnow(t *testing.T) {
+	for _, pattern := range []string{`\d`, `\w`, `\b`} {
+		if _, err := compilePattern(pattern); err == nil {
+			t.Errorf("compilePattern(%q) succeeded, want an error", pattern)
 		}
 	}
 }

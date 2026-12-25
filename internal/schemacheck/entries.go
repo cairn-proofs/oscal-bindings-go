@@ -37,11 +37,14 @@ var printer = message.NewPrinter(language.English)
 // fault is one entry before the sort. A fault has the position of its location in the tree, so the faults sort in the
 // pre-order of the tree.
 type fault struct {
-	path     jsontree.Path
-	position []int
-	rank     int // 0 for a missing name, 1 for an unknown name, 2 for a rejected value
-	order    int // the order inside one rank
-	message  string
+	path      jsontree.Path
+	position  []int
+	rank      int // 0 for a missing name, 1 for an unknown name, 2 for a rejected value
+	order     int // the order inside one rank
+	message   string
+	row       *departureRow // the row of [PRS-030] that can give a departure, or nil
+	value     jsontree.Value
+	departure string
 }
 
 const (
@@ -53,7 +56,8 @@ const (
 type builder struct {
 	ck        *checker
 	root      jsontree.Value
-	prefix    []string // the steps from root to the value that the library validated
+	index     requirementIndex // nil when the result is not a parse error, so no fault gets a departure
+	prefix    []string         // the steps from root to the value that the library validated
 	faults    []fault
 	seenValue map[string]bool // the locations that already have a value fault
 	seenName  map[string]bool // the missing and unknown names that already have a fault
@@ -62,6 +66,13 @@ type builder struct {
 // failures sorts the faults and gives the entries [design decision 4]. A failed validation has at least one fault. When
 // the walk finds none, NewValidationError panics, as it does for each bug of the binding.
 func (b *builder) failures() []oscalerr.Failure {
+	if b.index != nil {
+		for i := range b.faults {
+			if b.faults[i].row != nil {
+				b.faults[i].departure = b.departureOf(b.faults[i].row, b.faults[i].value)
+			}
+		}
+	}
 	slices.SortStableFunc(b.faults, func(x, y fault) int {
 		if c := slices.Compare(x.position, y.position); c != 0 {
 			return c
@@ -73,7 +84,11 @@ func (b *builder) failures() []oscalerr.Failure {
 	})
 	out := make([]oscalerr.Failure, len(b.faults))
 	for i, f := range b.faults {
-		out[i] = oscalerr.Failure{Location: f.path.String(), Message: f.message}
+		out[i] = oscalerr.Failure{
+			Location:  f.path.String(),
+			Message:   f.message,
+			Departure: f.departure,
+		}
 	}
 	return out
 }
@@ -113,11 +128,23 @@ func resolve(root jsontree.Value, loc []string) (path jsontree.Path, position []
 }
 
 func (b *builder) add(e *jsonschema.ValidationError, rank, order int, name, text string) {
-	path, position, _, ok := b.locate(e)
+	path, position, node, ok := b.locate(e)
 	if !ok {
 		panic(fmt.Sprintf("schemacheck: the location %v is not in the tree", e.InstanceLocation))
 	}
-	b.addFault(fault{path: path, position: position, rank: rank, order: order, message: text}, name)
+	f := fault{path: path, position: position, rank: rank, order: order, message: text}
+	if b.index != nil {
+		switch rank {
+		case rankValue:
+			f.row = datatypeRows[pointerOf(e.SchemaURL)]
+		case rankMissing:
+			f.row = b.missingRow(pointerOf(e.SchemaURL), name)
+		}
+		if f.row != nil {
+			f.value = node
+		}
+	}
+	b.addFault(f, name)
 }
 
 // addFault adds f unless the builder has a fault of the same kind at its location already. A name fault (a rank other
@@ -133,6 +160,19 @@ func (b *builder) addFault(f fault, name string) {
 		b.seenName[key] = true
 	} else {
 		if b.seenValue[key] {
+			// The first value fault stays. The row of a dropped fault at the same location replaces an empty row
+			// of the kept fault, so a fault that names no requirement can still take the departure of one.
+			if f.rank == rankValue && f.row != nil {
+				for i := range b.faults {
+					if b.faults[i].rank == rankValue && b.faults[i].path.String() == key {
+						if b.faults[i].row == nil {
+							b.faults[i].row = f.row
+							b.faults[i].value = f.value
+						}
+						break
+					}
+				}
+			}
 			return
 		}
 		b.seenValue[key] = true

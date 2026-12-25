@@ -63,6 +63,9 @@ import (
 // Each call writes doc, reads the JSON again, and checks it against the schema. For each document link it scans the
 // document-link table and parses the target. It keeps nothing between calls. The operation is safe for use from
 // several goroutines when resolver is safe.
+//
+// No failure that the operation returns carries a departure: the Departure of each failure is the empty string
+// [ROP-013]. A parse error that the operation returns carries its departures as each parse error does.
 func CheckRemoteConstraints(ctx context.Context, doc OscalDocument, baseURI string, resolver Resolver,
 	strict bool) ([]Failure, error) {
 	if err := checkResolveArguments(doc, resolver, "CheckRemoteConstraints"); err != nil {
@@ -102,5 +105,5 @@ func CheckRemoteConstraints(ctx context.Context, doc OscalDocument, baseURI stri
 	if err != nil {
 		return nil, err
 	}
-	return entriesOf(res.Failures), nil
+	return resultEntriesOf(res.Failures), nil
 }

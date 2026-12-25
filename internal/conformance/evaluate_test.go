@@ -121,11 +121,17 @@ func TestEvaluateParse(t *testing.T) {
 		{"constraints without departure", `{` + base + `,"expected-constraints":[{"id":"a","location":"$['x']"}]}`,
 			parseErr(false, oscalerr.NewValidationError(failures("a"))), Passed, ""},
 		{"a departure that the entries do not carry", `{` + base + `,"expected-constraints":[{"id":"a","location":"$['x']","departure":"a departure"}]}`,
-			parseErr(false, oscalerr.NewValidationError(failures("a"))), Failed, "constraint failures"},
+			parseErr(false, oscalerr.NewValidationError(failures("a"))), Failed, "departure"},
 		{"empty expected departures", `{` + base + `,"expected-departures":[]}`,
 			parseErr(false, oscalerr.NewParseError("x")), Passed, ""},
 		{"a departure that the entries do not carry in expected departures", `{` + base + `,"expected-departures":[{"location":"$['x']","departure":"a departure"}]}`,
-			parseErr(false, oscalerr.NewParseError("x")), Failed, "carry no departure"},
+			parseErr(false, oscalerr.NewParseError("x")), Failed, "departures"},
+		{"matching expected departures", `{` + base + `,"expected-departures":[{"location":"$['x']","departure":"D-001"}]}`,
+			parseErr(false, oscalerr.NewValidationError([]oscalerr.Failure{
+				{Location: "$['x']", Message: "m", Departure: "D-001"}})), Passed, ""},
+		{"a departure that the case does not expect", `{` + base + `}`,
+			parseErr(false, oscalerr.NewValidationError([]oscalerr.Failure{
+				{Location: "$['x']", Message: "m", Departure: "D-001"}})), Failed, "departures"},
 		{"locations in another order", `{` + base + `,"expected-locations":["$['y']","$['x']","$['x']"]}`,
 			parseErr(false, oscalerr.NewValidationError([]oscalerr.Failure{
 				{Location: "$['x']", Message: "m"}, {Location: "$['y']", Message: "m"}, {Location: "$['x']", Message: "m"}})),

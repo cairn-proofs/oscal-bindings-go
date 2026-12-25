@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/canonical"
@@ -40,6 +41,25 @@ func resolveTest(t *testing.T, profile, base, timestamp string, fetch *fakeFetch
 		t.Fatal(err)
 	}
 	return Resolve(tree, base, timestamp, fetch.fetch, testParse, func() error { return nil })
+}
+
+// TestResolveProfileOfAnotherMajorVersionCallsNoFetch checks [PRR-041] and [PRO-005]: a profile with oscal-version
+// 2.0.0 gives the resolution error before the first call of fetch.
+func TestResolveProfileOfAnotherMajorVersionCallsNoFetch(t *testing.T) {
+	profile := strings.Replace(profileJSON(testUUIDA, `{"href":"`+testBaseA+`","include-all":{}}`, ""),
+		`"oscal-version":"1.2.3"`, `"oscal-version":"2.0.0"`, 1)
+	tree, err := jsontree.Parse([]byte(profile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fetch := func(uri string) ([]byte, string, error) {
+		t.Fatalf("fetch called for %s", uri)
+		return nil, "", nil
+	}
+	_, err = Resolve(tree, "", "2026-01-02T00:00:00Z", fetch, testParse, func() error { return nil })
+	if !errors.Is(err, oscalerr.ErrResolution) || errors.Is(err, oscalerr.ErrParse) {
+		t.Fatalf("error = %v, want ErrResolution and not ErrParse", err)
+	}
 }
 
 func TestResolveSelfTrackedURI(t *testing.T) { // PRR-042.01
