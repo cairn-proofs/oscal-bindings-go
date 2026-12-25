@@ -174,10 +174,37 @@ func TestHashAlgorithmsAndChecks(t *testing.T) {
 	if err := checkHashes([]hashValue{{Algorithm: "SHA-256", Value: upper}}, data, "https://example.org/target"); err != nil {
 		t.Errorf("an uppercase digest was rejected: %v", err)
 	}
-	if err := checkHashes([]hashValue{{Algorithm: "SHA-999", Value: "00"}}, data, "https://example.org/target"); err != nil {
-		t.Errorf("an unsupported algorithm was checked: %v", err)
+	err := checkHashes([]hashValue{{Algorithm: "SHA-999", Value: "00"}}, data, "https://example.org/target")
+	if !errors.Is(err, oscalerr.ErrIntegrity) {
+		t.Errorf("an unsupported algorithm gives %v, want the integrity category", err)
 	}
-	err := checkHashes([]hashValue{{Algorithm: "SHA-256", Value: strings.Repeat("0", 64)}},
+	if err != nil && !strings.Contains(err.Error(), "SHA-999") {
+		t.Errorf("the integrity message = %q, want the algorithm", err)
+	}
+	err = checkHashes([]hashValue{
+		{Algorithm: "SHA-256", Value: want["SHA-256"]},
+		{Algorithm: "SHA-999", Value: "00"},
+	}, data, "https://example.org/target")
+	if !errors.Is(err, oscalerr.ErrIntegrity) {
+		t.Errorf("a matching hash and an unsupported algorithm gives %v, want the integrity category", err)
+	}
+	if err != nil && !strings.Contains(err.Error(), "SHA-999") {
+		t.Errorf("the integrity message = %q, want the algorithm of the unsupported hash", err)
+	}
+	err = checkHashes([]hashValue{
+		{Algorithm: "SHA-999", Value: "00"},
+		{Algorithm: "SHA-256", Value: strings.Repeat("0", 64)},
+	}, data, "https://example.org/target")
+	if !errors.Is(err, oscalerr.ErrIntegrity) {
+		t.Errorf("an unsupported algorithm and a different digest gives %v, want the integrity category", err)
+	}
+	if err != nil && !strings.Contains(err.Error(), "SHA-999") {
+		t.Errorf("the integrity message = %q, want the algorithm of the first hash", err)
+	}
+	if err != nil && strings.Contains(err.Error(), "the SHA-256 digest") {
+		t.Errorf("the integrity message = %q, want the first hash in document order", err)
+	}
+	err = checkHashes([]hashValue{{Algorithm: "SHA-256", Value: strings.Repeat("0", 64)}},
 		data, "https://example.org/target")
 	if !errors.Is(err, oscalerr.ErrIntegrity) {
 		t.Fatalf("a different digest gives %v, want the integrity category", err)

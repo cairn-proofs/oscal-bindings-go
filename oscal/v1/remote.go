@@ -47,7 +47,7 @@ import (
 //
 // The categories are [ErrReference] for a base URI or href that the operation cannot follow, [ErrNotFound] or
 // [ErrRead] from the resolver, [ErrRead] for a retrieval URI that is not an absolute URI, [ErrIntegrity] when a hash of
-// an rlink differs, [ErrParse] when a target is not JSON or fails the parse path, [ErrDocumentTypeMismatch] when a
+// an rlink differs or has an algorithm that the binding does not support, [ErrParse] when a target is not JSON or fails the parse path, [ErrDocumentTypeMismatch] when a
 // target has another document type, and [ErrAccess] when a selected location is not a document link. A strict call
 // reports the category of the first unresolved link. A non-strict call reports no error for such a link.
 //

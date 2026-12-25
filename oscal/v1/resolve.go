@@ -55,7 +55,7 @@ type Resolver func(ctx context.Context, uri string) (data []byte, retrievalURI s
 //
 // The categories are [ErrReference] for a base URI or href that the operation cannot follow, [ErrNotFound] or
 // [ErrRead] from the resolver, [ErrRead] for a retrieval URI that is not an absolute URI, [ErrIntegrity] when a hash of
-// an rlink differs, [ErrParse] when the target is not JSON (or not YAML, when the program imports oscal/v1/yaml) or fails
+// an rlink differs or has an algorithm that the binding does not support, [ErrParse] when the target is not JSON (or not YAML, when the program imports oscal/v1/yaml) or fails
 // the parse path,
 // [ErrDocumentTypeMismatch] when the target has another document type, and [ErrAccess] when the location names no
 // import reference. A nil document or resolver gives an error with no category. An error of [Serialize] is unchanged.
@@ -100,7 +100,7 @@ func ResolveImport(ctx context.Context, doc OscalDocument, reference, baseURI st
 //
 // The categories are [ErrReference] for a base URI or href that the operation cannot follow, [ErrNotFound] or
 // [ErrRead] from the resolver, [ErrRead] for a retrieval URI that is not an absolute URI, [ErrIntegrity] when a hash of
-// an rlink differs, [ErrParse] when the target is not JSON (or not YAML, when the program imports oscal/v1/yaml) or fails
+// an rlink differs or has an algorithm that the binding does not support, [ErrParse] when the target is not JSON (or not YAML, when the program imports oscal/v1/yaml) or fails
 // the parse path,
 // [ErrDocumentTypeMismatch] when the target has another document type, and [ErrAccess] when the location names no
 // document link. A nil document or resolver gives an error with no category. An error of [Serialize] is unchanged.

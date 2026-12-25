@@ -58,9 +58,6 @@ parse/assessment-subject-without-type
 element/parameter-without-id
 parse/base64-without-padding
 parse/base64-pad-bits
-# #77 Fail an rlink whose hash algorithm is not supported.
-resolve-import/hash-algorithm-unsupported
-resolve-import/hash-matches-and-unsupported
 # #78 Return an empty end of the assessment period for an open result.
 assessment-period/open-result
 assessment-period/open-last-result

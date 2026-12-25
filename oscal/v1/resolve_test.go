@@ -384,8 +384,12 @@ func TestResolveHashAlgorithms(t *testing.T) {
 	})
 	t.Run("ROP-008.02 an algorithm that the binding does not support", func(t *testing.T) {
 		profile := withResource(Hash{Algorithm: HashAlgorithm("SHA-999"), Value: "00"})
-		if _, _, err := ResolveImport(context.Background(), profile, "$['profile']['imports'][0]['href']", "", resolver); err != nil {
-			t.Fatalf("an unsupported algorithm was checked: %v", err)
+		_, _, err := ResolveImport(context.Background(), profile, "$['profile']['imports'][0]['href']", "", resolver)
+		if !errors.Is(err, ErrIntegrity) {
+			t.Fatalf("error = %v, want ErrIntegrity", err)
+		}
+		if !strings.Contains(err.Error(), "SHA-999") {
+			t.Errorf("error = %q, want the algorithm", err)
 		}
 	})
 	t.Run("ROP-008.03 one of two hashes differs", func(t *testing.T) {

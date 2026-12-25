@@ -191,13 +191,14 @@ func HashAlgorithms() []string {
 	return slices.Clone(hashAlgorithmNames)
 }
 
-// checkHashes checks each hash whose algorithm the binding supports, in document order [REF-008]. The comparison
-// ignores the case of the hexadecimal digits.
+// checkHashes checks each hash of an rlink in document order [REF-008]. The comparison ignores the case of the
+// hexadecimal digits. A hash whose algorithm the binding does not support fails the rlink.
 func checkHashes(hashes []hashValue, data []byte, uri string) error {
 	for _, hash := range hashes {
 		digest, supported := hashAlgorithms[hash.Algorithm]
 		if !supported {
-			continue
+			return oscalerr.NewIntegrityError(fmt.Sprintf(
+				"the hash algorithm %q of %q is not one that this binding supports", hash.Algorithm, uri))
 		}
 		actual := digest(data)
 		if !strings.EqualFold(actual, hash.Value) {
