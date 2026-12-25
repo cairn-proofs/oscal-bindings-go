@@ -474,6 +474,102 @@ func TestAssessmentPeriodResultWithNoEnd(t *testing.T) { // FOP-004.04
 	}
 }
 
+// TestAssessmentPeriodOpenResultFirst checks that an open result at any position empties the end of Assessment Results,
+// and that the start stays the earliest start [FOP-004.05].
+func TestAssessmentPeriodOpenResultFirst(t *testing.T) { // FOP-004.05
+	doc := &AssessmentResultsDocument{AssessmentResults: AssessmentResults{
+		Results: []Result{
+			{Start: "2026-03-01T09:00:00Z"},
+			{Start: "2026-03-01T10:00:00Z", End: new("2026-03-01T11:00:00Z")},
+		},
+	}}
+	start, end, err := periodOf(t, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text(start) != "2026-03-01T09:00:00Z" || end != nil {
+		t.Errorf("bounds = %s, %s, want 2026-03-01T09:00:00Z and nil", text(start), text(end))
+	}
+}
+
+// TestAssessmentPeriodOpenResultAtAnyPosition checks that an open result empties the end of Assessment Results
+// wherever it is, and that the start stays the earliest start [FOP-004.05].
+func TestAssessmentPeriodOpenResultAtAnyPosition(t *testing.T) { // FOP-004.05
+	for _, tc := range []struct {
+		name    string
+		results []Result
+		start   string
+	}{
+		{
+			name: "open result in the middle",
+			results: []Result{
+				{Start: "2026-03-01T09:00:00Z", End: new("2026-03-01T10:00:00Z")},
+				{Start: "2026-03-01T09:30:00Z"},
+				{Start: "2026-03-01T11:00:00Z", End: new("2026-03-01T12:00:00Z")},
+			},
+			start: "2026-03-01T09:00:00Z",
+		},
+		{
+			name: "open result last",
+			results: []Result{
+				{Start: "2026-03-01T09:00:00Z", End: new("2026-03-01T10:00:00Z")},
+				{Start: "2026-03-01T11:00:00Z"},
+			},
+			start: "2026-03-01T09:00:00Z",
+		},
+		{
+			name: "two open results",
+			results: []Result{
+				{Start: "2026-03-01T09:00:00Z"},
+				{Start: "2026-03-01T08:00:00Z"},
+				{Start: "2026-03-01T10:00:00Z", End: new("2026-03-01T11:00:00Z")},
+			},
+			start: "2026-03-01T08:00:00Z",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc := &AssessmentResultsDocument{AssessmentResults: AssessmentResults{Results: tc.results}}
+			start, end, err := periodOf(t, doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if text(start) != tc.start || end != nil {
+				t.Errorf("bounds = %s, %s, want %s and nil", text(start), text(end), tc.start)
+			}
+		})
+	}
+}
+
+// TestAssessmentPeriodNoResults checks that Assessment Results with no result gives nil bounds and no error [FOP-004].
+func TestAssessmentPeriodNoResults(t *testing.T) { // FOP-004
+	doc := &AssessmentResultsDocument{AssessmentResults: AssessmentResults{Results: nil}}
+	start, end, err := periodOf(t, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if start != nil || end != nil {
+		t.Errorf("bounds = %s, %s, want nil", text(start), text(end))
+	}
+}
+
+// TestAssessmentPeriodBadEndAfterOpenResult checks that the walk still reads each end after an open result, so a bad
+// value gives an error and nil bounds [FOP-005].
+func TestAssessmentPeriodBadEndAfterOpenResult(t *testing.T) { // FOP-005
+	doc := &AssessmentResultsDocument{AssessmentResults: AssessmentResults{
+		Results: []Result{
+			{Start: "2026-03-01T09:00:00Z"},
+			{Start: "2026-03-01T10:00:00Z", End: new("tomorrow")},
+		},
+	}}
+	start, end, err := periodOf(t, doc)
+	if start != nil || end != nil {
+		t.Errorf("bounds = %s, %s, want nil", text(start), text(end))
+	}
+	if err == nil || !strings.Contains(err.Error(), "tomorrow") {
+		t.Errorf("error = %v, want an error that names the value", err)
+	}
+}
+
 func TestAssessmentPeriodTenthFractionDigit(t *testing.T) { // FOP-005.01
 	start, end, err := periodOf(t, planWithOnDates("2026-03-01T10:00:00.1234567899Z", "2026-03-01T10:00:00.1234567891Z"))
 	if err != nil {

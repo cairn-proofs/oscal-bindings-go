@@ -86,8 +86,8 @@ the item type, and a list goes to `CheckList`, which evaluates each item on its 
 `Parse`, `ParseString` or `ParseFile` and then `NewFacade`, and return each parse error with no change. A `Facade`
 keeps only the wrapper. Each method runs a type switch on it at each call, and a zero `Facade` or a nil `*Facade` panics.
 `AssessmentPeriod` walks the tasks of an Assessment Plan or the results of Assessment Results in document order, and
-keeps the earliest start and the latest end. A tie keeps the first value. The conformance adapter calls the public
-operations only.
+keeps the earliest start and the latest end. The end is nil when a result of Assessment Results has no end. A tie keeps
+the first value. The conformance adapter calls the public operations only.
 
 ## Read and write YAML
 
