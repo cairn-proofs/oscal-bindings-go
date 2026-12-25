@@ -352,24 +352,39 @@ func checkDocument(data []byte) (jsontree.Value, error) {
 	return tree, nil
 }
 
-// checkTree runs the schema check and the constraint check on a tree, in that order, and stops at the first step that
-// fails.
-func checkTree(tree jsontree.Value) error {
+// checkTreeEntries runs the schema check and the constraint check on a tree, in that order, and stops at the first
+// step that fails. It returns the entries of a complete constraint result, even when the result has failures. The
+// parse operation makes those failures an error, and the report forms return them with the document [PRS-031].
+//
+// A schema fault, an evaluator failure, and a passed limit give no entries and an error. The error for the limit
+// constraint-failures is incomplete and carries the first 1000 entries. The caller adds the version property when it
+// applies.
+func checkTreeEntries(tree jsontree.Value) ([]oscalerr.Failure, error) {
 	if err := schemacheck.Check(tree); err != nil {
-		return err
+		return nil, err
 	}
 	res, err := constraint.Run(constraintEvaluator, constraint.Entries(), tree)
 	if errors.Is(err, constraint.ErrWorkLimit) {
-		return oscalerr.NewParseLimitError(constraint.WorkLimitName, nil)
+		return nil, oscalerr.NewParseLimitError(constraint.WorkLimitName, nil)
 	}
+	if err != nil {
+		return nil, err
+	}
+	if res.Incomplete {
+		return nil, oscalerr.NewParseLimitError(constraint.FailureLimitName, entriesOf(res.Failures))
+	}
+	return entriesOf(res.Failures), nil
+}
+
+// checkTree runs the schema check and the constraint check on a tree, in that order, and stops at the first step that
+// fails. A complete constraint result with failures gives a parse error that carries those failures [PRS-015].
+func checkTree(tree jsontree.Value) error {
+	entries, err := checkTreeEntries(tree)
 	if err != nil {
 		return err
 	}
-	if res.Incomplete {
-		return oscalerr.NewParseLimitError(constraint.FailureLimitName, entriesOf(res.Failures))
-	}
-	if len(res.Failures) > 0 {
-		return oscalerr.NewValidationError(entriesOf(res.Failures))
+	if len(entries) > 0 {
+		return oscalerr.NewValidationError(entries)
 	}
 	return nil
 }
@@ -427,4 +442,23 @@ func parseDocument(data []byte) (OscalDocument, error) {
 		return nil, err
 	}
 	return decodeOscalDocument(tree), nil
+}
+
+// reportDocument runs the parse path on data, and returns the document with the entries of a complete constraint
+// result [PRS-031]. It shares the reader and the checks with parseDocument, but it does not make a constraint failure
+// an error. An error of the read, the schema check, or a limit gives no document and no entries. The error of a check
+// after the read carries the version property when withVersion states it.
+func reportDocument(data []byte) (OscalDocument, []Failure, error) {
+	tree, err := jsontree.Parse(data)
+	if err != nil {
+		return nil, nil, err
+	}
+	entries, err := checkTreeEntries(tree)
+	if err != nil {
+		return nil, nil, withVersion(err, tree)
+	}
+	if len(entries) == 0 {
+		return decodeOscalDocument(tree), nil, nil
+	}
+	return decodeOscalDocument(tree), entries, nil
 }

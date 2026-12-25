@@ -465,7 +465,11 @@ func TestLimitOperationsAreDocumented(t *testing.T) {
 		}
 		return rest
 	}
-	yamlOperations := []string{"yaml.Parse", "yaml.ParseString", "yaml.ParseFile", "the eight typed YAML parsers"}
+	yamlOperations := []string{
+		"yaml.Parse", "yaml.ParseString", "yaml.ParseFile",
+		"yaml.ParseReport", "yaml.ParseReportString", "yaml.ParseReportFile",
+		"the eight typed YAML parsers", "the eight typed YAML report forms",
+	}
 	resolveOperations := []string{"ResolveImport", "ResolveDocumentLink", "CheckRemoteConstraints", "ResolveProfile"}
 	for _, name := range []string{jsontree.DepthLimit, "constraint-work", "constraint-failures"} {
 		text := section(name)

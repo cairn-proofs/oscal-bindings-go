@@ -17,15 +17,16 @@ Each entry gives four facts:
 3. Measure: The depth of an array or an object that the reader reaches, where the reader stops at the
    first fault of the input. The depth of an array or an object is 1 plus the number of arrays and
    objects that hold it. A scalar has no depth.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `ParseFacade`,
-   `ParseFacadeString`, `ParseFacadeFile`, `Valid`, `Serialize`, `ValidateElement`,
-   `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints`, `ResolveLink`,
+4. Operations: `Parse`, `ParseReport`, `ParseString`, `ParseReportString`, `ParseFile`, `ParseReportFile`,
+   the typed parsers, the typed report forms, `ParseFacade`, `ParseFacadeString`, `ParseFacadeFile`, `Valid`,
+   `Serialize`, `ValidateElement`, `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints`, `ResolveLink`,
    `ResolveProfile`, and the `UnmarshalJSON` method of each document wrapper. Each parse
    operation runs the parse path, and the JSON reader of `internal/jsontree` applies this limit.
    The encoder applies the same limit to the arrays and objects that it writes.
 
-   The YAML parse operations `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile` and the eight typed YAML parsers apply
-   the limit to the mappings and the sequences of the YAML input. A mapping counts as an object and a sequence counts
+   The YAML parse operations `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile`, `yaml.ParseReport`,
+   `yaml.ParseReportString`, `yaml.ParseReportFile`, the eight typed YAML parsers and the eight typed YAML report
+   forms apply the limit to the mappings and the sequences of the YAML input. A mapping counts as an object and a sequence counts
    as an array. An alias is read at its own location, so the depth of an alias is the depth of its location plus the
    depth of its anchored node. When the program imports `oscal/v1/yaml`, `ResolveImport`, `ResolveDocumentLink`,
    `CheckRemoteConstraints` and `ResolveProfile` apply the same limit to a YAML target.
@@ -53,13 +54,16 @@ Each entry gives four facts:
    the work passes the limit, the evaluation stops and gives no failure. The limit grows with the
    document, because a normal catalog uses about 300 units for each node. A deep document that
    nests controls costs more units for each node, and the limit stops it.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `ParseFacade`,
-   `ParseFacadeString`, `ParseFacadeFile`, `Valid`, `ValidateElement`, `NewHash`, `NewRlink`,
-   `NewResource`, `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and the
-   `UnmarshalJSON` method of each document wrapper. Each of these runs the constraint
-   evaluation after the schema check. The parse error carries no entry. `Valid` returns false.
-   The YAML parse operations `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile` and the eight typed YAML parsers run
-   the same evaluation on the JSON text of the YAML input, so the limit applies to them in the same way.
+4. Operations: `Parse`, `ParseReport`, `ParseString`, `ParseReportString`, `ParseFile`, `ParseReportFile`,
+   the typed parsers, the typed report forms, `ParseFacade`, `ParseFacadeString`, `ParseFacadeFile`, `Valid`,
+   `ValidateElement`, `NewHash`, `NewRlink`, `NewResource`, `ResolveImport`, `ResolveDocumentLink`,
+   `CheckRemoteConstraints` and the `UnmarshalJSON` method of each document wrapper. Each of these runs the
+   constraint evaluation after the schema check. The parse error carries no entry. `Valid` returns false.
+   The YAML parse operations `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile`, `yaml.ParseReport`,
+   `yaml.ParseReportString`, `yaml.ParseReportFile`, the eight typed YAML parsers and the eight typed YAML report
+   forms run the same evaluation on the JSON text of the YAML input, so the limit applies to them in the same way.
+
+   A report form gives the parse error that its parse function gives, and returns no document.
 
    For `ResolveImport`, `ResolveDocumentLink` and `CheckRemoteConstraints`, the parse of each
    target runs the constraint evaluation. The limit applies to each target on its own. For
@@ -100,12 +104,17 @@ Each entry gives four facts:
    measure is the number of failures of the constraints in the result. For a list, the limit counts
    the failures of all items together: an item has the budget that the earlier items leave, and the
    result is incomplete when an item has more failures than its budget.
-4. Operations: `Parse`, `ParseString`, `ParseFile`, the typed parsers, `ParseFacade`,
-   `ParseFacadeString`, `ParseFacadeFile`, `ValidateElement`, `NewHash`, `NewRlink`,
-   `NewResource`, `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and the
+4. Operations: `Parse`, `ParseReport`, `ParseString`, `ParseReportString`, `ParseFile`, `ParseReportFile`,
+   the typed parsers, the typed report forms, `ParseFacade`, `ParseFacadeString`, `ParseFacadeFile`, `ValidateElement`,
+   `NewHash`, `NewRlink`, `NewResource`, `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and the
    `UnmarshalJSON` method of each document wrapper. `Valid` returns false for the document and
-   reports no entry. The YAML parse operations `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile` and the eight typed
-   YAML parsers apply the limit to the JSON text of the YAML input, in the same way.
+   reports no entry. The YAML parse operations `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile`, `yaml.ParseReport`,
+   `yaml.ParseReportString`, `yaml.ParseReportFile`, the eight typed YAML parsers and the eight typed YAML report
+   forms apply the limit to the JSON text of the YAML input, in the same way.
+
+   For a report form, the measure is the number of constraint failures that it returns. When a document fails more
+   than 1000 constraints, the report form gives the parse error that its parse function gives, and returns no
+   document.
 
    For `ResolveImport`, `ResolveDocumentLink` and `CheckRemoteConstraints`, the limit applies to
    the parse of each target. For `ResolveImport` and `ResolveDocumentLink`, the error is the parse
@@ -134,7 +143,8 @@ Each entry gives four facts:
    limit property `yaml-alias-nodes` and no entry. The value is about five times the 184,785 nodes of the NIST
    SP 800-53 rev5 catalog, so an input can repeat content with aliases up to about five such catalogs. The cost of the
    YAML read is linear in the size of the input plus this value.
-4. Operations: `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile` and the eight typed YAML parsers. When the program
+4. Operations: `yaml.Parse`, `yaml.ParseString`, `yaml.ParseFile`, `yaml.ParseReport`, `yaml.ParseReportString`,
+   `yaml.ParseReportFile`, the eight typed YAML parsers and the eight typed YAML report forms. When the program
    imports `oscal/v1/yaml`, also `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and `ResolveProfile`,
    for each YAML target that they read. For `ResolveImport` and `ResolveDocumentLink`, the error is the parse error of
    the target. For `CheckRemoteConstraints` with `strict` true, the error is the parse error of the target. With

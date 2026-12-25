@@ -20,7 +20,9 @@ Each generated struct type has `MarshalJSON`, and each of the eight document wra
 | `ErrResolution` | `Category` constant | ERR-001, ERR-016 |
 | `Parse`, `ParseString` | functions `(...) (OscalDocument, error)` | PRS-001, PRS-020, PRS-021, PRS-022, PRS-023, ERR-004 |
 | `ParseFile` | function `(path string) (OscalDocument, error)` | PRS-002, ERR-006, ERR-012 |
+| `ParseReport`, `ParseReportString`, `ParseReportFile` | functions `(data []byte)`, `(text string)`, `(path string)` returning `(OscalDocument, []Failure, error)` | PRS-031 |
 | `ParseAssessmentPlan`, `ParseAssessmentResults`, `ParseCatalog`, `ParseComponentDefinition`, `ParseMappingCollection`, `ParsePlanOfActionAndMilestones`, `ParseProfile`, `ParseSystemSecurityPlan` | functions `(data []byte) (*<T>Document, error)` | PRS-003, ERR-005 |
+| `ParseAssessmentPlanReport`, `ParseAssessmentResultsReport`, `ParseCatalogReport`, `ParseComponentDefinitionReport`, `ParseMappingCollectionReport`, `ParsePlanOfActionAndMilestonesReport`, `ParseProfileReport`, `ParseSystemSecurityPlanReport` | functions `(data []byte) (*<T>Document, []Failure, error)` | PRS-031 |
 | `Valid` | function `(data []byte) bool` | ERR-002 |
 | `ElementTypes` | function `() []string` | ELV-002 |
 | `ValidateElement` | function `(elementType string, data []byte) (ElementResult, error)` | ELV-001, ELV-003 to ELV-006, CNS-007, CNS-018, CNS-023, CNS-024, ERR-008, ERR-011, PRS-009 |
@@ -87,7 +89,8 @@ methods are methods, so they need no entry.
 
 ## Public API of oscal/v1/yaml
 
-`Parse`, `ParseString`, `ParseFile`, the eight typed parsers (`ParseCatalog` and seven more) and `Serialize`. They use
+`Parse`, `ParseString`, `ParseFile`, `ParseReport`, `ParseReportString`, `ParseReportFile`, the eight typed parsers
+(`ParseCatalog` and seven more), the eight typed report forms such as `ParseCatalogReport` and `Serialize`. They use
 the types and errors of `oscal/v1`. The package has no option, no `Valid` and no facade. Importing the package also
 sets the hook that makes `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and `ResolveProfile` read
 YAML targets [ROP-012].

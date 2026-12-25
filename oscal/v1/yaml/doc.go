@@ -17,7 +17,9 @@
 //
 // The package is a separate import path, so a program that imports only oscal/v1 does not link the YAML library
 // [ROP-012]. It has the same operations as oscal/v1 for YAML text: [Parse], [ParseString] and [ParseFile] read a
-// document, the eight typed parsers such as [ParseCatalog] read a document of one type, and [Serialize] writes a
+// document, [ParseReport], [ParseReportString] and [ParseReportFile] read a document and return its constraint
+// failures, the eight typed parsers such as [ParseCatalog] read a document of one type, the eight typed report forms
+// such as [ParseCatalogReport] do the same and return the constraint failures, and [Serialize] writes a
 // document. Each operation uses the types of oscal/v1, so a caller reads and checks the result as it does for JSON.
 //
 // # Reading
