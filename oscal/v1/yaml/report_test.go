@@ -68,8 +68,7 @@ func aliasLimitYAML() string {
 	return b.String()
 }
 
-// typedReport adapts a typed report form to a function that returns its document as an any value, so that a nil
-// pointer is not a non-nil interface value.
+// typedReport adapts a typed report form to one function type for the table.
 func typedReport[D any](report func([]byte) (D, []oscal.Failure, error)) func([]byte) (any, []oscal.Failure, error) {
 	return func(data []byte) (any, []oscal.Failure, error) { return report(data) }
 }

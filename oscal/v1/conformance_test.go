@@ -70,13 +70,13 @@ var yamlTypedParsers = map[string]func([]byte) (any, error){
 	"mapping-collection":            typedParser(yaml.ParseMappingCollection),
 }
 
-// typedReport adapts a typed report form to one function type for typedReports and yamlTypedReports.
-func typedReport[D any](report func([]byte) (D, []oscal.Failure, error)) func([]byte) (any, []oscal.Failure, error) {
-	return func(data []byte) (any, []oscal.Failure, error) { return report(data) }
+// typedReport adapts a typed report form to the document result type of the report adapter.
+func typedReport[D oscal.OscalDocument](report func([]byte) (D, []oscal.Failure, error)) func([]byte) (oscal.OscalDocument, []oscal.Failure, error) {
+	return func(data []byte) (oscal.OscalDocument, []oscal.Failure, error) { return report(data) }
 }
 
 // typedReports maps a document type to the typed JSON report form of that type.
-var typedReports = map[string]func([]byte) (any, []oscal.Failure, error){
+var typedReports = map[string]func([]byte) (oscal.OscalDocument, []oscal.Failure, error){
 	"catalog":                       typedReport(oscal.ParseCatalogReport),
 	"profile":                       typedReport(oscal.ParseProfileReport),
 	"component-definition":          typedReport(oscal.ParseComponentDefinitionReport),
@@ -88,7 +88,7 @@ var typedReports = map[string]func([]byte) (any, []oscal.Failure, error){
 }
 
 // yamlTypedReports maps a document type to the typed YAML report form of that type.
-var yamlTypedReports = map[string]func([]byte) (any, []oscal.Failure, error){
+var yamlTypedReports = map[string]func([]byte) (oscal.OscalDocument, []oscal.Failure, error){
 	"catalog":                       typedReport(yaml.ParseCatalogReport),
 	"profile":                       typedReport(yaml.ParseProfileReport),
 	"component-definition":          typedReport(yaml.ParseComponentDefinitionReport),
@@ -171,21 +171,15 @@ func (adapter) ParseFile(path string) error {
 // ParseReport calls oscal.ParseReport for the form bytes, and oscal.ParseReportString for the text. It returns the
 // JSON of the document and the constraint failures of the report.
 func (adapter) ParseReport(in conformance.Input) ([]byte, []oscalerr.Failure, error) {
-	var doc oscal.OscalDocument
-	var failures []oscal.Failure
-	var err error
 	if in.Form == "bytes" {
-		doc, failures, err = oscal.ParseReport(in.Bytes)
-	} else {
-		doc, failures, err = oscal.ParseReportString(in.Text)
+		return reportJSON(oscal.ParseReport(in.Bytes))
 	}
-	return reportJSON(doc, failures, err)
+	return reportJSON(oscal.ParseReportString(in.Text))
 }
 
 // ParseReportFile calls oscal.ParseReportFile for the path.
 func (adapter) ParseReportFile(path string) ([]byte, []oscalerr.Failure, error) {
-	doc, failures, err := oscal.ParseReportFile(path)
-	return reportJSON(doc, failures, err)
+	return reportJSON(oscal.ParseReportFile(path))
 }
 
 // ParseReportTyped calls the typed report form of documentType on the text.
@@ -194,11 +188,7 @@ func (adapter) ParseReportTyped(text, documentType string) ([]byte, []oscalerr.F
 	if !ok {
 		return nil, nil, fmt.Errorf("the document type %q is not a document type", documentType)
 	}
-	doc, failures, err := report([]byte(text))
-	if err != nil {
-		return nil, nil, err
-	}
-	return reportJSON(doc.(oscal.OscalDocument), failures, nil)
+	return reportJSON(report([]byte(text)))
 }
 
 // parseYAMLInput runs the YAML parse operation that the input form selects: ParseFile for the form path, Parse for the
@@ -255,21 +245,15 @@ func (adapter) YAMLParseTyped(text, documentType string) error {
 // YAMLParseReport calls yaml.ParseReport for the form bytes, and yaml.ParseReportString for the text. It returns the
 // JSON of the document and the constraint failures of the report.
 func (adapter) YAMLParseReport(in conformance.Input) ([]byte, []oscalerr.Failure, error) {
-	var doc oscal.OscalDocument
-	var failures []oscal.Failure
-	var err error
 	if in.Form == "bytes" {
-		doc, failures, err = yaml.ParseReport(in.Bytes)
-	} else {
-		doc, failures, err = yaml.ParseReportString(in.Text)
+		return reportJSON(yaml.ParseReport(in.Bytes))
 	}
-	return reportJSON(doc, failures, err)
+	return reportJSON(yaml.ParseReportString(in.Text))
 }
 
 // YAMLParseReportFile calls yaml.ParseReportFile for the path.
 func (adapter) YAMLParseReportFile(path string) ([]byte, []oscalerr.Failure, error) {
-	doc, failures, err := yaml.ParseReportFile(path)
-	return reportJSON(doc, failures, err)
+	return reportJSON(yaml.ParseReportFile(path))
 }
 
 // YAMLParseReportTyped calls the typed YAML report form of documentType on the text.
@@ -278,11 +262,7 @@ func (adapter) YAMLParseReportTyped(text, documentType string) ([]byte, []oscale
 	if !ok {
 		return nil, nil, fmt.Errorf("the document type %q is not a document type", documentType)
 	}
-	doc, failures, err := report([]byte(text))
-	if err != nil {
-		return nil, nil, err
-	}
-	return reportJSON(doc.(oscal.OscalDocument), failures, nil)
+	return reportJSON(report([]byte(text)))
 }
 
 // AssessmentPeriod wraps the text in a facade with ParseFacadeString, and requests the assessment period.

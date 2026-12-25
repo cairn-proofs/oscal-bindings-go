@@ -457,8 +457,9 @@ func reportDocument(data []byte) (OscalDocument, []Failure, error) {
 	if err != nil {
 		return nil, nil, withVersion(err, tree)
 	}
+	doc := decodeOscalDocument(tree)
 	if len(entries) == 0 {
-		return decodeOscalDocument(tree), nil, nil
+		return doc, nil, nil
 	}
-	return decodeOscalDocument(tree), entries, nil
+	return doc, entries, nil
 }
