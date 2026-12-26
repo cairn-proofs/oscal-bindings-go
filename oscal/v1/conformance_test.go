@@ -323,8 +323,7 @@ type buildDocumentIDArgument struct {
 func (a buildDocumentIDArgument) documentID() oscal.DocumentId {
 	id := oscal.DocumentId{Identifier: a.Identifier}
 	if a.Scheme != nil {
-		scheme := oscal.DocumentIdScheme(*a.Scheme)
-		id.Scheme = &scheme
+		id.Scheme = new(oscal.DocumentIdScheme(*a.Scheme))
 	}
 	return id
 }

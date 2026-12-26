@@ -180,7 +180,8 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
    (`MarkupMembers`), which the pruning of `internal/profile` reads. Its `corrections.go` applies the corrections of
    [PRS-028], [PRS-032] and [PRS-033] to the decoded schema in memory, and its `departures.go` gives the departure of a
    schema fault from the copy of the requirement index [PRS-030].
-5. `internal/gen` and `internal/cmd/gen` generate `oscal/v1/models_gen.go`.
+5. `internal/gen` and `internal/cmd/gen` generate `oscal/v1/models_gen.go` and `oscal/v1/accessors_gen.go`. The second
+   file holds the getter of each field of each struct type.
 6. `internal/conformance` runs the corpus through the `Adapter` interface. It has no reference to `oscal/v1`. The
    adapter is in `oscal/v1/conformance_test.go`. The six YAML parse methods are `YAMLParse`, `YAMLParseFile`,
    `YAMLParseTyped`, `YAMLParseReport`, `YAMLParseReportFile` and `YAMLParseReportTyped`. `YAMLRoundTrip` runs the
@@ -253,10 +254,10 @@ The detailed knowledge base is `.agents/summary/index.md`. Read it before you lo
 
 <!-- tags: generated-code, tests, traceability. Detail: .agents/summary/workflows.md -->
 
-1. Do not edit `oscal/v1/models_gen.go`, `internal/schemacheck/oscal_complete_schema.json`,
+1. Do not edit `oscal/v1/models_gen.go`, `oscal/v1/accessors_gen.go`, `internal/schemacheck/oscal_complete_schema.json`,
    `internal/schemacheck/names.json`, `internal/schemacheck/requirements.json` or
-   `internal/constraint/constraints.json`. The generator writes the first file. The other four are byte copies of the
-   archive, and a test compares each with it.
+   `internal/constraint/constraints.json`. The generator writes the first two files. The other four are byte copies of
+   the archive, and a test compares each with it.
 2. Each new exported identifier of `oscal/v1`, except the generated types and constants, needs an entry in
    `openspec/traceability.json`. If it has none, `TestTraceabilityRecord` fails. The test also fails for an entry that
    cites a requirement whose status is not `implemented`.

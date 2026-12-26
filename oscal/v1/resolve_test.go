@@ -307,8 +307,7 @@ func TestResolveLinkScenarios(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		title := "Changed"
-		resource.Title = &title
+		resource.Title = new("Changed")
 		catalog := doc.(*CatalogDocument)
 		original := catalog.Catalog.BackMatter.Resources[0].Title
 		if original == nil || *original != "Policy" {

@@ -183,9 +183,11 @@ The first run of a command that needs the archive needs network access to GitHub
    same two checks. The release does not run `golangci-lint`.
 3. `go test ./...` runs the tests. Tests that need the archive download it on the first run.
 4. `go generate ./oscal/v1` runs the generator. The generator reads the checked archive and writes
-   `oscal/v1/models_gen.go`. Do not edit that file by hand. A failed run does not change the file.
+   `oscal/v1/models_gen.go` and `oscal/v1/accessors_gen.go`. Do not edit those files by hand. A failed run does not
+   change a file.
 5. `go run ./internal/cmd/gen -check` runs the generator to memory and compares the output with the committed
-   `oscal/v1/models_gen.go`. It fails and names the file when they are different. It writes no file.
+   `oscal/v1/models_gen.go` and `oscal/v1/accessors_gen.go`. It fails and names each file that differs. It writes no
+   file.
 6. `actionlint` checks the files in `.github/workflows`.
 7. `go test -run '^$' -bench . ./internal/query` runs the benchmarks of the query engine. CI does
    not run them. The command takes about 15 seconds. It needs the archive cache, as `go test ./...`
@@ -243,7 +245,7 @@ The first run of a command that needs the archive needs network access to GitHub
     git config blame.ignoreRevsFile .git-blame-ignore-revs
     ```
     GitHub reads `.git-blame-ignore-revs` without configuration.
-Commit `oscal/v1/models_gen.go` together with each change to the pin or the generator.
+Commit `oscal/v1/models_gen.go` and `oscal/v1/accessors_gen.go` together with each change to the pin or the generator.
 Two Go releases can format code in different ways. Run the generator with the Go release of `mise.toml`.
 
 ## Releases

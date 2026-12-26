@@ -1,6 +1,6 @@
 # Data models
 
-## Generated OSCAL model (oscal/v1/models_gen.go)
+## Generated OSCAL model (oscal/v1/models_gen.go and oscal/v1/accessors_gen.go)
 
 The generator maps each naming-manifest entry to one exported Go type ([MGN-001]). The mapping depends on the kind of
 the entry.

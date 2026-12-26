@@ -138,6 +138,46 @@ func ExampleParseCatalog() {
 	// true
 }
 
+// A getter accepts a nil receiver, so a chain of getters through optional objects needs no nil check. The catalog here
+// has no back-matter and no remarks.
+func ExampleCatalog_GetBackMatter() {
+	doc, err := oscal.ParseCatalog([]byte(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +
+		`"title": "Getter catalog", "last-modified": "2024-01-02T03:04:05Z", "version": "1", "oscal-version": "1.2.3"}}}`))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	catalog := &doc.Catalog
+	fmt.Println(len(catalog.GetBackMatter().GetResources()))
+	fmt.Printf("%q\n", catalog.GetMetadata().GetRemarks())
+	fmt.Println(catalog.GetMetadata().GetTitle())
+	// Output:
+	// 0
+	// ""
+	// Getter catalog
+}
+
+// The getter of an optional scalar gives the zero value for an absent member. Read the field to tell an absent member
+// from an empty one: an absent End means that the result is still open.
+func ExampleResult_GetEnd() {
+	open := &oscal.Result{Start: "2024-01-02T03:04:05Z"}
+	closed := &oscal.Result{Start: "2024-01-02T03:04:05Z", End: new("2024-01-03T03:04:05Z")}
+	for _, r := range []*oscal.Result{open, closed} {
+		fmt.Printf("end %q, open %t\n", r.GetEnd(), r.End == nil)
+	}
+	// Output:
+	// end "", open true
+	// end "2024-01-03T03:04:05Z", open false
+}
+
+// Set an optional field with new and an expression. The field Remarks is a *string.
+func ExampleProperty() {
+	prop := oscal.Property{Name: "label", Value: "AC-1", Remarks: new("Set with new.")}
+	fmt.Println(prop.GetRemarks())
+	// Output:
+	// Set with new.
+}
+
 // Serialize writes a document in the pretty form by default.
 func ExampleSerialize() {
 	doc, err := oscal.Parse([]byte(`{"catalog": {"uuid": "11111111-1111-4111-8111-111111111111", "metadata": {` +

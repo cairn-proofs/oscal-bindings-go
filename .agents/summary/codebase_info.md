@@ -49,7 +49,7 @@ graph TD
     root --> gh[.github/workflows/build.yml]
 
     internal --> cmd[cmd/]
-    cmd --> cmdgen[gen<br/>writes models_gen.go]
+    cmd --> cmdgen[gen<br/>writes models_gen.go<br/>and accessors_gen.go]
     cmd --> specfetch[specfetch<br/>fills the archive cache]
     internal --> gen[gen<br/>manifest checks, model, emitter]
     internal --> jsontree[jsontree<br/>JSON reader and tree]
@@ -78,8 +78,8 @@ graph TD
 
 ## Key facts an agent needs early
 
-1. `oscal/v1/models_gen.go` is generated. Never edit it. Regenerate with `go generate ./oscal/v1` using the Go
-   release of `mise.toml`, and check with `go run ./internal/cmd/gen -check`.
+1. `oscal/v1/models_gen.go` and `oscal/v1/accessors_gen.go` are generated. Never edit them. Regenerate with `go generate ./oscal/v1` using
+   the Go release of `mise.toml`, and check with `go run ./internal/cmd/gen -check`.
 2. `internal/schemacheck/oscal_complete_schema.json`, `internal/schemacheck/names.json` and
    `internal/schemacheck/requirements.json` are byte copies of the pinned archive. A test fails if they differ from
    the archive.

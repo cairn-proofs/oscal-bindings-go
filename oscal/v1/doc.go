@@ -15,8 +15,8 @@
 
 // Package oscal holds the Go types of the OSCAL models, and the operations that read and write an OSCAL JSON document.
 //
-// The generator internal/cmd/gen writes the file models_gen.go. It reads the complete OSCAL JSON Schema and the naming
-// manifest of the pinned spec artifact. Do not edit models_gen.go.
+// The generator internal/cmd/gen writes the files models_gen.go and accessors_gen.go. It reads the complete OSCAL JSON
+// Schema and the naming manifest of the pinned spec artifact. Do not edit either file.
 //
 // # OSCAL release
 //
@@ -37,6 +37,32 @@
 // A word is a sequence of ASCII letters and digits. The first letter of a word is in upper case. The other letters are
 // in lower case. For example, the property key party-uuids gives PartyUuids, and the value SHA3-256 of the enum
 // [HashAlgorithm] gives HashAlgorithmSha3256.
+//
+// # Optional fields
+//
+// An optional field of a model type is a pointer, a slice or an interface, so that a parse and a serialize give the same
+// document. A pointer is nil when the member is absent. Each field of each struct type has a getter, such as GetRemarks
+// for the field Remarks. A getter accepts a nil receiver and never panics. Use a getter to read a value, and chain
+// getters through optional objects with no nil check:
+//
+//	n := len(catalog.GetBackMatter().GetResources()) // 0 when catalog has no back-matter
+//	remarks := catalog.GetMetadata().GetRemarks()    // "" when remarks is absent
+//
+// The result of a getter follows the type of its field:
+//
+//  1. A pointer to a scalar or to an enum: the value, or its zero value when the pointer is nil.
+//  2. A pointer to a struct: the pointer, which is nil when the member is absent.
+//  3. A struct: a pointer to the field.
+//  4. Any other type: the field.
+//
+// The getter of an optional scalar gives the same result for an absent member and for a present zero value, such as an
+// empty string. Read the field to tell the two apart. For example, an absent end of a result means that the period is
+// open, so read the field End of the [Result] and test it against nil.
+//
+// Set an optional field with new and an expression. The expression new("text") is a *string that points to a copy of
+// the text, and new(LinkRel("other")) is a *LinkRel:
+//
+//	link := oscal.Link{Href: "#a", Rel: new(oscal.LinkRel("other"))}
 //
 // # Operations
 //

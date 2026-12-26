@@ -7,6 +7,7 @@ Each section names a package, what it owns, its main files and the spec that def
 Public package. Spec: the store contract, plus `openspec/specs/error-values` and `openspec/specs/model-generation`.
 
 1. `models_gen.go`: generated model types and `OSCALRelease`. Never edit.
+   `accessors_gen.go`: the generated getter of each field of each struct type. Never edit.
 2. `doc.go`: package documentation and the `//go:generate go run ../../internal/cmd/gen` directive.
 3. `errors.go`: `Category`, `Error`, `Failure` and the eleven `Err*` constants, as aliases of `internal/oscalerr`.
 4. `parse.go` calls `oscalerr.ReadFile` for `ParseFile`. `ReadFile` maps a missing path to `ErrNotFound` and each other
@@ -264,12 +265,14 @@ The model generator. Spec: `openspec/specs/model-generation`.
 2. `internal/gen/walk.go`: `BuildModel`. Resolves each manifest site in the schema and builds fields, enum constants
    and union checks.
 3. `internal/gen/names.go`: `GoName`, the PascalCase rule of [MGN-011], and uniqueness checks.
-4. `internal/gen/emit.go`: `Generate`, `Emit`. Writes and `go/format`s the source.
+4. `internal/gen/emit.go`: `Generate` (gives `Files`: `Models` and `Accessors`), `Emit`. Writes and `go/format`s the
+   source. `internal/gen/accessors.go`: `EmitAccessors`, the source of `accessors_gen.go`.
 5. `internal/gen/encode.go`, `internal/gen/decode.go`: the codec emission. For each type they write the encoder, the
    decoder, `MarshalJSON` (struct types and the single-or-many type) and `UnmarshalJSON` (the eight document
    wrappers) into `models_gen.go`. The generated code uses the runtime in `oscal/v1/codec.go`.
 6. `internal/gen/jsonvalue.go`: an order-preserving JSON value for the generator, separate from `jsontree`.
-7. `internal/cmd/gen/main.go`: writes `oscal/v1/models_gen.go` atomically, or compares with `-check`.
+7. `internal/cmd/gen/main.go`: writes `oscal/v1/models_gen.go` and `oscal/v1/accessors_gen.go` atomically, or compares
+   both with `-check` and names each file that differs.
 
 ## internal/conformance
 
