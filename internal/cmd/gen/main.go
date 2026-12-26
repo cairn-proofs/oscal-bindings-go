@@ -13,9 +13,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Command gen writes the Go model types of the pinned OSCAL release to oscal/v1/models_gen.go.
+// Command gen writes the Go model types of the pinned OSCAL release to oscal/v1/models_gen.go, and the getters of their
+// fields to oscal/v1/accessors_gen.go.
 //
-// With -check, it runs the generator to memory and compares the output with the committed file. It writes no file.
+// With -check, it runs the generator to memory and compares the output with the two committed files. It writes no file,
+// and it names each file that differs.
 package main
 
 import (
@@ -25,14 +27,18 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/gen"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specartifact"
 	"github.com/cairn-proofs/oscal-bindings-go/internal/specpin"
 )
 
-// outputPath is the generated file, relative to the module root.
-const outputPath = "oscal/v1/models_gen.go"
+// Paths of the generated files, relative to the module root.
+const (
+	modelsPath    = "oscal/v1/models_gen.go"
+	accessorsPath = "oscal/v1/accessors_gen.go"
+)
 
 func main() {
 	check := flag.Bool("check", false, "compare the generator output with the committed file, and write nothing")
@@ -65,18 +71,35 @@ func run(check bool) error {
 	if err != nil {
 		return err
 	}
-	target := filepath.Join(root, filepath.FromSlash(outputPath))
+	files := []struct {
+		path string
+		data []byte
+	}{
+		{modelsPath, output.Models},
+		{accessorsPath, output.Accessors},
+	}
 	if check {
-		committed, err := os.ReadFile(target)
-		if err != nil {
-			return fmt.Errorf("read %s: %w", outputPath, err)
+		var differs []string
+		for _, f := range files {
+			committed, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(f.path)))
+			if err != nil {
+				return fmt.Errorf("read %s: %w", f.path, err)
+			}
+			if !bytes.Equal(committed, f.data) {
+				differs = append(differs, f.path)
+			}
 		}
-		if !bytes.Equal(committed, output) {
-			return fmt.Errorf("%s is different from the generator output. Run \"go generate ./oscal/v1\" and commit the file", outputPath)
+		if len(differs) > 0 {
+			return fmt.Errorf("%s differs from the generator output. Run \"go generate ./oscal/v1\" and commit the files", strings.Join(differs, " and "))
 		}
 		return nil
 	}
-	return writeAtomic(target, output)
+	for _, f := range files {
+		if err := writeAtomic(filepath.Join(root, filepath.FromSlash(f.path)), f.data); err != nil {
+			return fmt.Errorf("write %s: %w", f.path, err)
+		}
+	}
+	return nil
 }
 
 // writeAtomic writes data to a temporary file in the directory of target, then renames the file. Thus a failed run does

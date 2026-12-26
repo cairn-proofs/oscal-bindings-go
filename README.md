@@ -94,6 +94,15 @@ if err != nil {
 f.Metadata().Title
 ```
 
+**Nil-safe getters** read an optional field with no nil check. A getter accepts a nil receiver, and `new(expr)` sets an optional field ([details](docs/models.md#optional-fields)):
+
+```go
+catalog := &doc.Catalog
+n := len(catalog.GetBackMatter().GetResources()) // 0 when there is no back-matter
+remarks := catalog.GetMetadata().GetRemarks()    // "" when remarks is absent
+prop := oscal.Property{Name: "label", Value: "AC-1", Remarks: new("Set with new.")}
+```
+
 **Back-matter builders** check what they build ([details](docs/models.md#back-matter-builders)):
 
 ```go
@@ -180,7 +189,7 @@ oscal-bindings is the typed data-binding layer for one OSCAL release: types for 
 ## Documentation
 
 - [Parsing and reading documents](docs/parsing.md): the parse operations, the report forms, the facade, and element validation
-- [Building and serializing documents](docs/models.md): the generated types, Go names and OSCAL names, serialization, and the back-matter builders
+- [Building and serializing documents](docs/models.md): the generated types, Go names and OSCAL names, optional fields, serialization, and the back-matter builders
 - [YAML](docs/yaml.md): the package `oscal/v1/yaml`, and the YAML 1.2 inputs that the YAML library does not read as the contract requires
 - [Reference resolution](docs/reference-resolution.md): the caller's resolver, locations, and resources
 - [Remote constraint checks](docs/remote-constraints.md): `CheckRemoteConstraints` and strict mode

@@ -275,14 +275,22 @@ func TestCommittedCodeEqualsGeneratorOutput(t *testing.T) { // MGN-009.01
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(first, second) {
+	if !bytes.Equal(first.Models, second.Models) || !bytes.Equal(first.Accessors, second.Accessors) {
 		t.Error("two runs of the generator gave different bytes")
 	}
-	committed, err := os.ReadFile("models_gen.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(first, committed) {
-		t.Error("models_gen.go is different from the generator output. Run go generate ./oscal/v1")
+	for _, f := range []struct {
+		name string
+		want []byte
+	}{
+		{"models_gen.go", first.Models},
+		{"accessors_gen.go", first.Accessors},
+	} {
+		committed, err := os.ReadFile(f.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(f.want, committed) {
+			t.Errorf("%s is different from the generator output. Run go generate ./oscal/v1", f.name)
+		}
 	}
 }

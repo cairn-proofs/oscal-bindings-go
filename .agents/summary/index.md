@@ -45,7 +45,7 @@ graph LR
 ## Quick routing
 
 1. Implementing a contract operation: `interfaces.md` (traceability), then `workflows.md` ("Conformance run").
-2. Changing generated types: `data_models.md`, then `components.md` (internal/gen). Never edit `models_gen.go`.
+2. Changing generated types: `data_models.md`, then `components.md` (internal/gen). Never edit `models_gen.go` or `accessors_gen.go`.
 3. A schema-check failure entry looks wrong: `components.md` (internal/schemacheck), `architecture.md` patterns 4 to
    6, and `openspec/specs/schema-conformance/spec.md`.
 4. Moving the pin: `workflows.md` ("Pin move") and `DEVELOPING.md`.

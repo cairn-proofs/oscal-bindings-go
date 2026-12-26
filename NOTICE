@@ -2,7 +2,8 @@ oscal-bindings (Go)
 Copyright 2026 Always August, LLC
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The generated models (oscal/v1/models_gen.go) are derived from the OSCAL JSON
+The generated models and their getters (oscal/v1/models_gen.go and
+oscal/v1/accessors_gen.go) are derived from the OSCAL JSON
 Schema developed by the National Institute of Standards and Technology (NIST),
 https://github.com/usnistgov/OSCAL. internal/cmd/gen generates the models from
 that schema. The generator obtains the schema from the pinned spec artifact of

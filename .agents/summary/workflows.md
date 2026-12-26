@@ -120,13 +120,13 @@ sequenceDiagram
     G->>GN: ReadInputs, Generate
     GN->>GN: CheckManifest (format, schema, names, release)
     GN->>GN: BuildModel (sites, fields, enums, unions)
-    GN->>GN: Emit + go/format
+    GN->>GN: Emit + EmitAccessors + go/format
     GN-->>G: source or error
-    G->>G: write models_gen.go atomically (or compare with -check)
+    G->>G: write models_gen.go and accessors_gen.go atomically (or compare both with -check)
 ```
 
 Run the generator with the Go release of `mise.toml`, because two Go releases can format code differently. Commit
-`models_gen.go` with each change to the pin or the generator.
+`models_gen.go` and `accessors_gen.go` with each change to the pin or the generator.
 
 ## Conformance run
 

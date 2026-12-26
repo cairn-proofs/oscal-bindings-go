@@ -35,7 +35,7 @@ linters:
       require-specific: true
       require-explanation: true
   exclusions:
-    # Generated files, such as oscal/v1/models_gen.go, are not linted. Their code is in the generator internal/gen,
+    # Generated files, such as oscal/v1/models_gen.go and oscal/v1/accessors_gen.go, are not linted. Their code is in the generator internal/gen,
     # which is linted.
     generated: lax
     presets:
