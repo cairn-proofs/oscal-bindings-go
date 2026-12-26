@@ -44,8 +44,10 @@ type run struct {
 	table, scratch *query.Table
 	limit          int64
 	selections     int64
-	// shared holds the nodes of each distinct document context query, from one read of the tree [CEV-009].
-	shared  map[string][]query.Ref
+	// shared holds the nodes of each distinct document context query, from one read of the tree [CEV-009]. slots maps
+	// the text of a query to its index in shared.
+	shared  [][]query.Ref
+	slots   map[string]int
 	records []record
 	err     error
 }
@@ -78,41 +80,95 @@ func (r *run) fail(entry int, loc query.Key, key string) {
 // shareContexts reads the tree once with the distinct document context queries of all entries [CEV-009]. An entry then
 // takes the nodes of its queries from the result, and no entry reads the tree for its own context.
 func (r *run) shareContexts() {
+	p := planOf(r.entries)
+	if p.union == nil {
+		return
+	}
+	r.slots = p.slots
+	r.shared = p.union.SelectKeysEach(r.table, r.root)
+	r.over()
+}
+
+// contextPlan is the union of the distinct document context queries of one list of entries. It depends only on the
+// list, so a call of Check takes it from plans and does not build it again.
+type contextPlan struct {
+	// union is the compiled union of the distinct texts, or nil when the entries have no document context query.
+	union query.Query
+	// slots maps each distinct text to the index of its query in union.
+	slots map[string]int
+	// texts holds the ContextTexts of each entry when the plan was built. planOf compares them to see that a cached
+	// plan still describes the list.
+	texts [][]string
+}
+
+// plans caches a contextPlan for each list of entries that Check gets. The key is the first entry and the length of
+// the list. The lists are the manifest list and the lists of the element types, which do not change.
+var plans sync.Map
+
+type planKey struct {
+	first *Entry
+	n     int
+}
+
+// planOf returns the plan of entries. It builds the plan when the cache holds no plan for the list, or when the plan
+// that it holds was built from other context texts.
+func planOf(entries []Entry) *contextPlan {
+	if len(entries) == 0 {
+		return &contextPlan{}
+	}
+	key := planKey{first: &entries[0], n: len(entries)}
+	if v, ok := plans.Load(key); ok {
+		if p := v.(*contextPlan); p.describes(entries) {
+			return p
+		}
+	}
+	p := buildPlan(entries)
+	plans.Store(key, p)
+	return p
+}
+
+// describes reports whether the plan was built from the context texts of entries. It compares the slices by their
+// first element, so it does not read the texts.
+func (p *contextPlan) describes(entries []Entry) bool {
+	for i := range entries {
+		a, b := entries[i].ContextTexts, p.texts[i]
+		if len(a) != len(b) || len(a) > 0 && &a[0] != &b[0] {
+			return false
+		}
+	}
+	return true
+}
+
+func buildPlan(entries []Entry) *contextPlan {
+	p := &contextPlan{slots: map[string]int{}, texts: make([][]string, len(entries))}
 	var texts []string
-	index := map[string]int{}
-	for i := range r.entries {
-		for _, t := range r.entries[i].ContextTexts {
-			if _, ok := index[t]; !ok {
-				index[t] = len(texts)
+	for i := range entries {
+		p.texts[i] = entries[i].ContextTexts
+		for _, t := range entries[i].ContextTexts {
+			if _, ok := p.slots[t]; !ok {
+				p.slots[t] = len(texts)
 				texts = append(texts, t)
 			}
 		}
 	}
 	if len(texts) == 0 {
-		return
-	}
-	each := unionOf(texts).SelectKeysEach(r.table, r.root)
-	r.shared = make(map[string][]query.Ref, len(texts))
-	for t, i := range index {
-		r.shared[t] = each[i]
-	}
-	r.over()
-}
-
-// unions caches the compiled union of a list of texts, so a call of Check does not compile the queries again.
-var unions sync.Map
-
-func unionOf(texts []string) query.Query {
-	key := strings.Join(texts, "\x00")
-	if q, ok := unions.Load(key); ok {
-		return q.(query.Query)
+		return p
 	}
 	q, err := query.Compile(texts...)
 	if err != nil {
 		panic("constraint: a context query does not compile: " + err.Error()) // the entries compiled it already
 	}
-	actual, _ := unions.LoadOrStore(key, q)
-	return actual.(query.Query)
+	p.union = q
+	return p
+}
+
+// sharedNodes returns the nodes of the document context query text from the shared read. A text that no entry of the
+// run holds has no nodes.
+func (r *run) sharedNodes(text string) []query.Ref {
+	if i, ok := r.slots[text]; ok {
+		return r.shared[i]
+	}
+	return nil
 }
 
 // contextNodes returns the document context nodes of the entry. The result holds each context node once. An entry with
@@ -124,11 +180,11 @@ func (r *run) contextNodes(e *Entry) []query.Ref {
 	var refs []query.Ref
 	switch {
 	case r.shared != nil && len(e.ContextTexts) == 1:
-		refs = r.shared[e.ContextTexts[0]]
+		refs = r.sharedNodes(e.ContextTexts[0])
 	case r.shared != nil && len(e.ContextTexts) > 1:
 		var seen keySet
 		for _, t := range e.ContextTexts {
-			for _, ref := range r.shared[t] {
+			for _, ref := range r.sharedNodes(t) {
 				if seen.add(ref.Key) {
 					refs = append(refs, ref)
 				}

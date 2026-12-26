@@ -17,6 +17,7 @@ package jsontree
 
 import (
 	"fmt"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/cairn-proofs/oscal-bindings-go/internal/oscalerr"
@@ -54,7 +55,15 @@ func Parse(data []byte) (Value, error) {
 type parser struct {
 	data []byte
 	pos  int
+	// items and members are stacks of the containers that are open. A container reads its children onto the stack and
+	// copies them out at their final length when it closes, so a container allocates one slice of the right size.
+	items   []Value
+	members []Member
 }
+
+// mapKeysAt is the number of members of an object after which the reader finds a duplicate key with a map and not
+// with a scan of the members before it. Most objects of a document have fewer members.
+const mapKeysAt = 16
 
 func (p *parser) fault(what string) error {
 	return oscalerr.NewParseError(fmt.Sprintf("invalid JSON at byte %d: %s", p.pos, what))
@@ -186,14 +195,14 @@ func (p *parser) array(depth int) (Value, error) {
 		p.pos++
 		return Array{}, nil
 	}
-	var items Array
+	start := len(p.items)
 	for {
 		p.skipSpace()
 		v, err := p.value(depth)
 		if err != nil {
 			return nil, err
 		}
-		items = append(items, v)
+		p.items = append(p.items, v)
 		p.skipSpace()
 		if p.pos >= len(p.data) {
 			return nil, p.unexpected("',' or ']'")
@@ -203,6 +212,8 @@ func (p *parser) array(depth int) (Value, error) {
 			p.pos++
 		case ']':
 			p.pos++
+			items := slices.Clone(Array(p.items[start:]))
+			p.items = p.items[:start] // an error ends the read, so only a closed container pops
 			return items, nil
 		default:
 			return nil, p.unexpected("',' or ']'")
@@ -220,7 +231,7 @@ func (p *parser) object(depth int) (Value, error) {
 		p.pos++
 		return Object{}, nil
 	}
-	var members Object
+	start := len(p.members)
 	var seen map[string]struct{}
 	for {
 		p.skipSpace()
@@ -233,14 +244,10 @@ func (p *parser) object(depth int) (Value, error) {
 			return nil, err
 		}
 		// The place of a duplicate key is the second of the two keys [JTR-010].
-		if seen == nil {
-			seen = make(map[string]struct{})
-		}
-		if _, dup := seen[key]; dup {
+		if p.duplicate(p.members[start:], &seen, key) {
 			p.pos = keyPos
 			return nil, p.faultf("duplicate key %q", key)
 		}
-		seen[key] = struct{}{}
 		p.skipSpace()
 		if p.pos >= len(p.data) || p.data[p.pos] != ':' {
 			return nil, p.unexpected("':'")
@@ -251,7 +258,7 @@ func (p *parser) object(depth int) (Value, error) {
 		if err != nil {
 			return nil, err
 		}
-		members = append(members, Member{Key: key, Value: v})
+		p.members = append(p.members, Member{Key: key, Value: v})
 		p.skipSpace()
 		if p.pos >= len(p.data) {
 			return nil, p.unexpected("',' or '}'")
@@ -261,11 +268,37 @@ func (p *parser) object(depth int) (Value, error) {
 			p.pos++
 		case '}':
 			p.pos++
+			members := slices.Clone(Object(p.members[start:]))
+			p.members = p.members[:start]
 			return members, nil
 		default:
 			return nil, p.unexpected("',' or '}'")
 		}
 	}
+}
+
+// duplicate reports whether key is the key of one of the members that the object read before it. It scans the members
+// of a small object. From mapKeysAt members on, it keeps the keys in seen, which it makes on first use.
+func (p *parser) duplicate(before []Member, seen *map[string]struct{}, key string) bool {
+	if len(before) < mapKeysAt {
+		for _, m := range before {
+			if m.Key == key {
+				return true
+			}
+		}
+		return false
+	}
+	if *seen == nil {
+		*seen = make(map[string]struct{}, 2*len(before))
+		for _, m := range before {
+			(*seen)[m.Key] = struct{}{}
+		}
+	}
+	if _, dup := (*seen)[key]; dup {
+		return true
+	}
+	(*seen)[key] = struct{}{}
+	return false
 }
 
 // str reads a string. The position is at the opening quote. The result has only Unicode scalar values.

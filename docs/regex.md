@@ -57,6 +57,23 @@ The schema has 10 patterns. The place is the pointer of the schema that holds th
 | `#/definitions/URIDatatype` | the dot |
 | `#/definitions/UUIDDatatype` | none |
 
+## Matchers written by hand
+
+The schema check runs the patterns of `TokenDatatype` and `StringDatatype` on most strings of a
+document. For these two patterns it calls a function written by hand, and not the engine of Go.
+The engine is slow for `TokenDatatype`, because its classes `\p{L}` and `\p{N}` keep the engine
+off its one-pass path.
+
+1. Each function accepts the strings that the engine accepts for the mapping of its pattern. The
+   test `TestHandMatchersAgreeWithTheEngine` and the fuzz test `FuzzHandMatchers` in
+   `internal/schemacheck/handmatch_test.go` compare the two.
+2. The function for `TokenDatatype` uses `unicode.IsLetter` and `unicode.IsNumber`. These read
+   the same tables of the `unicode` package as `\p{L}` and `\p{N}` of the engine.
+3. The schema check still compiles both patterns with the mapping, so a pattern that the mapping
+   does not know is still an error.
+4. A test fails when the schema has no pattern with the text of a function, so a new release of
+   the schema does not leave a function unused.
+
 ## I-Regexp
 
 The function `match()` of a query and the `matches` entries of the constraint manifest use

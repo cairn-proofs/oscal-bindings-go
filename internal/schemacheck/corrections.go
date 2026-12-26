@@ -222,6 +222,6 @@ func patternEngine(datePattern, dateTimePattern string) func(string) (jsonschema
 		if pattern == datePattern || pattern == dateTimePattern {
 			return correctedDate{source: pattern, Regexp: re}, nil
 		}
-		return schemaRegexp{source: pattern, Regexp: re}, nil
+		return newSchemaRegexp(pattern, re), nil
 	}
 }
