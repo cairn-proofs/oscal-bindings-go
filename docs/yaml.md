@@ -1,8 +1,45 @@
 # YAML
 
-The package `oscal/v1/yaml` reads an OSCAL document from YAML and writes one to YAML. This file states which
-YAML 1.2 inputs the package does not read as the contract [YML-002] requires. The package uses the library
-`go.yaml.in/yaml/v4` v4.0.0, which supports most of YAML 1.2 and not all of it.
+The package `oscal/v1/yaml` reads an OSCAL document from YAML and writes one to YAML. YAML is optional in the contract,
+and this module offers it in a separate package, so that a program that reads only JSON links no YAML library.
+
+```go
+import "github.com/cairn-proofs/oscal-bindings-go/oscal/v1/yaml"
+```
+
+## The operations
+
+The package `yaml` has `Parse`, `ParseString`, `ParseFile`, `ParseReport`, `ParseReportString`, `ParseReportFile`, the
+eight typed parsers such as `ParseCatalog`, the eight typed report forms such as `ParseCatalogReport`, and `Serialize`.
+Each returns the types and the errors of `oscal/v1`, with the same categories. The JSON text of a YAML input goes through
+the parse path of `oscal/v1`, so a YAML document and the JSON document with the same value give equal results. The
+schema decides the type of each scalar: the plain scalar `1.0` at a string location is the string `"1.0"`. `Serialize`
+writes block style with double-quoted strings, so the output reads back to an equal document.
+
+```go
+doc, err := yaml.ParseFile("catalog.yaml")
+if err != nil {
+	return err
+}
+out, err := yaml.Serialize(doc)
+```
+
+## YAML targets
+
+The import of `oscal/v1/yaml` also makes `ResolveImport`, `ResolveDocumentLink`, `CheckRemoteConstraints` and
+`ResolveProfile` read a target that is YAML, and use an `rlink` or a `base64` object with a YAML media type. A program
+that does not import the package gets a parse error for a YAML target, and the message names the package. A blank import
+(`import _ "github.com/cairn-proofs/oscal-bindings-go/oscal/v1/yaml"`) is enough.
+
+## Limits
+
+The YAML parse applies the limits `json-depth`, `yaml-alias-nodes` and `yaml-alias-bytes` ([resource limits](limits.md)).
+
+## The YAML library
+
+The package uses the library `go.yaml.in/yaml/v4` v4.0.0, which supports most of YAML 1.2 and not all of it. The
+sections below state which YAML 1.2 inputs the package does not read as the contract [YML-002] requires. Each valid
+input that the package rejects gives `ErrParse`.
 
 ## Valid YAML 1.2 that the package rejects
 
