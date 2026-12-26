@@ -17,6 +17,7 @@ package jsontree
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"path"
 	"reflect"
@@ -248,6 +249,42 @@ func TestParseDuplicateKeys(t *testing.T) {
 	} {
 		mustParse(t, in)
 	}
+}
+
+// TestParseDuplicateKeysInLargeObjects covers the objects whose keys the reader keeps in a map, from mapKeysAt members
+// on, and the change from the scan to the map.
+func TestParseDuplicateKeysInLargeObjects(t *testing.T) {
+	object := func(n int, extra ...string) string {
+		var b strings.Builder
+		b.WriteString("{")
+		for i := range n {
+			fmt.Fprintf(&b, `"k%d":%d,`, i, i)
+		}
+		for _, k := range extra {
+			fmt.Fprintf(&b, `"%s":0,`, k)
+		}
+		return strings.TrimSuffix(b.String(), ",") + "}"
+	}
+	for _, n := range []int{mapKeysAt - 1, mapKeysAt, mapKeysAt + 1, 3 * mapKeysAt} {
+		for _, dup := range []string{"k0", fmt.Sprintf("k%d", n-1), fmt.Sprintf("k%d", n/2)} {
+			wantPlainParseError(t, object(n, dup))
+			wantPlainParseError(t, `[`+object(n, dup)+`]`)
+		}
+		wantPlainParseError(t, object(n, "x", "y", "x"))
+		v := mustParse(t, object(n, "x", "y"))
+		obj, ok := v.(Object)
+		if !ok || len(obj) != n+2 {
+			t.Fatalf("object of %d members: got %d members", n+2, len(obj))
+		}
+		for i := range n {
+			if want := fmt.Sprintf("k%d", i); obj[i].Key != want {
+				t.Fatalf("member %d: key %q, want %q", i, obj[i].Key, want)
+			}
+		}
+	}
+	// A large object in a large object: each keeps its own keys.
+	inner := object(2 * mapKeysAt)
+	mustParse(t, strings.Replace(object(2*mapKeysAt), `"k1":1`, `"k1":`+inner, 1))
 }
 
 // JTR-008.01 to JTR-008.04
