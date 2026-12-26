@@ -142,6 +142,29 @@ jobs:
         env:
           TAG: ${{ needs.check.outputs.tag }}
         run: unzip -q "$RUNNER_TEMP/artifact/oscal-bindings-go-$TAG.zip" -d "$RUNNER_TEMP/module"
+      # The tests read the spec artifact archive and the NIST catalog. This job
+      # restores the cache entries that build.yml saves on main, and saves none,
+      # so a release does not depend on a download from GitHub. The keys are
+      # the pinned hashes, read from the module.
+      - name: Read the pinned hashes
+        id: pins
+        working-directory: ${{ runner.temp }}/module/github.com/cairn-proofs/oscal-bindings-go@${{ needs.check.outputs.tag }}
+        run: |
+          spec=$(sed -n 's/^\tSHA256 = "\([0-9a-f]\{64\}\)"$/\1/p' internal/specpin/specpin.go)
+          nist=$(sed -n 's/^\tSHA256 = "\([0-9a-f]\{64\}\)"$/\1/p' internal/nistcatalog/nistcatalog.go)
+          test -n "$spec" && test -n "$nist"
+          echo "spec=$spec" >> "$GITHUB_OUTPUT"
+          echo "nist=$nist" >> "$GITHUB_OUTPUT"
+      - name: Restore the spec artifact archive
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/oscal-bindings-go/${{ steps.pins.outputs.spec }}.tar.gz
+          key: spec-archive-${{ steps.pins.outputs.spec }}
+      - name: Restore the NIST SP 800-53 rev5 catalog
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/oscal-bindings-go/nist-sp800-53-rev5-catalog-${{ steps.pins.outputs.nist }}.json
+          key: nist-catalog-${{ steps.pins.outputs.nist }}
       - name: Vet the module
         working-directory: ${{ runner.temp }}/module/github.com/cairn-proofs/oscal-bindings-go@${{ needs.check.outputs.tag }}
         run: go vet ./...

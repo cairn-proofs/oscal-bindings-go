@@ -38,3 +38,4 @@ checker `check-binding.mjs`. `bin/install.sh` installs them on a pin move (see A
 ## CI actions
 
 `actions/checkout@v7`, `actions/setup-go@v7`, `actions/cache@v6`. The workflow has `contents: read` permissions only.
+The job `test-zip` of `release.yml` uses `actions/cache/restore@v6` to read the cache entries that `build.yml` saves.
