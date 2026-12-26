@@ -22,11 +22,27 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: ${{ matrix.go }}
+      # Each cache entry holds one file, and its key is the pinned sha256 of that file. actions/cache does not save on a
+      # hit, so an entry for the whole cache directory keeps the files of its first save and never gains a file that a
+      # later run downloads. The NIST catalog needs an entry of its own, or each run downloads it from GitHub.
+      - name: Read the pinned hashes
+        id: pins
+        run: |
+          spec=$(sed -n 's/^\tSHA256 = "\([0-9a-f]\{64\}\)"$/\1/p' internal/specpin/specpin.go)
+          nist=$(sed -n 's/^\tSHA256 = "\([0-9a-f]\{64\}\)"$/\1/p' internal/nistcatalog/nistcatalog.go)
+          test -n "$spec" && test -n "$nist"
+          echo "spec=$spec" >> "$GITHUB_OUTPUT"
+          echo "nist=$nist" >> "$GITHUB_OUTPUT"
       - name: Cache the spec artifact archive
         uses: actions/cache@v6
         with:
-          path: ~/.cache/oscal-bindings-go
-          key: spec-archive-${{ hashFiles('internal/specpin/specpin.go') }}
+          path: ~/.cache/oscal-bindings-go/${{ steps.pins.outputs.spec }}.tar.gz
+          key: spec-archive-${{ steps.pins.outputs.spec }}
+      - name: Cache the NIST SP 800-53 rev5 catalog
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/oscal-bindings-go/nist-sp800-53-rev5-catalog-${{ steps.pins.outputs.nist }}.json
+          key: nist-catalog-${{ steps.pins.outputs.nist }}
       - run: go vet ./...
       - run: go test ./...
 
@@ -41,11 +57,17 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: ${{ steps.go.outputs.version }}
+      - name: Read the pinned hash of the spec artifact archive
+        id: pins
+        run: |
+          spec=$(sed -n 's/^\tSHA256 = "\([0-9a-f]\{64\}\)"$/\1/p' internal/specpin/specpin.go)
+          test -n "$spec"
+          echo "spec=$spec" >> "$GITHUB_OUTPUT"
       - name: Cache the spec artifact archive
         uses: actions/cache@v6
         with:
-          path: ~/.cache/oscal-bindings-go
-          key: spec-archive-${{ hashFiles('internal/specpin/specpin.go') }}
+          path: ~/.cache/oscal-bindings-go/${{ steps.pins.outputs.spec }}.tar.gz
+          key: spec-archive-${{ steps.pins.outputs.spec }}
       - run: go run ./internal/cmd/gen -check
 
   release-tool:
