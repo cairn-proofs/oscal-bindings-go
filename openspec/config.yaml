@@ -5,6 +5,8 @@ presets:
 # This binding owns this file. The install script of the pinned spec artifact does not write it after the first
 # install. On each pin move, set the id of the references entry to the store id that the script prints.
 schema: spec-driven
+# The cairn-proofs "Openspec change" issue field. openspec-issue-link reads it.
+x-github-issue-field: 51495396
 references:
   - id: oscal-bindings-specs-0-14-0-oscal-1-2-3
 # Project context (optional)
