@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package oscal holds the Go types of the OSCAL models, and the operations that read and write an OSCAL JSON document.
+// Package oscal is an OSCAL library for Go: typed models, and operations that parse, validate and serialize OSCAL JSON.
 //
 // The generator internal/cmd/gen writes the files models_gen.go and accessors_gen.go. It reads the complete OSCAL JSON
 // Schema and the naming manifest of the pinned spec artifact. Do not edit either file.
