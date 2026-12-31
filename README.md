@@ -1,4 +1,4 @@
-# oscal-bindings (Go)
+# oscal-bindings: OSCAL library for Go
 
 <p align="center">
   <a href="https://github.com/cairn-proofs/oscal-bindings-go/blob/main/docs/conformance.md"><img alt="oscal-bindings-specs" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcairn-proofs%2Foscal-bindings-go%2Fmain%2Fopenspec%2Ftraceability.json&query=%24.badge&label=oscal-bindings-specs"></a>
@@ -9,7 +9,7 @@
   <a href="https://github.com/cairn-proofs/oscal-bindings-go/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
 </p>
 
-Typed Go data bindings for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security Controls Assessment Language) v1.2.3, generated from the NIST JSON Schema and the naming manifest of [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs).
+A Go (Golang) library and SDK for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security Controls Assessment Language). Parse, validate, build and serialize OSCAL v1.2.3 JSON and YAML as typed Go structs, generated from the NIST JSON Schema and the naming manifest of [cairn-proofs/oscal-bindings-specs](https://github.com/cairn-proofs/oscal-bindings-specs).
 
 - **Every OSCAL document type.** Catalog, Profile, Component Definition, System Security Plan, Assessment Plan, Assessment Results, Plan of Action and Milestones, and Mapping Collection, each with a typed parser.
 - **Strict input.** A parse rejects unknown fields and values that break an OSCAL pattern. It also rejects a document that breaks an OSCAL constraint, for example a control with no statement. It reports each failure with its location.
@@ -17,7 +17,7 @@ Typed Go data bindings for [OSCAL](https://pages.nist.gov/OSCAL/) (Open Security
 - **Profile and reference resolution.** Resolve a profile to a catalog, resolve imports and links, and check the constraints that read another document. A resolver that you give reads each target, so the module reads no file and no network URI by itself.
 - **Measured performance.** [docs/performance.md](docs/performance.md) has the parse, validity check, serialization, and memory costs, also for the NIST SP 800-53 rev5 catalog.
 - **Three dependencies.** `github.com/santhosh-tekuri/jsonschema/v6` and `golang.org/x/text` for `oscal/v1`, and `go.yaml.in/yaml/v4` for YAML.
-- **Consistent interoperability.** The binding implements the [language-neutral OSCAL bindings spec](https://github.com/cairn-proofs/oscal-bindings-specs) and passes its full conformance corpus. [The conformance report](docs/conformance.md) gives the result.
+- **Consistent interoperability.** The binding implements the [language-neutral OSCAL bindings spec](https://github.com/cairn-proofs/oscal-bindings-specs) and passes its full conformance corpus. [The conformance report](docs/conformance.md) gives the result. The same corpus tests the [formally verified constraint evaluator](https://github.com/cairn-proofs/oscal-bindings-specs/blob/main/formal/README.md) of the spec. The constraint checker of this library is not itself formally verified.
 
 API reference: <https://pkg.go.dev/github.com/cairn-proofs/oscal-bindings-go/oscal/v1> for each release, and <https://cairn-proofs.github.io/oscal-bindings-go/> for the `main` branch.
 
@@ -81,6 +81,33 @@ if errors.As(err, &oe) {
 // $['catalog']['metadata'] missing required property "oscal-version"
 // $['catalog']['metadata'] unknown property "oscal_version"
 ```
+
+## Validate an OSCAL document
+
+The JSON Schema alone does not catch every invalid OSCAL document. A parse checks the schema and also the OSCAL constraints, such as allowed values, unique identifiers and required statements.
+
+```go
+_, err := oscal.ParseFile("catalog.json")
+var oe *oscal.Error
+switch {
+case err == nil:
+	fmt.Println("valid")
+case errors.As(err, &oe):
+	for _, f := range oe.Entries {
+		fmt.Println(f.Location, f.Message)
+	}
+default:
+	log.Fatal(err)
+}
+```
+
+For a catalog with a control that has no statement, which the JSON Schema accepts, this prints:
+
+```text
+$['catalog']['controls'][0] constraint oscal-catalog-control-require-statement-when-appropriate fails
+```
+
+`ParseReport` returns the document together with its constraint failures.
 
 ## Highlights
 
@@ -205,7 +232,7 @@ oscal-bindings is the typed data-binding layer for one OSCAL release: types for 
 
 - [Source](https://github.com/cairn-proofs/oscal-bindings-go) · [Issues](https://github.com/cairn-proofs/oscal-bindings-go/issues) · [pkg.go.dev](https://pkg.go.dev/github.com/cairn-proofs/oscal-bindings-go/oscal/v1) · [Releases](https://github.com/cairn-proofs/oscal-bindings-go/releases)
 - Contributing: [DEVELOPING.md](DEVELOPING.md) covers the tools, the spec pin, the commands, and the release steps. [AGENTS.md](AGENTS.md) covers how this binding relates to the spec store, and where each kind of change goes.
-- Other languages: [oscal-bindings (TypeScript)](https://github.com/cairn-proofs/oscal-bindings-typescript) and [oscal-bindings (Python)](https://github.com/cairn-proofs/oscal-bindings-python) follow the same [language-neutral contract](https://github.com/cairn-proofs/oscal-bindings-specs).
+- OSCAL libraries for other languages: [Python](https://github.com/cairn-proofs/oscal-bindings-python), [TypeScript](https://github.com/cairn-proofs/oscal-bindings-typescript) and [Rust](https://github.com/cairn-proofs/oscal-bindings-rust). All follow the same [language-neutral contract](https://github.com/cairn-proofs/oscal-bindings-specs).
 
 ## License
 
